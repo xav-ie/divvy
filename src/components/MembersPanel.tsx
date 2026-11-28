@@ -258,13 +258,9 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
   const owes = props.balances[m.id]?.cents ? props.balances[m.id]! : null;
   return (
     <li className="@container px-4 py-3">
-      <div
-        className={
-          canChange
-            ? "flex flex-col gap-2 @md:flex-row @md:items-center"
-            : "flex items-center gap-2"
-        }
-      >
+      {/* Phones: More beside the name, Rename and Invite on a line below.
+          Wide cards: all on one line, More last. */}
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={m.name} id={m.id} placeholder={m.placeholder} />
           <div className="min-w-0 flex-1">
@@ -272,7 +268,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
               <PersonSpan name={m.name} id={m.id} />
               {m.isYou && " (you)"}
             </p>
-            <p className="text-sm text-muted">
+            <p className="text-sm break-words text-muted">
               {m.placeholder
                 ? m.inviteEmail
                   ? `Invited as ${m.inviteEmail}`
@@ -283,48 +279,40 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
             </p>
           </div>
         </div>
-        {(canChange || canRemove) && (
-          <div
-            className={
-              canChange ? "flex flex-wrap gap-2 pl-12 @md:pl-0" : "flex"
-            }
+        {canRemove && (
+          <button
+            type="button"
+            className="icon-btn @md:order-last"
+            aria-expanded={panel === "more"}
+            aria-label={`More actions for ${m.name}`}
+            title="More"
+            onClick={() => toggle("more")}
           >
-            {canChange && (
-              <button
-                type="button"
-                className="btn btn-secondary px-3 text-sm"
-                aria-expanded={panel === "rename"}
-                aria-label={`Rename ${m.name}`}
-                onClick={() => toggle("rename")}
-              >
-                <Icon name="renamePerson" />
-                Rename
-              </button>
-            )}
-            {canChange && (
-              <button
-                type="button"
-                className="btn btn-secondary px-3 text-sm"
-                aria-expanded={panel === "invite"}
-                aria-label={`${m.inviteEmail ? "Change invite for" : "Invite"} ${m.name}`}
-                onClick={() => toggle("invite")}
-              >
-                <Icon name="email" />
-                {m.inviteEmail ? "Change invite" : "Invite"}
-              </button>
-            )}
-            {canRemove && (
-              <button
-                type="button"
-                className="icon-btn"
-                aria-expanded={panel === "more"}
-                aria-label={`More actions for ${m.name}`}
-                title="More"
-                onClick={() => toggle("more")}
-              >
-                <Icon name="more" size={24} />
-              </button>
-            )}
+            <Icon name="more" size={24} />
+          </button>
+        )}
+        {canChange && (
+          <div className="flex basis-full flex-wrap gap-2 pl-12 @md:basis-auto @md:pl-0">
+            <button
+              type="button"
+              className="btn btn-secondary px-3 text-sm"
+              aria-expanded={panel === "rename"}
+              aria-label={`Rename ${m.name}`}
+              onClick={() => toggle("rename")}
+            >
+              <Icon name="renamePerson" />
+              Rename
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary px-3 text-sm"
+              aria-expanded={panel === "invite"}
+              aria-label={`${m.inviteEmail ? "Change invite for" : "Invite"} ${m.name}`}
+              onClick={() => toggle("invite")}
+            >
+              <Icon name="email" />
+              {m.inviteEmail ? "Change invite" : "Invite"}
+            </button>
           </div>
         )}
       </div>
