@@ -12,7 +12,7 @@ export function createServer(ctx: Ctx): McpServer {
   const server = new McpServer(
     { name: "divvy", version: "0.1.0" },
     {
-      instructions: `divvy splits bills for ${ctx.user.name} (${ctx.user.email}). Money is integer cents. Before saving anything (add_expense, record_payment, add_recurring, bill_recurring, delete_expense), preview or summarize it and get the user's confirmation.`,
+      instructions: `divvy splits bills for ${ctx.user.name} (${ctx.user.email}). Money is integer cents. Before saving anything (add_expense, record_payment, add_recurring, skip_due_bill, delete_expense), preview or summarize it and get the user's confirmation. add_due_bill runs only when the user asks to add that bill.`,
     },
   );
   for (const register of [

@@ -3,7 +3,7 @@ import { api, errorMessage } from "../client/api.ts";
 import { centsInput } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { parseCents } from "../domain/money.ts";
-import { ordinal, type RecurringView } from "./RecurringTab.tsx";
+import type { RecurringView } from "./RecurringTab.tsx";
 import Avatar from "./Avatar.tsx";
 import { PersonSpan } from "./RichText.tsx";
 import { ErrorText, Field, Skeleton, useAction, useLeaveGuard } from "./ui.tsx";
@@ -29,13 +29,11 @@ interface FormState {
   amount: string;
   payer: number;
   split: Record<number, number>;
-  /** New fixed bills whose day already passed: also add this month's now. */
-  billThisMonth: boolean;
 }
 
 const label = (m: Member) => (m.isYou ? "You" : m.name);
 
-/** Create or edit a monthly bill: fixed (billed on its day) or varying (billed when you enter the amount). */
+/** Create or edit a repeating bill: a monthly template someone adds (or skips) each time it comes due. */
 export default function RecurringForm({
   groupId,
   members,
@@ -51,7 +49,6 @@ export default function RecurringForm({
           amount: "",
           payer: me,
           split: Object.fromEntries(members.map((m) => [m.id, 1])),
-          billThisMonth: false,
         },
   );
   const [loadError, setLoadError] = useState("");
@@ -66,14 +63,13 @@ export default function RecurringForm({
       .then((list) => {
         const r = list.find((x) => x.id === recurringId);
         if (!r)
-          return setLoadError("That recurring bill doesn't exist anymore");
+          return setLoadError("That repeating bill doesn't exist anymore");
         const loaded = {
           title: r.title,
           day: r.dayOfMonth,
           amount: centsInput(r.amountCents),
           payer: r.payerMemberId,
           split: r.split,
-          billThisMonth: false,
         };
         setF(loaded);
         setInitial(JSON.stringify(loaded));
@@ -84,15 +80,6 @@ export default function RecurringForm({
   if (loadError) return <ErrorText>{loadError}</ErrorText>;
   if (!f) return <Skeleton rows={4} />;
   const set = (p: Partial<FormState>) => setF({ ...f, ...p });
-  const now = new Date();
-  const month = now.toLocaleString("en-US", { month: "long" });
-  const next = new Date(
-    now.getFullYear(),
-    now.getMonth() + 1,
-    1,
-  ).toLocaleString("en-US", { month: "long" });
-  // A new bill whose day already passed starts next month unless asked.
-  const askThisMonth = !recurringId && now.getDate() > f.day;
   const cents = parseCents(f.amount);
   const titleError = tried && !f.title.trim() ? "Give the bill a title" : "";
   const amountError =
@@ -105,7 +92,7 @@ export default function RecurringForm({
   return (
     <form
       noValidate
-      aria-label={recurringId ? "Edit recurring bill" : "New recurring bill"}
+      aria-label={recurringId ? "Edit repeating bill" : "New repeating bill"}
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
@@ -124,27 +111,14 @@ export default function RecurringForm({
               Object.entries(f.split).filter(([, w]) => w > 0),
             ),
             payerMemberId: f.payer,
-            ...(askThisMonth ? { billThisMonth: f.billThisMonth } : {}),
           };
-          const back = `/groups/${groupId}?tab=recurring`;
-          if (recurringId) {
+          if (recurringId)
             await api("PATCH", `/api/recurring/${recurringId}`, body);
-            return goWithToast(back, `Saved ${f.title.trim()}`);
-          }
-          const r = await api<{ expenseId?: number }>(
-            "POST",
-            `/api/groups/${groupId}/recurring`,
-            body,
+          else await api("POST", `/api/groups/${groupId}/recurring`, body);
+          goWithToast(
+            `/groups/${groupId}?tab=recurring`,
+            `Saved ${f.title.trim()}`,
           );
-          // "Include this month" on a fixed bill adds it right away.
-          if (r.expenseId)
-            goWithToast(
-              back,
-              `Added ${month}'s ${f.title.trim()}`,
-              undefined,
-              `/expenses/${r.expenseId}`,
-            );
-          else goWithToast(back, `Saved ${f.title.trim()}`);
         });
       }}
     >
@@ -175,7 +149,7 @@ export default function RecurringForm({
         </div>
         <div>
           <Field
-            label="Amount"
+            label="Usual amount"
             inputMode="decimal"
             placeholder="0.00"
             value={f.amount}
@@ -183,42 +157,11 @@ export default function RecurringForm({
             onChange={(e) => set({ amount: e.target.value })}
           />
           <p className="mt-1 text-sm text-muted">
-            The same every month; divvy adds it on its day. Bills that change
-            every month (electric, gas) are just regular expenses.
+            From its day each month the bill shows as due, and someone adds it
+            or skips it; nothing is added by itself. Adding it starts from this
+            amount, and the amount follows what was last added.
           </p>
         </div>
-        {askThisMonth && (
-          <div>
-            <p className="label whitespace-normal">
-              The {ordinal(f.day)} already passed this month. Include {month}'s
-              bill?
-            </p>
-            <div
-              className="flex flex-wrap gap-2"
-              role="radiogroup"
-              aria-label={`Include ${month}'s bill?`}
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={f.billThisMonth}
-                className="chip"
-                onClick={() => set({ billThisMonth: true })}
-              >
-                Yes, include {month}
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!f.billThisMonth}
-                className="chip"
-                onClick={() => set({ billThisMonth: false })}
-              >
-                No, start in {next}
-              </button>
-            </div>
-          </div>
-        )}
         <div>
           <p className="label">Who pays it</p>
           <div
@@ -280,7 +223,7 @@ export default function RecurringForm({
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-3xl">
           <button className="btn btn-primary w-full" disabled={busy}>
-            {busy ? "Saving…" : "Save recurring bill"}
+            {busy ? "Saving…" : "Save repeating bill"}
           </button>
           <ErrorText>{error}</ErrorText>
         </div>

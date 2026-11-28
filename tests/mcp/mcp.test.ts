@@ -43,15 +43,16 @@ describe("divvy mcp", () => {
   it("lists every tool", async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "add_due_bill",
       "add_expense",
       "add_placeholder",
       "add_recurring",
       "attach_document",
       "balances",
-      "bill_recurring",
       "delete_expense",
       "get_expense",
       "list_attachments",
+      "list_due_bills",
       "list_expenses",
       "list_groups",
       "list_members",
@@ -61,6 +62,7 @@ describe("divvy mcp", () => {
       "rename_member",
       "restore_expense",
       "set_venmo_username",
+      "skip_due_bill",
     ]);
     expect(tools.find((t) => t.name === "add_expense")!.description).toMatch(
       /dry_run: true first/,
@@ -262,7 +264,9 @@ describe("divvy mcp", () => {
     ).toBe("Ben has an account and picks their own name");
   });
 
-  it("adds a placeholder, recurring bills and bills them", async () => {
+  it("adds a placeholder and repeating bills, then adds and skips due months", async () => {
+    const { todayLocal } = await import("../../src/domain/recurring.ts");
+    const month = todayLocal().slice(0, 7);
     expect(
       (await call("add_placeholder", { group: "House", name: "Dee" })).member,
     ).toMatchObject({
@@ -278,32 +282,67 @@ describe("divvy mcp", () => {
         })
       ).error ?? "missing",
     ).not.toBe("missing");
-    const added = await call("add_recurring", {
+    const { tools } = await client.listTools();
+    expect(tools.find((t) => t.name === "add_recurring")!.description).toMatch(
+      /never adds an expense by itself/,
+    );
+    const { recurring } = await call("add_recurring", {
       group: "House",
       title: "Internet",
       day_of_month: 1,
       amount_cents: 9000,
-      bill_this_month: true,
       split_among: ["me", "Dee"],
     });
-    const { recurring } = added;
     expect(recurring).toMatchObject({
-      amount: "$90.00",
+      usualAmount: "$90.00",
       paidBy: "Ana",
       weights: { Ana: 1, Dee: 1 },
+      status: "due",
+      dueMonths: [month],
     });
-    // Delete this month's bill, then add it again by hand for the same amount.
-    await call("delete_expense", { expense_id: added.billedExpenseId });
-    const { expenseId } = await call("bill_recurring", {
+    const water = (
+      await call("add_recurring", {
+        group: "House",
+        title: "Water",
+        day_of_month: 1,
+        amount_cents: 2000,
+      })
+    ).recurring;
+    const { due } = await call("list_due_bills");
+    expect(due.map((d: { title: string }) => d.title)).toEqual([
+      "Internet",
+      "Water",
+    ]);
+    expect(due[0]).toMatchObject({
+      recurringId: recurring.id,
+      month,
+      date: `${month}-01`,
+      usualAmount: "$90.00",
+    });
+
+    // Add one with this month's amount; the usual amount follows it.
+    const added = await call("add_due_bill", {
       recurring_id: recurring.id,
+      month,
+      amount_cents: 9500,
     });
+    expect(added).toMatchObject({ title: "Internet", total: "$95.00" });
+    const { expense } = await call("get_expense", {
+      expense_id: added.expenseId,
+    });
+    expect(expense.recurringId).toBe(recurring.id);
     expect(
-      (await call("get_expense", { expense_id: expenseId })).expense
-        .recurringId,
-    ).toBe(recurring.id);
-    const [listed] = (await call("list_recurring", { group: "House" }))
-      .recurring;
-    expect(listed.status).toBe("billed");
+      (await call("add_due_bill", { recurring_id: recurring.id, month })).error,
+    ).toMatch(/already added or skipped/);
+
+    expect(
+      await call("skip_due_bill", { recurring_id: water.id, month }),
+    ).toEqual({ month });
+    expect((await call("list_due_bills", { group: "House" })).due).toEqual([]);
+    const listed = (await call("list_recurring", { group: "House" })).recurring;
+    expect(
+      listed.find((t: { id: number }) => t.id === recurring.id),
+    ).toMatchObject({ status: "upcoming", usualAmountCents: 9500 });
   });
 
   it("saves a scanned receipt's items and deletes expenses", async () => {

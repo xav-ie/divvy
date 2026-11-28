@@ -1,17 +1,15 @@
 import { insertAudit } from "../db/audit.ts";
 import * as repo from "../db/expenses.ts";
 import { groupMembers, groupsForMember } from "../db/groups.ts";
-import { markBilled, releaseMonth } from "../db/recurring.ts";
 import { memberForUser } from "../db/members.ts";
 import { transaction } from "../db/transaction.ts";
-import { monthOf } from "../domain/recurring.ts";
 import { formatCents, splitSeed } from "../domain/money.ts";
 import { adjustmentCents, computeSplit, payerErrors } from "../domain/split.ts";
 import type { Adjustments, Amounts, Cents } from "../domain/types.ts";
 import { requireGroup, requireRestorable, type Ctx } from "./context.ts";
 import { forbidden, invalid, notFound, ServiceError } from "./errors.ts";
 import { notifyExpense } from "./notifications.ts";
-import { monthName } from "./recurring.ts";
+import { monthName } from "../domain/recurring.ts";
 import { parse } from "./parse.ts";
 import { ExpenseInput, id } from "./schemas.ts";
 
@@ -98,6 +96,10 @@ function build(
       input.recurringId === undefined
         ? (old?.recurringId ?? null)
         : input.recurringId,
+    recurringMonth:
+      input.recurringMonth === undefined
+        ? (old?.recurringMonth ?? null)
+        : input.recurringMonth,
     groupId,
     totalCents: split.totalCents,
     shares: split.shares,
@@ -203,9 +205,8 @@ export function updateExpense(
 export function deleteExpense(ctx: Ctx, expenseId: number): void {
   const e = requireOwnExpense(ctx, expenseId, "delete");
   transaction(ctx.db, () => {
+    // A repeating bill's month comes due again (src/db/recurring.ts handledMonths).
     repo.deleteExpense(ctx.db, e.id, ctx.user.id);
-    // A billed recurring month becomes billable again.
-    if (e.recurringId) releaseMonth(ctx.db, e.recurringId, monthOf(e.date));
     insertAudit(ctx.db, {
       groupId: e.groupId,
       userId: ctx.user.id,
@@ -219,8 +220,9 @@ export function deleteExpense(ctx: Ctx, expenseId: number): void {
 
 /**
  * Undo a delete within 7 days: the same row comes back (id, creator, shares,
- * receipt, recurring link). Whoever could delete it may. A recurring bill
- * takes its month back, or 409s if that month was billed again since.
+ * receipt, repeating bill link). Whoever could delete it may. A repeating
+ * bill's expense handles its month again, or 409s if that month was added
+ * again since.
  */
 export function restoreExpense(ctx: Ctx, expenseId: number): ExpenseView {
   const e = repo.getExpense(ctx.db, parse(id, expenseId), true);
@@ -232,20 +234,19 @@ export function restoreExpense(ctx: Ctx, expenseId: number): ExpenseView {
       "Only the person who added this expense or someone who paid it can restore it",
     );
   transaction(ctx.db, () => {
-    if (e.recurringId) {
-      const month = monthOf(e.date);
+    const month = e.recurringMonth;
+    if (e.recurringId && month) {
       const again = repo
         .listExpenses(ctx.db, [e.groupId])
         .find(
-          (x) => x.recurringId === e.recurringId && monthOf(x.date) === month,
+          (x) => x.recurringId === e.recurringId && x.recurringMonth === month,
         );
       if (again)
         throw new ServiceError(
           409,
-          `"${e.title}" was billed again for ${monthName(month)}; delete that one first`,
+          `"${e.title}" was added again for ${monthName(month)}; delete that one first`,
           { existingExpenseId: again.id },
         );
-      markBilled(ctx.db, e.recurringId, month);
     }
     repo.restoreExpense(ctx.db, e.id);
     insertAudit(ctx.db, {

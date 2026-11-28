@@ -1,5 +1,6 @@
 ---
 import Chevron from "../../../components/Chevron.astro";
+import DueBills from "../../../components/DueBills.tsx";
 import GroupBalances from "../../../components/GroupBalances.astro";
 import GroupMenu from "../../../components/GroupMenu.astro";
 import RichText from "../../../components/RichText.astro";
@@ -14,7 +15,7 @@ import { ServiceError } from "../../../services/errors.ts";
 import { listExpenses } from "../../../services/expenses.ts";
 import { getGroup } from "../../../services/groups.ts";
 import { listPayments } from "../../../services/payments.ts";
-import { listRecurring } from "../../../services/recurring.ts";
+import { listDue, listRecurring } from "../../../services/recurring.ts";
 
 const { ctx } = Astro.locals;
 const groupId = Number(Astro.params.groupId);
@@ -27,7 +28,7 @@ try {
 }
 
 // Old links: the group's activity lives on the Activity page, and
-// `?recurring=1` opened the recurring bills that are now their own tab.
+// `?recurring=1` opened the repeating bills that are now their own tab.
 const asked = Astro.url.searchParams.get("tab");
 if (asked === "activity") return Astro.redirect(`/activity?group=${group.id}`);
 if (!asked && Astro.url.searchParams.has("recurring"))
@@ -36,7 +37,7 @@ if (!asked && Astro.url.searchParams.has("recurring"))
 const tabs = [
   { id: "expenses", label: "Expenses" },
   { id: "balances", label: "Balances" },
-  { id: "recurring", label: "Recurring" },
+  { id: "recurring", label: "Repeating" },
   { id: "members", label: "Members" },
 ] as const;
 const tab = tabs.find((t) => t.id === asked)?.id ?? "expenses";
@@ -97,6 +98,9 @@ function paidLine(payers: Record<number, number>, total: number): string {
 // Expenses shows the balances beside its list on wide screens.
 const balances = tab === "recurring" ? null : groupBalances(ctx, group.id);
 const recurring = tab === "recurring" ? listRecurring(ctx, group.id) : [];
+// Repeating bills waiting for someone lead the Expenses and Repeating tabs.
+const due =
+  tab === "expenses" || tab === "recurring" ? listDue(ctx, group.id) : [];
 const recurringMembers = group.members.map((m) => ({
   id: m.id,
   name: m.isYou ? "You" : m.name,
@@ -140,6 +144,7 @@ const title = `${group.emoji} ${group.name}`.trim();
   {balances && tab === "expenses" && (
     <div class="mt-4 grid gap-6 min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[1200px]:items-start">
       <section aria-label="Expenses">
+        <DueBills client:load bills={due} />
         <a
           href={`/settle?groupId=${group.id}`}
           class="btn btn-secondary mb-4 w-full"
@@ -229,7 +234,8 @@ const title = `${group.emoji} ${group.name}`.trim();
   )}
 
   {tab === "recurring" && (
-    <section class="mt-4" aria-label="Recurring">
+    <section class="mt-4" aria-label="Repeating">
+      <DueBills client:load bills={due} />
       <RecurringBills
         client:only="react"
         groupId={group.id}

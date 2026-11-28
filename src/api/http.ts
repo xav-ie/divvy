@@ -57,12 +57,13 @@ export function route(handler: (call: Call) => unknown): APIRoute {
   };
 }
 
-/** Drop fields only trusted callers (MCP, recurring) may set. */
+/** Drop fields only trusted callers (MCP, repeating bills) may set. */
 export function publicExpense(body: unknown): unknown {
   if (!body || typeof body !== "object") return body;
   const {
     receiptPath: _r,
     recurringId: _i,
+    recurringMonth: _m,
     oddCentsTo: _o,
     ...rest
   } = body as Record<string, unknown>;

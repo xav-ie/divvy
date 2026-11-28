@@ -8,11 +8,8 @@ import { apiClient } from "./client.ts";
  * (or tightening) fails loudly. Roles: anonymous (unknown dev user), EVE
  * (signed in, not a member), BEN/DEE (members, not creators), ANA (creator).
  */
-// The recurring fixture is billed on day 28 without billThisMonth. Once the
-// 28th has passed, createRecurring starts it next month, so billing "this
-// month" is correctly rejected (starts in <next month>). Expect that 400 on
-// the 29th-31st instead of the success the row asserts the rest of the month.
-const lateInMonth = Number(todayLocal().slice(8, 10)) > 28;
+// The repeating bill fixture is due on the 1st, so this month is always due.
+const thisMonth = todayLocal().slice(0, 7);
 
 const ANA = "ana@example.com";
 const BEN = "ben@example.com";
@@ -109,7 +106,7 @@ beforeAll(async () => {
         as: ANA,
         body: {
           title: "Internet",
-          dayOfMonth: 28,
+          dayOfMonth: 1,
           amountCents: 8999,
           split: { [anaMember]: 1, [benMember]: 1 },
           payerMemberId: anaMember,
@@ -399,7 +396,7 @@ const rows: Row[] = [
     as: BEN,
     body: { title: "X" },
     status: 403,
-    error: "recurring bill or the group's creator",
+    error: "repeating bill or the group's creator",
   },
   {
     label: "ben: delete recurring he didn't add",
@@ -407,7 +404,7 @@ const rows: Row[] = [
     path: () => `/api/recurring/${recurringId}`,
     as: BEN,
     status: 403,
-    error: "recurring bill or the group's creator",
+    error: "repeating bill or the group's creator",
   },
   {
     label: "ben: revoke ana's token",
@@ -450,13 +447,12 @@ const rows: Row[] = [
     status: 200,
   },
   {
-    label: "ben: bill a recurring (any member may, like creating expenses)",
+    label: "ben: skip a due repeating bill (any member may, like adding it)",
     method: "POST",
-    path: () => `/api/recurring/${recurringId}/bill`,
+    path: () => `/api/recurring/${recurringId}/skip`,
     as: BEN,
-    ok: !lateInMonth,
-    status: lateInMonth ? 400 : undefined,
-    error: lateInMonth ? "starts in" : undefined,
+    body: { month: thisMonth },
+    ok: true,
   },
   {
     label: "ben: toggle simplify",

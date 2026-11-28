@@ -15,7 +15,7 @@ import { parse } from "./parse.ts";
 import { NotifyInput, SubscriptionInput } from "./schemas.ts";
 
 /** What the service worker shows (public/sw.js). */
-interface PushMessage {
+export interface PushMessage {
   title: string;
   body: string;
   /** Opened when the notification is tapped. */
@@ -86,14 +86,16 @@ export async function pushesSettled(): Promise<void> {
  * Subscriptions the push service says are gone are forgotten.
  */
 function deliver(
-  ctx: Ctx,
+  db: Db,
+  /** Who the push service may contact: the acting user. */
+  email: string,
   kind: repo.NotifyKind,
   messages: Map<number, PushMessage>,
 ): void {
-  const subs = repo.subscriptionsFor(ctx.db, [...messages.keys()], kind);
+  const subs = repo.subscriptionsFor(db, [...messages.keys()], kind);
   if (subs.length === 0) return;
-  const subject = `mailto:${ctx.user.email}`;
-  const job = vapidKeys(ctx.db).then((vapid) =>
+  const subject = `mailto:${email}`;
+  const job = vapidKeys(db).then((vapid) =>
     Promise.all(
       subs.map(async (s) => {
         try {
@@ -104,7 +106,7 @@ function deliver(
             subject,
           );
           if (status === 404 || status === 410)
-            repo.deleteSubscription(ctx.db, s.endpoint);
+            repo.deleteSubscription(db, s.endpoint);
           else if (status >= 400)
             console.error(`Push to ${new URL(s.endpoint).host}: ${status}`);
         } catch (err) {
@@ -129,7 +131,7 @@ const groupLabel = (ctx: Ctx, groupId: number) => {
   return g ? `${g.emoji} ${g.name}`.trim() : "";
 };
 
-/** Tell everyone else on a new expense what it means for them. Recurring bills stay quiet. */
+/** Tell everyone else on a new expense what it means for them. Repeating bills stay quiet. */
 export function notifyExpense(ctx: Ctx, e: Expense): void {
   if (e.recurringId) return;
   const ids = [...Object.keys(e.shares), ...Object.keys(e.payers)].map(Number);
@@ -149,7 +151,7 @@ export function notifyExpense(ctx: Ctx, e: Expense): void {
       url: `/expenses/${e.id}`,
     });
   }
-  deliver(ctx, "expenses", messages);
+  deliver(ctx.db, ctx.user.email, "expenses", messages);
 }
 
 /** Tell the payer and payee (whoever didn't record it) about a new payment. */
@@ -170,5 +172,17 @@ export function notifyPayment(ctx: Ctx, p: Payment): void {
       }. ${group}`.trim(),
       url: `/groups/${p.groupId}`,
     });
-  deliver(ctx, "payments", messages);
+  deliver(ctx.db, ctx.user.email, "payments", messages);
+}
+
+/**
+ * Remind a repeating bill's payer that a month is due. Sent under the New
+ * expenses switch, the push setting closest to bills.
+ */
+export function notifyDue(
+  db: Db,
+  user: { id: number; email: string },
+  message: PushMessage,
+): void {
+  deliver(db, user.email, "expenses", new Map([[user.id, message]]));
 }

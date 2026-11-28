@@ -25,6 +25,8 @@ interface ExpenseRecord extends Adjustments {
   created: string;
   updated: string;
   recurringId: number | null;
+  /** The repeating bill's `YYYY-MM` this expense handles (with recurringId). */
+  recurringMonth: string | null;
   receiptPath: string | null;
   /** The linked receipt image, served at /api/receipts/:id. */
   receiptId: number | null;
@@ -50,7 +52,7 @@ export type ExpenseWrite = Omit<
 
 const SELECT = `SELECT id, group_id AS groupId, title, date, total_cents AS totalCents, tax_cents AS taxCents,
   tip_cents AS tipCents, discount_cents AS discountCents, category, notes, created_by AS createdBy, created, updated,
-  recurring_id AS recurringId, receipt_path AS receiptPath, tax_mode AS taxMode, tax_value AS taxValue,
+  recurring_id AS recurringId, recurring_month AS recurringMonth, receipt_path AS receiptPath, tax_mode AS taxMode, tax_value AS taxValue,
   tip_mode AS tipMode, tip_value AS tipValue, discount_mode AS discountMode, discount_value AS discountValue,
   (SELECT r.id FROM receipts r WHERE r.path = expenses.receipt_path) AS receiptId, deleted_at AS deletedAt FROM expenses`;
 
@@ -107,8 +109,8 @@ export function insertExpense(
     run(
       db,
       `INSERT INTO expenses (group_id, title, date, total_cents, tax_cents, tip_cents, discount_cents, category, notes,
-         created_by, recurring_id, receipt_path, tax_mode, tax_value, tip_mode, tip_value, discount_mode, discount_value)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         created_by, recurring_id, recurring_month, receipt_path, tax_mode, tax_value, tip_mode, tip_value, discount_mode,
+         discount_value) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       e.groupId,
       e.title,
       e.date,
@@ -120,6 +122,7 @@ export function insertExpense(
       e.notes,
       createdBy,
       e.recurringId,
+      e.recurringMonth,
       e.receiptPath,
       ...modeParams(e),
     ),
@@ -133,7 +136,7 @@ export function updateExpense(db: Db, id: number, e: ExpenseWrite): void {
   run(
     db,
     `UPDATE expenses SET title = ?, date = ?, total_cents = ?, tax_cents = ?, tip_cents = ?, discount_cents = ?, category = ?,
-     notes = ?, recurring_id = ?, receipt_path = ?, tax_mode = ?, tax_value = ?, tip_mode = ?, tip_value = ?,
+     notes = ?, recurring_id = ?, recurring_month = ?, receipt_path = ?, tax_mode = ?, tax_value = ?, tip_mode = ?, tip_value = ?,
      discount_mode = ?, discount_value = ?, updated = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
     e.title,
     e.date,
@@ -144,6 +147,7 @@ export function updateExpense(db: Db, id: number, e: ExpenseWrite): void {
     e.category,
     e.notes,
     e.recurringId,
+    e.recurringMonth,
     e.receiptPath,
     ...modeParams(e),
     id,

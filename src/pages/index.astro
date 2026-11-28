@@ -1,6 +1,7 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
 import Chevron from "../components/Chevron.astro";
+import DueBills from "../components/DueBills.tsx";
 import GroupList from "../components/GroupList.astro";
 import Piggy from "../components/Piggy.astro";
 import RichText from "../components/RichText.astro";
@@ -12,6 +13,7 @@ import { getMembers } from "../db/members.ts";
 import { listActivity } from "../services/activity.ts";
 import { groupSummaries, homeSummary } from "../services/balances.ts";
 import { listGroups } from "../services/groups.ts";
+import { listDue } from "../services/recurring.ts";
 import { singleGroupPay, venmoPlan } from "../services/venmo.ts";
 
 const { ctx } = Astro.locals;
@@ -41,12 +43,18 @@ const settledGroups =
 const groupNames = new Map(
   groups.map((g) => [g.id, `${g.emoji} ${g.name}`.trim()]),
 );
+// Repeating bills waiting for someone, across every group.
+const due = listDue(ctx).map((d) => ({
+  ...d,
+  groupName: groups.length > 1 ? groupNames.get(d.groupId) : undefined,
+}));
 ---
 
 <Layout title="Home">
   {/* From 1200px two columns: balances on the left, activity on the right. */}
   <div class="expanded:grid expanded:grid-cols-2 expanded:items-start expanded:gap-8">
     <div class="min-w-0">
+      <DueBills client:load bills={due} />
       <p class="display" data-testid="overall">
         {summary.sentence}
       </p>

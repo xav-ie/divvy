@@ -43,6 +43,8 @@ interface Props {
   expense?: SavedExpense & { id: number };
   /** A photo shared to divvy: attached, and read when scanning is on. */
   sharedReceiptId?: number;
+  /** "Add it" on a due repeating bill: the form starts from it, and saving handles that month. */
+  repeating?: { recurringId: number; month: string; expense: SavedExpense };
 }
 
 interface ScanResult {
@@ -72,11 +74,12 @@ export default function ExpenseEditor({
   me,
   expense,
   sharedReceiptId,
+  repeating,
 }: Props) {
   const everyone = members.map((m) => m.id);
   const [s, setS] = useState<EditorState>(() =>
-    expense
-      ? fromExpense(expense, me)
+    expense || repeating
+      ? fromExpense(expense ?? repeating!.expense, me)
       : {
           ...emptyState(everyone, me, todayLocal()),
           receiptId: sharedReceiptId ?? null,
@@ -206,7 +209,17 @@ export default function ExpenseEditor({
         await api("PUT", `/api/expenses/${expense.id}`, body);
         goWithToast(`/expenses/${expense.id}`, `Saved ${body.title}`);
       } else {
-        await api("POST", `/api/groups/${groupId}/expenses`, body);
+        await api("POST", `/api/groups/${groupId}/expenses`, {
+          ...body,
+          ...(repeating
+            ? {
+                recurring: {
+                  id: repeating.recurringId,
+                  month: repeating.month,
+                },
+              }
+            : {}),
+        });
         goWithToast(`/groups/${groupId}`, `Added ${body.title}`);
       }
     });

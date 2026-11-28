@@ -1,25 +1,23 @@
-import { useState } from "react";
-import { api, ApiError } from "../client/api.ts";
-import { formatDate, todayLocal } from "../client/format.ts";
+import { api } from "../client/api.ts";
+import { formatDate } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
-import { ConfirmButton, ErrorText, useAction, useReveal } from "./ui.tsx";
+import { monthName } from "../domain/recurring.ts";
+import { ConfirmButton, ErrorText, useAction } from "./ui.tsx";
 
 export interface RecurringView {
   id: number;
   title: string;
   dayOfMonth: number;
+  /** The usual amount, updated each time it's added. */
   amountCents: number;
   split: Record<number, number>;
   payerMemberId: number;
-  lastMonth: string | null;
-  status: "billed" | "due" | "upcoming";
-  /** This month isn't billed yet, so it can be added now (varying bills can come early). */
-  canBillNow: boolean;
-  /** `YYYY-MM` of the first month it bills, when that's later than its creation. */
-  startsMonth: string | null;
-  /** `YYYY-MM` whose bill was deleted: offered for adding by hand, never re-added automatically. */
-  manualMonth: string | null;
+  status: "due" | "upcoming";
+  /** `YYYY-MM` months due now, oldest first (shown in the Due section). */
+  due: string[];
+  /** The next date it comes due. */
+  nextDue: string;
   paused: boolean;
   canEdit: boolean;
 }
@@ -29,13 +27,13 @@ interface Member {
   name: string;
 }
 
-export const ordinal = (n: number) =>
+const ordinal = (n: number) =>
   `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 
 /**
- * A group's recurring bills (fixed amounts that add themselves on their day),
- * the whole of the group page's Recurring tab. Changes reload the page so the
- * list and the group's expenses stay in step.
+ * A group's repeating bills, the list on the group page's Repeating tab.
+ * Each is a template a person adds (or skips) every month; none ever posts
+ * an expense by itself. Changes reload the page so the list stays in step.
  */
 export default function RecurringBills({
   groupId,
@@ -58,15 +56,16 @@ export default function RecurringBills({
         href={`/groups/${groupId}/recurring/new`}
         className="btn btn-primary w-full"
       >
-        Add recurring bill
+        Add repeating bill
       </a>
       {initial.length === 0 ? (
         <p className="text-muted">
-          For fixed amounts like rent or subscriptions. Bills that change every
-          month (electric, gas) are just regular expenses.
+          For bills that come every month, like rent, internet or electric.
+          divvy shows each one as due on its day, and you add it (changing the
+          amount if it varies) or skip it.
         </p>
       ) : (
-        <ul className="space-y-3" aria-label="Recurring bills">
+        <ul className="space-y-3" aria-label="Repeating bills">
           {initial.map((r) => (
             <Row
               key={r.id}
@@ -93,63 +92,15 @@ function Row({
   nameOf: (id: number) => string;
   onChanged: (message: string) => void;
 }) {
-  /** The bill waiting for "Add bill" in the inline confirmation. */
-  const [confirm, setConfirm] = useState<{
-    cents: number;
-    duplicate?: number;
-  } | null>(null);
-  const bill = useAction();
   const pause = useAction();
-  const reveal = useReveal<HTMLDivElement>(!!confirm);
-  const now = new Date();
-  const today = todayLocal(now);
-  const month = now.toLocaleString("en-US", { month: "long" });
-  const day = Number(today.slice(8, 10));
-  // Billing before the template's day dates it today; otherwise on its day.
-  const dueOn = `${today.slice(0, 8)}${String(r.dayOfMonth).padStart(2, "0")}`;
-  const billOn = day < r.dayOfMonth ? today : dueOn;
-  const nextOn = todayLocal(
-    new Date(now.getFullYear(), now.getMonth() + 1, r.dayOfMonth),
-  );
-
   const who = Object.entries(r.split)
     .filter(([, w]) => w > 0)
     .map(([id]) => nameOf(Number(id)));
-  const thisMonth = today.slice(0, 7);
-  const startsOn =
-    r.startsMonth && r.startsMonth > thisMonth
-      ? `${r.startsMonth}-${String(r.dayOfMonth).padStart(2, "0")}`
-      : null;
-  // Bills add themselves; only a month whose bill was deleted is added by hand.
-  const canReadd = r.manualMonth === thisMonth && r.canBillNow && !r.paused;
   const status = r.paused
-    ? "Paused: nothing is added until you resume it"
-    : startsOn
-      ? `Starts ${formatDate(startsOn)}`
-      : !r.canBillNow
-        ? `Added for ${month}; next on ${formatDate(nextOn)}`
-        : r.manualMonth === thisMonth
-          ? `${month}'s bill was deleted; divvy won't add it again, add it yourself if needed`
-          : r.status === "due"
-            ? `Not added for ${month} yet; divvy adds it automatically within a day`
-            : `divvy adds it automatically on ${formatDate(dueOn)}`;
-
-  const doBill = (cents: number, confirmDuplicate = false) =>
-    bill.run(async () => {
-      try {
-        await api("POST", `/api/recurring/${r.id}/bill`, {
-          ...(confirmDuplicate ? { confirmDuplicate } : {}),
-        });
-      } catch (err) {
-        const id =
-          err instanceof ApiError ? err.data.existingExpenseId : undefined;
-        if (typeof id !== "number") throw err;
-        setConfirm({ cents, duplicate: id });
-        return;
-      }
-      setConfirm(null);
-      onChanged(`Added ${r.title} for ${month}`);
-    });
+    ? "Paused: it won't come due until you resume it"
+    : r.due.length
+      ? `Due for ${r.due.map(monthName).join(", ")}`
+      : `Next due ${formatDate(r.nextDue)}`;
 
   return (
     <li
@@ -167,74 +118,11 @@ function Row({
           {who.map((n) => (n === "You" ? "you" : n)).join(", ")}
         </p>
         <p
-          className={`mt-1 text-sm font-medium ${r.status === "due" && !r.paused ? "text-accent" : ""}`}
+          className={`mt-1 text-sm font-medium ${r.due.length && !r.paused ? "text-accent" : ""}`}
         >
           {status}
         </p>
       </div>
-
-      {canReadd && !confirm && (
-        <button
-          type="button"
-          className="btn btn-secondary w-full"
-          onClick={() => setConfirm({ cents: r.amountCents })}
-        >
-          Add {month}'s bill again
-        </button>
-      )}
-      {confirm && (
-        <div
-          ref={reveal}
-          className="rounded-xl border border-accent bg-accent-soft p-3"
-          role="group"
-          aria-label={`Add ${r.title}`}
-        >
-          {confirm.duplicate ? (
-            <p>
-              {r.title} for {month} already looks entered:{" "}
-              <a
-                className="font-medium text-accent underline"
-                href={`/expenses/${confirm.duplicate}`}
-              >
-                see that expense
-              </a>
-              . Add anyway?
-            </p>
-          ) : (
-            <p>
-              Add {r.title} for {month}: {formatCents(confirm.cents)}, dated{" "}
-              {formatDate(billOn)}, paid by{" "}
-              {nameOf(r.payerMemberId) === "You"
-                ? "you"
-                : nameOf(r.payerMemberId)}
-              ?
-            </p>
-          )}
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              className="btn btn-secondary flex-1"
-              onClick={() => setConfirm(null)}
-              disabled={bill.busy}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary flex-1"
-              disabled={bill.busy}
-              onClick={() => doBill(confirm.cents, !!confirm.duplicate)}
-            >
-              {bill.busy
-                ? "Adding…"
-                : confirm.duplicate
-                  ? "Add anyway"
-                  : "Add bill"}
-            </button>
-          </div>
-        </div>
-      )}
-      <ErrorText>{bill.error}</ErrorText>
 
       {r.canEdit && (
         <div className="flex flex-wrap gap-2">
@@ -265,7 +153,7 @@ function Row({
             compact
             className="ml-auto"
             label="Delete"
-            question={`Delete the recurring bill "${r.title}"? Bills already added stay.`}
+            question={`Delete the repeating bill "${r.title}"? Expenses already added from it stay.`}
             onConfirm={async () => {
               await api("DELETE", `/api/recurring/${r.id}`);
               onChanged(`Deleted ${r.title}`);
