@@ -170,6 +170,55 @@ test("a group drill-down marks only Groups as the parent tab", async ({
   ).toHaveCount(1);
 });
 
+test("a group's tabs are Expenses, Balances, Recurring and Members; wide screens show balances beside the list", async ({
+  as,
+}, info) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben], "Maple St");
+  await seedExpense(ana, groupId, "Rent", 10000, ana, [ana, ben]);
+  const page = await ana.page();
+  await page.goto(`/groups/${groupId}`);
+  const tabs = page.getByRole("navigation", { name: "Group sections" });
+  await expect(tabs.getByRole("link")).toHaveText([
+    "Expenses",
+    "Balances",
+    "Recurring",
+    "Members",
+  ]);
+  for (const name of ["Expenses", "Balances", "Recurring", "Members"]) {
+    if (name !== "Expenses")
+      await tabs.getByRole("link", { name, exact: true }).click();
+    await expect(tabs.locator('[aria-current="page"]')).toHaveText(name);
+  }
+
+  // One primary action, one outlined, and the rest in the More menu.
+  await page.goto(`/groups/${groupId}`);
+  const expenses = page.getByRole("region", { name: "Expenses" });
+  await expect(expenses.getByRole("link", { name: "Add expense" })).toHaveClass(
+    /\bbtn-primary\b/,
+  );
+  await expect(
+    expenses.getByRole("link", { name: "Settle up", exact: true }),
+  ).toHaveClass(/\bbtn-secondary\b/);
+  await expect(
+    page.getByRole("link", { name: "Export CSV" }).filter({ visible: true }),
+  ).toHaveCount(0);
+
+  const side = page.getByTestId("side-balances");
+  if (info.project.name === "desktop") {
+    await expect(side).toBeVisible();
+    await expect(
+      side.getByRole("list", { name: "Who owes whom" }),
+    ).toContainText("Ben owes you $50.00");
+    const list = (await expenses.boundingBox())!;
+    const aside = (await side.boundingBox())!;
+    expect(aside.x).toBeGreaterThanOrEqual(list.x + list.width);
+    expect(Math.abs(aside.y - list.y)).toBeLessThan(4);
+  } else {
+    await expect(side).toBeHidden();
+  }
+});
+
 test("navigation swaps pages in place, moves focus to the new heading, and still guards forms", async ({
   as,
 }) => {

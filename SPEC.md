@@ -140,10 +140,21 @@ flake.nix        devShells.default
   dismissible offer to turn on notifications. Each dismissal is per device.
 - **Groups**: "Add expense" button (with at least one group), then the list,
   each group with where you stand in it ("You owe $12.00 in total") and its
-  member count; group page with tabs Expenses / Balances / Members / Activity. Recurring bills
-  are a collapsible section at the bottom of Expenses. Balances tab: each member
-  pair as a sentence; "Simplify" toggle explained in one line; "Settle up" per
-  row prefilled with the amount.
+  member count.
+- **Group**: the members in one line with a "More" menu beside it (Group
+  settings for the group's creator, Export CSV, and Activity, which opens
+  the Activity page filtered to the group), then tabs Expenses / Balances /
+  Recurring / Members. Expenses: "Add expense" (primary) and "Settle up"
+  (outlined) on one row, then expenses and payments newest first; at 1200px
+  and wider the group's balances sit beside the list. Balances tab: each
+  member pair as a sentence; "Simplify" toggle explained in one line;
+  "Settle up" per row prefilled with the amount. Recurring tab: the group's
+  recurring bills, listed in full. Members tab: the list, rename, invite and
+  remove, and Add someone. Old links keep working: `?tab=activity` goes to
+  `/activity?group=<id>`, `?recurring=1` to the Recurring tab and
+  `/groups/[id]/members` to the Members tab.
+- **Group settings** (`/groups/[id]/settings`, the creator's only): emoji and
+  name with "Save group", and "Delete group".
 - **Balance drill-down**: for a person (or person within a group), every bill
   and payment that contributes, newest first, each with its signed effect in
   words ("Dinner: you paid $60, Ana's share $20, so Ana owes you $20") and a

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { api, ApiError } from "../client/api.ts";
 import { formatDate, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
@@ -32,13 +32,10 @@ interface Member {
 export const ordinal = (n: number) =>
   `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 
-const OPEN_KEY = "divvy-recurring-open";
-
 /**
  * A group's recurring bills (fixed amounts that add themselves on their day),
- * as a collapsible list at the bottom of the Expenses tab: open state
- * remembered per device, forced open by `?recurring=1`. Changes reload the
- * page so the expense list stays in step.
+ * the whole of the group page's Recurring tab. Changes reload the page so the
+ * list and the group's expenses stay in step.
  */
 export default function RecurringBills({
   groupId,
@@ -52,74 +49,36 @@ export default function RecurringBills({
 }) {
   const nameOf = (id: number) =>
     members.find((m) => m.id === id)?.name ?? "A former member";
-  const [open, setOpen] = useState(() => {
-    if (new URLSearchParams(location.search).has("recurring")) return true;
-    return localStorage.getItem(OPEN_KEY) === "1";
-  });
-  const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    if (new URLSearchParams(location.search).has("recurring"))
-      ref.current?.scrollIntoView({ block: "start" });
-  }, []);
   const changed = (msg: string) =>
     goWithToast(location.pathname + location.search, msg);
 
   return (
-    <details
-      ref={ref}
-      id="recurring"
-      className="card mt-6 scroll-mt-20"
-      open={open}
-      onToggle={(e) => {
-        const now = (e.target as HTMLDetailsElement).open;
-        setOpen(now);
-        localStorage.setItem(OPEN_KEY, now ? "1" : "0");
-      }}
-    >
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 font-medium">
-        <span className="flex-1">Recurring bills ({initial.length})</span>
-        <svg
-          aria-hidden="true"
-          className={`shrink-0 text-muted transition-transform ${open ? "rotate-90" : ""}`}
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m9 18 6-6-6-6" />
-        </svg>
-      </summary>
-      <div className="space-y-4 px-4 pb-4">
-        <a
-          href={`/groups/${groupId}/recurring/new`}
-          className="btn btn-primary w-full"
-        >
-          Add recurring bill
-        </a>
-        {initial.length === 0 ? (
-          <p className="text-muted">
-            For fixed amounts like rent or subscriptions. Bills that change
-            every month (electric, gas) are just regular expenses.
-          </p>
-        ) : (
-          <ul className="space-y-3" aria-label="Recurring bills">
-            {initial.map((r) => (
-              <Row
-                key={r.id}
-                groupId={groupId}
-                r={r}
-                nameOf={nameOf}
-                onChanged={changed}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-    </details>
+    <div className="card space-y-4 p-4">
+      <a
+        href={`/groups/${groupId}/recurring/new`}
+        className="btn btn-primary w-full"
+      >
+        Add recurring bill
+      </a>
+      {initial.length === 0 ? (
+        <p className="text-muted">
+          For fixed amounts like rent or subscriptions. Bills that change every
+          month (electric, gas) are just regular expenses.
+        </p>
+      ) : (
+        <ul className="space-y-3" aria-label="Recurring bills">
+          {initial.map((r) => (
+            <Row
+              key={r.id}
+              groupId={groupId}
+              r={r}
+              nameOf={nameOf}
+              onChanged={changed}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

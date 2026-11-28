@@ -1,19 +1,15 @@
 ---
-import ActivityList from "../../../components/ActivityList.astro";
-import Avatar from "../../../components/Avatar.tsx";
 import Chevron from "../../../components/Chevron.astro";
+import GroupBalances from "../../../components/GroupBalances.astro";
+import GroupMenu from "../../../components/GroupMenu.astro";
 import RichText from "../../../components/RichText.astro";
 import MembersPanel from "../../../components/MembersPanel.tsx";
 import RecurringBills from "../../../components/RecurringTab.tsx";
-import SimplifySwitch from "../../../components/SimplifySwitch.tsx";
 import Skeleton from "../../../components/Skeleton.astro";
 import Layout from "../../../layouts/Layout.astro";
 import { formatDate } from "../../../client/format.ts";
 import { formatCents } from "../../../domain/money.ts";
-import { listActivity } from "../../../services/activity.ts";
-import { groupBalances, type BalanceRow } from "../../../services/balances.ts";
-import { venmoPlan } from "../../../services/venmo.ts";
-import VenmoPay from "../../../components/VenmoPay.tsx";
+import { groupBalances } from "../../../services/balances.ts";
 import { ServiceError } from "../../../services/errors.ts";
 import { listExpenses } from "../../../services/expenses.ts";
 import { getGroup } from "../../../services/groups.ts";
@@ -30,19 +26,20 @@ try {
   throw err;
 }
 
-// Recurring bills live in the Expenses tab now; old links open that section.
-if (Astro.url.searchParams.get("tab") === "recurring")
-  return Astro.redirect(`/groups/${group.id}?recurring=1#recurring`);
+// Old links: the group's activity lives on the Activity page, and
+// `?recurring=1` opened the recurring bills that are now their own tab.
+const asked = Astro.url.searchParams.get("tab");
+if (asked === "activity") return Astro.redirect(`/activity?group=${group.id}`);
+if (!asked && Astro.url.searchParams.has("recurring"))
+  return Astro.redirect(`/groups/${group.id}?tab=recurring`);
 
 const tabs = [
   { id: "expenses", label: "Expenses" },
   { id: "balances", label: "Balances" },
+  { id: "recurring", label: "Recurring" },
   { id: "members", label: "Members" },
-  { id: "activity", label: "Activity" },
 ] as const;
-const tab =
-  tabs.find((t) => t.id === Astro.url.searchParams.get("tab"))?.id ??
-  "expenses";
+const tab = tabs.find((t) => t.id === asked)?.id ?? "expenses";
 const me = ctx.user.memberId;
 const names = new Map(
   group.members.map((m) => [m.id, m.isYou ? "You" : m.name]),
@@ -97,54 +94,27 @@ function paidLine(payers: Record<number, number>, total: number): string {
   return `${list} paid ${formatCents(total)}`;
 }
 
-const balances =
-  tab === "balances" || tab === "members" ? groupBalances(ctx, group.id) : null;
-const recurring = tab === "expenses" ? listRecurring(ctx, group.id) : [];
+// Expenses shows the balances beside its list on wide screens.
+const balances = tab === "recurring" ? null : groupBalances(ctx, group.id);
+const recurring = tab === "recurring" ? listRecurring(ctx, group.id) : [];
 const recurringMembers = group.members.map((m) => ({
   id: m.id,
   name: m.isYou ? "You" : m.name,
 }));
-// A Venmo pay link on the rows you owe, in the list the group's setting uses.
-const payFor = (d: BalanceRow, cls: string) => {
-  if (
-    !balances ||
-    d.from !== ctx.user.memberId ||
-    cls !== (balances.simplify ? "simplified" : "pairs")
-  )
-    return null;
-  const pay = venmoPlan(ctx, d.to, group.id)?.pays[0];
-  return pay?.cents === d.cents ? pay : null;
-};
-const settleHref = (d: BalanceRow) =>
-  `/settle?groupId=${group.id}&from=${d.from}&to=${d.to}&cents=${d.cents}`;
-const key = (rows: BalanceRow[]) =>
-  rows
-    .map((d) => `${d.from}>${d.to}:${d.cents}`)
-    .sort()
-    .join();
-const sameRows = (a: BalanceRow[], b: BalanceRow[]) => key(a) === key(b);
-const otherOf = (d: BalanceRow) => (d.from === me ? d.to : d.from);
-const placeholder = new Set(
-  group.members.filter((m) => m.placeholder).map((m) => m.id),
-);
-/** Whose face a balance row shows: the other person, or the one who owes. */
-const faceOf = (d: BalanceRow) => {
-  const id = d.involvesYou ? otherOf(d) : d.from;
-  return { id, name: id === d.from ? d.fromName : d.toName };
-};
-const activity =
-  tab === "activity" ? listActivity(ctx, { groupId: group.id }) : [];
 const title = `${group.emoji} ${group.name}`.trim();
 ---
 
 <Layout title={title} crumbs={[{ href: "/groups", label: "Groups" }]}>
-  <p class="text-sm text-muted">
-    <RichText
-      text={group.members.map((m) => (m.isYou ? "You" : m.name)).join(", ")}
-      people={people}
-      viewer={viewer}
-    />
-  </p>
+  <div class="flex items-center gap-2">
+    <p class="min-w-0 flex-1 text-sm text-muted">
+      <RichText
+        text={group.members.map((m) => (m.isYou ? "You" : m.name)).join(", ")}
+        people={people}
+        viewer={viewer}
+      />
+    </p>
+    <GroupMenu groupId={group.id} isCreator={group.isCreator} />
+  </div>
 
   <nav
     aria-label="Group sections"
@@ -156,7 +126,7 @@ const title = `${group.emoji} ${group.name}`.trim();
         data-astro-prefetch="viewport"
         aria-current={t.id === tab ? "page" : undefined}
         class:list={[
-          "flex min-h-11 flex-auto items-center justify-center whitespace-nowrap rounded-lg px-1 text-sm",
+          "flex min-h-11 flex-auto items-center justify-center rounded-lg px-1 text-sm whitespace-nowrap",
           t.id === tab
             ? "bg-surface font-semibold text-fg shadow-sm"
             : "text-muted",
@@ -167,185 +137,112 @@ const title = `${group.emoji} ${group.name}`.trim();
     ))}
   </nav>
 
-  {tab === "expenses" && (
-    <section class="mt-4" aria-label="Expenses">
-      <div class="mb-4 grid grid-cols-2 gap-2">
-        <a href={`/groups/${group.id}/expenses/new`} class="btn btn-primary">
-          Add expense
-        </a>
-        <a href={`/settle?groupId=${group.id}`} class="btn btn-secondary">
-          Settle up
-        </a>
-      </div>
-      <a
-        href={`/api/groups/${group.id}/export`}
-        download
-        class="btn btn-secondary mb-4 w-full"
-      >
-        Export CSV
-      </a>
-      {entries.length === 0 ? (
-        <p class="card p-4 text-muted">No expenses yet. Add the first one.</p>
-      ) : (
-        <ul class="card divide-y divide-line overflow-hidden">
-          {entries.map((x) =>
-            x.kind === "expense" ? (
-              <li>
-                <a href={`/expenses/${x.e.id}`} class="row-link">
-                  <span class="min-w-0 flex-1">
-                    <span class="flex items-baseline justify-between gap-2">
-                      <span class="truncate font-medium">{x.e.title}</span>
-                      <span class="shrink-0 font-medium">
-                        {formatCents(x.e.totalCents)}
+  {balances && tab === "expenses" && (
+    <div class="mt-4 grid gap-6 min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[1200px]:items-start">
+      <section aria-label="Expenses">
+        <div class="mb-4 flex gap-2">
+          <a
+            href={`/groups/${group.id}/expenses/new`}
+            class="btn btn-primary flex-1"
+          >
+            Add expense
+          </a>
+          <a href={`/settle?groupId=${group.id}`} class="btn btn-secondary">
+            Settle up
+          </a>
+        </div>
+        {entries.length === 0 ? (
+          <p class="card p-4 text-muted">No expenses yet. Add the first one.</p>
+        ) : (
+          <ul class="card divide-y divide-line overflow-hidden">
+            {entries.map((x) =>
+              x.kind === "expense" ? (
+                <li>
+                  <a href={`/expenses/${x.e.id}`} class="row-link">
+                    <span class="min-w-0 flex-1">
+                      <span class="flex items-baseline justify-between gap-2">
+                        <span class="truncate font-medium">{x.e.title}</span>
+                        <span class="shrink-0 font-medium">
+                          {formatCents(x.e.totalCents)}
+                        </span>
                       </span>
-                    </span>
-                    <span class="block text-sm text-muted">
-                      {formatDate(x.e.date)} ·{" "}
-                      <RichText
-                        text={paidLine(x.e.payers, x.e.totalCents)}
-                        people={people}
-                        viewer={viewer}
-                      />
-                      {x.e.shares[me]
-                        ? ` · your share ${formatCents(x.e.shares[me])}`
-                        : " · you're not in this one"}
-                    </span>
-                  </span>
-                  <Chevron />
-                </a>
-              </li>
-            ) : (
-              <li>
-                <a href={`/payments/${x.p.id}`} class="row-link">
-                  <span class="min-w-0 flex-1">
-                    <span class="flex items-baseline justify-between gap-2">
-                      <span class="truncate font-medium">
+                      <span class="block text-sm text-muted">
+                        {formatDate(x.e.date)} ·{" "}
                         <RichText
-                          text={`${nameOf(x.p.fromMember)} paid ${x.p.toMember === me ? "you" : nameOf(x.p.toMember)}`}
+                          text={paidLine(x.e.payers, x.e.totalCents)}
                           people={people}
                           viewer={viewer}
                         />
-                      </span>
-                      <span class="shrink-0 font-medium">
-                        {formatCents(x.p.cents)}
+                        {x.e.shares[me]
+                          ? ` · your share ${formatCents(x.e.shares[me])}`
+                          : " · you're not in this one"}
                       </span>
                     </span>
-                    <span class="block text-sm text-muted">
-                      {formatDate(x.p.date)} · payment
-                      {x.p.note && ` · ${x.p.note}`}
+                    <Chevron />
+                  </a>
+                </li>
+              ) : (
+                <li>
+                  <a href={`/payments/${x.p.id}`} class="row-link">
+                    <span class="min-w-0 flex-1">
+                      <span class="flex items-baseline justify-between gap-2">
+                        <span class="truncate font-medium">
+                          <RichText
+                            text={`${nameOf(x.p.fromMember)} paid ${x.p.toMember === me ? "you" : nameOf(x.p.toMember)}`}
+                            people={people}
+                            viewer={viewer}
+                          />
+                        </span>
+                        <span class="shrink-0 font-medium">
+                          {formatCents(x.p.cents)}
+                        </span>
+                      </span>
+                      <span class="block text-sm text-muted">
+                        {formatDate(x.p.date)} · payment
+                        {x.p.note && ` · ${x.p.note}`}
+                      </span>
                     </span>
-                  </span>
-                  <Chevron />
-                </a>
-              </li>
-            ),
-          )}
-        </ul>
-      )}
+                    <Chevron />
+                  </a>
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+      </section>
+      {/* Phones and tablets reach these through the Balances tab. */}
+      <section
+        aria-labelledby="side-balances"
+        class="hidden min-[1200px]:block"
+        data-testid="side-balances"
+      >
+        <h2
+          id="side-balances"
+          class="mb-2 text-sm font-semibold tracking-wide text-muted uppercase"
+        >
+          Balances
+        </h2>
+        <GroupBalances group={group} balances={balances} />
+      </section>
+    </div>
+  )}
+
+  {balances && tab === "balances" && (
+    <section class="mt-4" aria-label="Balances">
+      <GroupBalances group={group} balances={balances} />
+    </section>
+  )}
+
+  {tab === "recurring" && (
+    <section class="mt-4" aria-label="Recurring">
       <RecurringBills
         client:only="react"
         groupId={group.id}
         initial={recurring}
         members={recurringMembers}
       >
-        <Skeleton slot="fallback" rows={1} />
+        <Skeleton slot="fallback" rows={2} />
       </RecurringBills>
-    </section>
-  )}
-
-  {balances && tab === "balances" && (
-    <section class="mt-4 space-y-4" aria-label="Balances">
-      <div class="simplify flex flex-col gap-3">
-        <SimplifySwitch
-          client:load
-          groupId={group.id}
-          on={balances.simplify}
-          noChange={sameRows(balances.pairs, balances.simplified)}
-        />
-        {[
-          { rows: balances.pairs, cls: "pairs", label: "Who owes whom" },
-          {
-            rows: balances.simplified,
-            cls: "simplified",
-            label: "Simplified payments",
-          },
-        ].map(({ rows, cls, label }) => (
-          <div class={cls}>
-            {rows.length === 0 ? (
-              <p class="card p-4">Everyone is settled up.</p>
-            ) : (
-              <ul
-                class="card divide-y divide-line overflow-hidden"
-                aria-label={label}
-              >
-                {rows.map((d) => (
-                  <li class="flex flex-wrap items-center gap-2 px-4 py-3">
-                    <Avatar
-                      name={faceOf(d).name}
-                      id={faceOf(d).id}
-                      placeholder={placeholder.has(faceOf(d).id)}
-                    />
-                    {d.involvesYou ? (
-                      <a
-                        href={`/people/${otherOf(d)}?groupId=${group.id}`}
-                        class="flex min-h-11 min-w-0 flex-1 items-center gap-2 hover:underline"
-                      >
-                        <span class="flex-1">
-                          <RichText
-                            text={d.sentence}
-                            people={people}
-                            viewer={viewer}
-                          />
-                        </span>
-                        <Chevron />
-                      </a>
-                    ) : (
-                      <span class="flex min-h-11 min-w-0 flex-1 items-center">
-                        <RichText
-                          text={d.sentence}
-                          people={people}
-                          viewer={viewer}
-                        />
-                      </span>
-                    )}
-                    <a
-                      href={settleHref(d)}
-                      class="btn btn-secondary text-sm"
-                      aria-label={`Settle up: ${d.sentence}`}
-                    >
-                      Settle up
-                    </a>
-                    {payFor(d, cls) && (
-                      <div class="w-full">
-                        <VenmoPay client:load {...payFor(d, cls)!} />
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-      </div>
-      <div>
-        <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
-          In total
-        </h2>
-        <ul class="card divide-y divide-line" aria-label="Totals per person">
-          {balances.members.map((m) => (
-            <li class="flex items-center gap-3 px-4 py-3">
-              <Avatar
-                name={m.name}
-                id={m.memberId}
-                placeholder={placeholder.has(m.memberId)}
-              />
-              <span class="min-w-0 flex-1">
-                <RichText text={m.sentence} people={people} viewer={viewer} />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </section>
   )}
 
@@ -354,8 +251,6 @@ const title = `${group.emoji} ${group.name}`.trim();
       <MembersPanel
         client:only="react"
         groupId={group.id}
-        name={group.name}
-        emoji={group.emoji}
         isCreator={group.isCreator}
         createdBy={group.createdBy}
         members={group.members}
@@ -368,12 +263,6 @@ const title = `${group.emoji} ${group.name}`.trim();
       >
         <Skeleton slot="fallback" rows={4} />
       </MembersPanel>
-    </section>
-  )}
-
-  {tab === "activity" && (
-    <section class="mt-4" aria-label="Activity">
-      <ActivityList items={activity} people={people} viewerId={me} />
     </section>
   )}
 </Layout>

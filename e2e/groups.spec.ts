@@ -22,9 +22,25 @@ test("create a group, add a placeholder and invite them, add a roommate by email
     "🏠 Maple St",
   );
   await expect(page.getByRole("status")).toHaveText("Created Maple St");
-  await expect(page.getByRole("link", { name: "Export CSV" })).toHaveClass(
-    /\bbtn-secondary\b/,
+  // Export CSV and the group's activity sit in the More menu, not on the page.
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const menu = page.getByRole("list", { name: "Group actions" });
+  await expect(menu).toBeHidden();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(menu.getByRole("link")).toHaveText([
+    "Group settings",
+    "Export CSV",
+    "Activity",
+  ]);
+  await expect(menu.getByRole("link", { name: "Export CSV" })).toHaveAttribute(
+    "href",
+    /\/api\/groups\/\d+\/export$/,
   );
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(more).toBeFocused();
 
   await page.getByRole("link", { name: "Members" }).click();
   await hydrated(page);
@@ -97,6 +113,11 @@ test("only the creator can rename, remove members or delete the group", async ({
   await expect(
     benPage.getByRole("button", { name: /^More actions for/ }),
   ).toHaveCount(0);
+  // Settings are the creator's: the group menu has no entry for anyone else.
+  await benPage.getByRole("button", { name: "More", exact: true }).click();
+  await expect(
+    benPage.getByRole("list", { name: "Group actions" }).getByRole("link"),
+  ).toHaveText(["Export CSV", "Activity"]);
 
   const page = await ana.page();
   await page.goto(`/groups/${id}/members`);
@@ -115,11 +136,30 @@ test("only the creator can rename, remove members or delete the group", async ({
     "Cy",
   );
 
+  // Rename and delete live on their own page, reached from the group menu.
+  await expect(page.getByRole("form", { name: "Group settings" })).toHaveCount(
+    0,
+  );
+  const openSettings = async () => {
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page
+      .getByRole("list", { name: "Group actions" })
+      .getByRole("link", { name: "Group settings" })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/groups/${id}/settings$`));
+    await hydrated(page);
+  };
+  await openSettings();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Group settings",
+  );
   await page.getByLabel("Group name").fill("Cabin");
   await page.getByRole("button", { name: "Save group" }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${id}$`));
   await expect(page.getByRole("status")).toHaveText("Group saved");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cabin");
 
+  await openSettings();
   await page.getByRole("button", { name: "Delete group" }).click();
   await page
     .getByRole("group", { name: /Delete Cabin/ })

@@ -282,9 +282,14 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ],
     ["group-expenses", `/groups/${groupId}`],
     ["group-balances", `/groups/${groupId}?tab=balances`],
-    ["group-recurring", `/groups/${groupId}?recurring=1`],
-    ["group-activity", `/groups/${groupId}?tab=activity`],
+    ["group-recurring", `/groups/${groupId}?tab=recurring`],
     ["members", `/groups/${groupId}?tab=members`],
+    [
+      "group-menu",
+      `/groups/${groupId}`,
+      (p) => p.getByRole("button", { name: "More", exact: true }).click(),
+    ],
+    ["group-settings", `/groups/${groupId}/settings`],
     ["expense-new", `/groups/${groupId}/expenses/new`],
     [
       "expense-new-itemized",

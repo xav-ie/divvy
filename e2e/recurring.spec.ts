@@ -237,7 +237,7 @@ test("a deleted recurring bill is offered again by hand, not re-added", async ({
   await expect(gym).toContainText(`Added for ${month}`);
 });
 
-test("the recurring list is collapsed by default, remembers being opened, and old links still work", async ({
+test("recurring bills have their own tab, listed open, and old links land there", async ({
   as,
 }) => {
   const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
@@ -253,32 +253,48 @@ test("the recurring list is collapsed by default, remembers being opened, and ol
     },
   });
   const page = await ana.page();
+  const all = page.getByRole("list", { name: "Recurring bills", exact: true });
+  const tabs = page.getByRole("navigation", { name: "Group sections" });
+  const recurringTab = tabs.getByRole("link", {
+    name: "Recurring",
+    exact: true,
+  });
   await page.goto(`/groups/${groupId}`);
   await hydrated(page);
-  const section = page.locator("details#recurring");
-  await expect(section).not.toHaveAttribute("open", "");
-  await expect(page.getByText("Recurring bills (1)")).toBeVisible();
-  // Nothing sits at the top of Expenses any more.
-  await expect(
-    page.getByRole("list", { name: "Recurring bills due" }),
-  ).toHaveCount(0);
-  await page.getByText("Recurring bills (1)").click();
-  await expect(section).toHaveAttribute("open", "");
-  await page.reload();
-  await hydrated(page);
-  await expect(section).toHaveAttribute("open", "");
+  // Expenses no longer ends in a collapsed recurring section.
+  await expect(page.locator("details#recurring")).toHaveCount(0);
+  await expect(all).toHaveCount(0);
 
-  // ?tab=recurring and the old members page redirect to their new homes.
-  await page.goto(`/groups/${groupId}?tab=recurring`);
+  await recurringTab.click();
   await expect(page).toHaveURL(
-    new RegExp(`/groups/${groupId}\\?recurring=1#recurring$`),
+    new RegExp(`/groups/${groupId}\\?tab=recurring$`),
   );
   await hydrated(page);
-  await expect(section).toHaveAttribute("open", "");
+  await expect(recurringTab).toHaveAttribute("aria-current", "page");
+  // Listed in full, nothing to expand.
+  await expect(all.getByRole("listitem", { name: "Internet" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Add recurring bill" }),
+  ).toBeVisible();
+
+  // The form's way back, on a fresh load, is the Recurring tab.
+  await page.goto(`/groups/${groupId}/recurring/new`);
+  await expect(
+    page
+      .locator(`a[href="/groups/${groupId}?tab=recurring"]`)
+      .filter({ visible: true }),
+  ).toHaveCount(1);
+
+  // The old ?recurring=1 link and the old members page redirect to their tabs.
+  await page.goto(`/groups/${groupId}?recurring=1`);
+  await expect(page).toHaveURL(
+    new RegExp(`/groups/${groupId}\\?tab=recurring$`),
+  );
+  await expect(all).toBeVisible();
   await page.goto(`/groups/${groupId}/members`);
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}\\?tab=members$`));
   await expect(
-    page.getByRole("link", { name: "Members", exact: true }),
+    tabs.getByRole("link", { name: "Members", exact: true }),
   ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("list", { name: "Members" })).toBeVisible();
 });

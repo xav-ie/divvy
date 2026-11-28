@@ -1,0 +1,38 @@
+---
+import GroupSettings from "../../../components/GroupSettings.tsx";
+import Skeleton from "../../../components/Skeleton.astro";
+import Layout from "../../../layouts/Layout.astro";
+import { ServiceError } from "../../../services/errors.ts";
+import { getGroup } from "../../../services/groups.ts";
+
+const { ctx } = Astro.locals;
+let group;
+try {
+  group = getGroup(ctx, Number(Astro.params.groupId));
+} catch (err) {
+  if (err instanceof ServiceError) return Astro.rewrite("/404");
+  throw err;
+}
+// Settings are the creator's; for anyone else there is no such page.
+if (!group.isCreator) return Astro.rewrite("/404");
+---
+
+<Layout
+  title="Group settings"
+  crumbs={[
+    { href: "/groups", label: "Groups" },
+    {
+      href: `/groups/${group.id}`,
+      label: `${group.emoji} ${group.name}`.trim(),
+    },
+  ]}
+>
+  <GroupSettings
+    client:only="react"
+    groupId={group.id}
+    name={group.name}
+    emoji={group.emoji}
+  >
+    <Skeleton slot="fallback" rows={3} />
+  </GroupSettings>
+</Layout>

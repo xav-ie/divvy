@@ -218,7 +218,13 @@ test("activity feed lists who changed what", async ({ as }) => {
 
   const page = await ana.page();
   await page.goto(`/groups/${groupId}`);
-  await page.getByRole("link", { name: "Activity" }).click();
+  // A group's activity is the Activity page filtered to it, from the group menu.
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Group actions" })
+    .getByRole("link", { name: "Activity" })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/activity\\?group=${groupId}$`));
   const feed = page.getByRole("list", { name: "Activity" });
   await expect(feed.getByRole("listitem").locator("p:first-child")).toHaveText([
     "Ben deleted a payment (Ben paid you $50.00)",
@@ -232,7 +238,9 @@ test("activity feed lists who changed what", async ({ as }) => {
 
   // Ben sees the same feed from his side.
   const benPage = await ben.page();
+  // The old group Activity tab link lands there too.
   await benPage.goto(`/groups/${groupId}?tab=activity`);
+  await expect(benPage).toHaveURL(new RegExp(`/activity\\?group=${groupId}$`));
   const benFeed = benPage
     .getByRole("list", { name: "Activity" })
     .getByRole("listitem")

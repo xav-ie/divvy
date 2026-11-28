@@ -126,7 +126,7 @@ export default function RecurringForm({
             payerMemberId: f.payer,
             ...(askThisMonth ? { billThisMonth: f.billThisMonth } : {}),
           };
-          const back = `/groups/${groupId}?recurring=1#recurring`;
+          const back = `/groups/${groupId}?tab=recurring`;
           if (recurringId) {
             await api("PATCH", `/api/recurring/${recurringId}`, body);
             return goWithToast(back, `Saved ${f.title.trim()}`);
