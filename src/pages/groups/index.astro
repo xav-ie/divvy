@@ -13,11 +13,6 @@ const groups = groupSummaries(Astro.locals.ctx);
   <p class="display mb-4" aria-hidden="true">
     Groups
   </p>
-  {groups.length > 0 && (
-    <a href="/expenses/new" class="btn btn-primary mb-4 w-full">
-      Add expense
-    </a>
-  )}
   <GroupCreate client:only="react" hasGroups={groups.length > 0}>
     <Skeleton slot="fallback" rows={1} height="h-11 mb-3" />
   </GroupCreate>

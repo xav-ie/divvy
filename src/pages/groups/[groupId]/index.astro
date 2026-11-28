@@ -140,17 +140,12 @@ const title = `${group.emoji} ${group.name}`.trim();
   {balances && tab === "expenses" && (
     <div class="mt-4 grid gap-6 min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[1200px]:items-start">
       <section aria-label="Expenses">
-        <div class="mb-4 flex gap-2">
-          <a
-            href={`/groups/${group.id}/expenses/new`}
-            class="btn btn-primary flex-1"
-          >
-            Add expense
-          </a>
-          <a href={`/settle?groupId=${group.id}`} class="btn btn-secondary">
-            Settle up
-          </a>
-        </div>
+        <a
+          href={`/settle?groupId=${group.id}`}
+          class="btn btn-secondary mb-4 w-full"
+        >
+          Settle up
+        </a>
         {entries.length === 0 ? (
           <p class="card p-4 text-muted">No expenses yet. Add the first one.</p>
         ) : (

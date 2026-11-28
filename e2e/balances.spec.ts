@@ -348,7 +348,7 @@ test("Groups and a settled Home show where you stand in each group", async ({
   await expect(page.getByTestId("overall")).toHaveText("You're all settled up");
   const main = page.getByRole("main");
   await expect(main.getByText("Nobody owes anything right now.")).toBeVisible();
-  await expect(main.getByRole("link", { name: "Add expense" })).toHaveCount(1);
+  await expect(main.getByRole("link", { name: "Add expense" })).toHaveCount(0);
   const home = main.getByRole("list", { name: "Your groups" });
   await expect(home.getByTestId("group-balance")).toHaveText(rows);
   await home.getByRole("link", { name: /Trip/ }).click();

@@ -326,11 +326,11 @@ test("a group's tabs are Expenses, Balances, Recurring and Members; wide screens
     await expect(tabs.locator('[aria-current="page"]')).toHaveText(name);
   }
 
-  // One primary action, one outlined, and the rest in the More menu.
+  // Add expense is the FAB; Settle up is outlined; the rest is in More.
   await page.goto(`/groups/${groupId}`);
   const expenses = page.getByRole("region", { name: "Expenses" });
-  await expect(expenses.getByRole("link", { name: "Add expense" })).toHaveClass(
-    /\bbtn-primary\b/,
+  await expect(expenses.getByRole("link", { name: "Add expense" })).toHaveCount(
+    0,
   );
   await expect(
     expenses.getByRole("link", { name: "Settle up", exact: true }),
@@ -377,7 +377,7 @@ test("navigation swaps pages in place, moves focus to the new heading, and still
   // Unsaved form + browser back: the in-app question, not a silent loss.
   await page.goto(`/groups/${groupId}`);
   await page
-    .getByRole("main")
+    .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Add expense" })
     .click();
   await page.getByLabel("Title").fill("Half done");

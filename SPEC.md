@@ -146,8 +146,7 @@ flake.nix        devShells.default
   sub-pages the breadcrumb) lines up with the content's edges; on phones
   sub-pages swap it for the back button. Groups, Activity and Profile show
   their name as a headline. Page swaps stay instant, with no transitions.
-- **Home**: one sentence summary ("Overall, you're owed $120.40"), an "Add
-  expense" button (with at least one group), then a list of people with a
+- **Home**: one sentence summary ("Overall, you're owed $120.40"), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
   with a chevron into the drill-down. With groups but nobody to list, a prompt
   to add an expense and the group list as on Groups instead. Recent activity,
@@ -155,14 +154,14 @@ flake.nix        devShells.default
   a browser tab that can install divvy, a dismissible "Install divvy" card
   (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
   dismissible offer to turn on notifications. Each dismissal is per device.
-- **Groups**: "Add expense" button (with at least one group), then the list,
+- **Groups**: the list,
   each group with where you stand in it ("You owe $12.00 in total") and its
   member count.
 - **Group**: the members in one line with a "More" menu beside it (Group
   settings for the group's creator, Export CSV, and Activity, which opens
   the Activity page filtered to the group), then tabs Expenses / Balances /
-  Recurring / Members. Expenses: "Add expense" (primary) and "Settle up"
-  (outlined) on one row, then expenses and payments newest first; at 1200px
+  Recurring / Members. Expenses: "Settle up" (outlined; the FAB adds
+  to this group), then expenses and payments newest first; at 1200px
   and wider the group's balances sit beside the list. Balances tab: each
   member pair as a sentence; "Simplify" toggle explained in one line;
   "Settle up" per row prefilled with the amount. Recurring tab: the group's
@@ -200,7 +199,7 @@ flake.nix        devShells.default
   read only for everyone else. Payments have no edit: delete and record
   again. Payment rows in a group's Expenses list open it, like expense rows.
 - **Settle up / record payment**: from, to, amount (prefilled), date, note.
-- **Add expense, any group** (`/expenses/new`): Add expense on Home and Groups,
+- **Add expense, any group** (`/expenses/new`): the Add expense FAB,
   the app shortcut and shared photos land here; with one group it goes straight
   to that group's form, otherwise it asks which group.
 - **Installed app extras** (manifest): screenshots for Android's richer

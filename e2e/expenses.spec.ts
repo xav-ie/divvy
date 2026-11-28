@@ -35,7 +35,7 @@ test("add a simple expense split equally", async ({ as }) => {
 
   await page.goto(`/groups/${groupId}`);
   await page
-    .getByRole("main")
+    .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Add expense" })
     .click();
   await hydrated(page);
@@ -226,9 +226,7 @@ test("a payer can edit an expense someone else added", async ({ as }) => {
   await expect(page.getByText("Ana owes you $35.00")).toBeVisible();
 });
 
-test("Home and Groups lead with Add expense, which asks for the group", async ({
-  as,
-}) => {
+test("Add expense from Home and Groups asks for the group", async ({ as }) => {
   const ana = await as("Ana");
   const flat = await seedGroup(ana, [], "Flat");
   const page = await ana.page();
@@ -236,7 +234,7 @@ test("Home and Groups lead with Add expense, which asks for the group", async ({
   // One group: Add expense goes straight to its form.
   await page.goto("/");
   await page
-    .getByRole("main")
+    .getByRole("navigation", { name: "Main" })
     .getByRole("link", { name: "Add expense" })
     .click();
   await expect(page).toHaveURL(new RegExp(`/groups/${flat}/expenses/new$`));
@@ -245,9 +243,8 @@ test("Home and Groups lead with Add expense, which asks for the group", async ({
   for (const start of ["/", "/groups"]) {
     await page.goto(start);
     const add = page
-      .getByRole("main")
+      .getByRole("navigation", { name: "Main" })
       .getByRole("link", { name: "Add expense" });
-    await expect(add).toHaveClass(/\bbtn-primary\b/);
     await add.click();
     await expect(page).toHaveURL(/\/expenses\/new$/);
     await expect(page.getByText("Add it to which group?")).toBeVisible();

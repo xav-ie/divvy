@@ -50,11 +50,6 @@ const groupNames = new Map(
       <p class="display" data-testid="overall">
         {summary.sentence}
       </p>
-      {summary.people.length > 0 && (
-        <a href="/expenses/new" class="btn btn-primary mt-4 w-full">
-          Add expense
-        </a>
-      )}
       <InstallBanner client:only="react" />
 
       {groups.length === 0 ? (
@@ -122,9 +117,6 @@ const groupNames = new Map(
               Nobody owes anything right now. Add an expense when someone pays
               for something you share.
             </p>
-            <a href="/expenses/new" class="btn btn-primary mt-3 w-full">
-              Add expense
-            </a>
           </div>
           <section class="mt-6" aria-labelledby="groups-h">
             <h2
