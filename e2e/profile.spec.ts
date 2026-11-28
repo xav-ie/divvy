@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures.ts";
+import { expect, hydrated, saveVenmo, test } from "./fixtures.ts";
 
 test("Profile groups its settings into Account, This device and Advanced, then Sign out", async ({
   as,
@@ -48,4 +48,55 @@ test("Profile groups its settings into Account, This device and Advanced, then S
   const signOut = page.getByRole("link", { name: "Sign out" });
   const a = (await advanced.boundingBox())!;
   expect((await signOut.boundingBox())!.y).toBeGreaterThan(a.y + a.height - 1);
+});
+
+test("a failed save takes down the last save's toast, and errors show offline", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  await saveVenmo(ana, "ana-pays");
+  const page = await ana.page();
+  await page.goto("/profile");
+  await hydrated(page);
+
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByRole("status")).toHaveText("Name saved");
+
+  await page.route("**/api/**", (r) => r.abort());
+  await page.getByRole("button", { name: "Save name" }).click();
+  const profile = page.getByRole("form", { name: "Profile" });
+  await expect(profile.getByRole("alert")).toHaveText(
+    "Couldn't reach the server. Check your connection.",
+  );
+  await expect(page.locator("#toasts .snackbar")).toHaveCount(0);
+
+  // Removing a Venmo username that fails says so on its card.
+  const venmo = page.getByRole("region", { name: "Your Venmo" });
+  await venmo.getByRole("button", { name: "Remove" }).click();
+  await expect(venmo.getByRole("alert")).toHaveText(
+    "Couldn't reach the server. Check your connection.",
+  );
+});
+
+test("an inline confirm takes focus and gives it back on Cancel or Escape", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  await ana.api.post("/api/tokens", { data: { name: "Laptop" } });
+  const page = await ana.page();
+  await page.goto("/profile");
+  await hydrated(page);
+
+  const revoke = page.getByRole("button", { name: "Revoke" });
+  await revoke.click();
+  const ask = page.getByRole("group", { name: /Revoke "Laptop"/ });
+  await expect(ask.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(revoke).toBeFocused();
+
+  await revoke.press("Enter");
+  await expect(ask.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(ask).toHaveCount(0);
+  await expect(revoke).toBeFocused();
 });
