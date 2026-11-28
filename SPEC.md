@@ -173,8 +173,8 @@ flake.nix        devShells.default
   (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
   dismissible offer to turn on notifications. Each dismissal is per device.
 - **Groups**: the list,
-  each group with where you stand in it ("You owe $12.00 in total") and its
-  member count.
+  each group with its member count under its name, then where you stand in
+  it ("You owe $12.00 in total").
 - **Group**: the members in one line with a "More" menu beside it (Group
   settings for the group's creator, Export CSV, and Activity, which opens
   the Activity page filtered to the group), then tabs Expenses / Balances /
