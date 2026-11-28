@@ -1,5 +1,6 @@
 ---
 import DeleteAction from "../../../components/DeleteAction.tsx";
+import Icon from "../../../components/Icon.astro";
 import ExpenseAttachments from "../../../components/ExpenseAttachments.tsx";
 import { listAttachments } from "../../../services/attachments.ts";
 import Layout from "../../../layouts/Layout.astro";
@@ -221,8 +222,9 @@ const extras = [
     <section class="mt-6" aria-labelledby="receipt-h">
       <h2
         id="receipt-h"
-        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+        class="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted"
       >
+        <Icon name="image" />
         Receipt
       </h2>
       <a
@@ -251,6 +253,7 @@ const extras = [
   {expense.canEdit ? (
     <div class="mt-8 grid items-start gap-3 md:grid-cols-2">
       <a href={`/expenses/${expense.id}/edit`} class="btn btn-primary">
+        <Icon name="edit" />
         Edit expense
       </a>
       <DeleteAction

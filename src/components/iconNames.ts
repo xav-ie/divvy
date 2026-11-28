@@ -18,6 +18,7 @@ export const ICON_NAMES = [
   "settings",
   // Expenses and receipts
   "addExpense",
+  "addItem",
   "scanReceipt",
   "camera",
   "attach",

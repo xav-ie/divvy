@@ -250,6 +250,7 @@ export default function ExpenseEditor({
                 if (f) void onScan(f);
               }}
             />
+            <Icon name="scanReceipt" />
             {scan.busy ? "Reading receipt…" : "Scan receipt"}
           </label>
         )}
@@ -308,6 +309,7 @@ export default function ExpenseEditor({
               checked={s.itemize}
               onChange={(on) => setS((p) => setItemize(p, on))}
             />
+            <Icon name="itemize" className="text-muted" />
             Itemize
           </label>
         </div>
@@ -334,6 +336,7 @@ export default function ExpenseEditor({
               className="btn btn-secondary w-full"
               onClick={() => set({ items: [...s.items, newItem(everyone)] })}
             >
+              <Icon name="addItem" />
               Add item
             </button>
             <div className="card space-y-3 p-4">
@@ -508,11 +511,12 @@ function ItemCard(props: {
         {props.canRemove && (
           <button
             type="button"
-            className="btn btn-secondary px-3"
+            className="icon-btn"
             aria-label={`Remove ${item.name || name}`}
+            title="Remove"
             onClick={props.onRemove}
           >
-            Remove
+            <Icon name="remove" size={24} />
           </button>
         )}
       </div>

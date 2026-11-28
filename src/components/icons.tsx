@@ -67,6 +67,7 @@ export const ICONS = {
   search: Search,
   settings: Settings,
   addExpense: Plus,
+  addItem: Plus,
   scanReceipt: ScanLine,
   camera: Camera,
   attach: Paperclip,

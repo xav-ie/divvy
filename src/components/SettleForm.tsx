@@ -4,6 +4,7 @@ import { centsInput, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents, parseCents } from "../domain/money.ts";
 import { venmoPayUrl } from "../domain/venmo.ts";
+import { Icon } from "./icons.tsx";
 import RichText from "./RichText.tsx";
 import VenmoPay from "./VenmoPay.tsx";
 import { ErrorText, Field, useAction, useLeaveGuard } from "./ui.tsx";
@@ -226,6 +227,7 @@ export default function SettleForm(props: Props) {
             )}
           </p>
           <button className="btn btn-primary w-full" disabled={busy}>
+            <Icon name="payment" />
             {busy ? "Saving…" : "Record payment"}
           </button>
           <ErrorText>{error}</ErrorText>
