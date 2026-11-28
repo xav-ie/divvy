@@ -22,6 +22,9 @@ test("create a group, add a placeholder and invite them, add a roommate by email
     "🏠 Maple St",
   );
   await expect(page.getByRole("status")).toHaveText("Created Maple St");
+  await expect(page.getByRole("link", { name: "Export CSV" })).toHaveClass(
+    /\bbtn-secondary\b/,
+  );
 
   await page.getByRole("link", { name: "Members" }).click();
   await hydrated(page);
@@ -100,7 +103,11 @@ test("only the creator can rename, remove members or delete the group", async ({
   await hydrated(page);
   // Remove hides behind "More"; no red button on every row.
   await expect(page.getByRole("button", { name: "Remove Cy" })).toHaveCount(0);
-  await page.getByRole("button", { name: "More actions for Cy" }).click();
+  // One overflow affordance: an outlined "More" button, not a bare glyph.
+  const more = page.getByRole("button", { name: "More actions for Cy" });
+  await expect(more).toHaveText("More");
+  await expect(more).toHaveClass(/\bbtn-secondary\b/);
+  await more.click();
   await page.getByRole("button", { name: "Remove Cy" }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Removed Cy");

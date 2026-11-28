@@ -25,6 +25,9 @@ test("itemize off and on keeps the items and carries the total", async ({
   await second.getByLabel("Item 2", { exact: true }).fill("Bread");
   await second.getByLabel("Price each").fill("4");
   await expect(page.getByTestId("total")).toHaveText("$24.00");
+  await expect(
+    second.getByRole("button", { name: "Remove Bread" }),
+  ).toHaveClass(/\bbtn-secondary\b/);
 
   // Off carries the items' total into Amount.
   await itemize.click();

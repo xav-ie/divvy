@@ -127,7 +127,12 @@ test("several people paid", async ({ as }) => {
   await hydrated(page);
   await page.getByLabel("Title").fill("Groceries");
   await page.getByLabel("Amount").fill("90");
-  await page.getByRole("button", { name: "Several people paid" }).click();
+  const several = page.getByRole("button", { name: "Several people paid" });
+  await expect(several).toHaveClass(/\bbtn-secondary\b/);
+  await several.click();
+  await expect(
+    page.getByRole("button", { name: "One person paid" }),
+  ).toHaveClass(/\bbtn-secondary\b/);
   await expect(page.getByLabel("You paid")).toHaveValue("90.00");
   await page.getByLabel("You paid").fill("60");
   await expect(page.getByTestId("remaining")).toHaveText(

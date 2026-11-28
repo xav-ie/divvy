@@ -263,7 +263,9 @@ export default function ExpenseEditor({
             Itemize
           </button>
           {scanOn && (
-            <label className={`chip ${scan.busy ? "opacity-60" : ""}`}>
+            <label
+              className={`btn btn-secondary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${scan.busy ? "cursor-not-allowed opacity-60" : ""}`}
+            >
               <input
                 type="file"
                 accept="image/*"
@@ -496,7 +498,7 @@ function ItemCard(props: {
         {props.canRemove && (
           <button
             type="button"
-            className="btn btn-ghost px-3"
+            className="btn btn-secondary px-3"
             aria-label={`Remove ${item.name || name}`}
             onClick={props.onRemove}
           >
@@ -730,7 +732,7 @@ function Payers(props: {
           </div>
           <button
             type="button"
-            className="btn btn-ghost px-0"
+            className="btn btn-secondary"
             onClick={() =>
               set({
                 several: true,
@@ -770,7 +772,7 @@ function Payers(props: {
           </p>
           <button
             type="button"
-            className="btn btn-ghost px-0"
+            className="btn btn-secondary"
             onClick={() => set({ several: false })}
           >
             One person paid

@@ -314,13 +314,12 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
             {canRemove && (
               <button
                 type="button"
-                className="btn btn-ghost px-3 text-xl leading-none"
+                className="btn btn-secondary px-3 text-sm"
                 aria-expanded={panel === "more"}
                 aria-label={`More actions for ${m.name}`}
-                title="More actions"
                 onClick={() => toggle("more")}
               >
-                ⋯
+                More
               </button>
             )}
           </div>

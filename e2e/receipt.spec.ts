@@ -36,6 +36,10 @@ test("scanning a receipt fills the items, tax and tip", async ({ as }) => {
 
   await page.goto(`/groups/${groupId}/expenses/new`);
   await hydrated(page);
+  // Scan receipt is an outlined button, not a filter chip.
+  await expect(page.getByLabel("Scan receipt").locator("xpath=..")).toHaveClass(
+    /\bbtn-secondary\b/,
+  );
   await page
     .getByLabel("Scan receipt")
     .setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: PNG });
