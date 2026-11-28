@@ -153,7 +153,7 @@ const title = `${group.emoji} ${group.name}`.trim();
                   <a href={`/expenses/${x.e.id}`} class="row-link">
                     <span class="min-w-0 flex-1">
                       <span class="flex items-baseline justify-between gap-2">
-                        <span class="truncate font-medium">{x.e.title}</span>
+                        <span class="truncate text-title-md">{x.e.title}</span>
                         <span class="shrink-0 font-medium">
                           {formatCents(x.e.totalCents)}
                         </span>
@@ -178,7 +178,7 @@ const title = `${group.emoji} ${group.name}`.trim();
                   <a href={`/payments/${x.p.id}`} class="row-link">
                     <span class="min-w-0 flex-1">
                       <span class="flex items-baseline justify-between gap-2">
-                        <span class="truncate font-medium">
+                        <span class="truncate text-title-md">
                           <RichText
                             text={`${nameOf(x.p.fromMember)} paid ${x.p.toMember === me ? "you" : nameOf(x.p.toMember)}`}
                             people={people}

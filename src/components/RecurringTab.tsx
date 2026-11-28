@@ -108,7 +108,7 @@ function Row({
       aria-label={r.title}
     >
       <div>
-        <p className="flex justify-between gap-2 font-medium">
+        <p className="flex justify-between gap-2 text-title-md">
           <span className="min-w-0 break-words">{r.title}</span>
           <span className="shrink-0">{formatCents(r.amountCents)}</span>
         </p>

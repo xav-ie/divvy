@@ -270,7 +270,7 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
         aria-describedby="leave-desc"
         className="dialog w-full max-w-sm p-6"
       >
-        <h2 id="leave-title" className="text-2xl">
+        <h2 id="leave-title" className="headline">
           Leave without saving?
         </h2>
         <p id="leave-desc" className="mt-1 text-muted">

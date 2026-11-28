@@ -32,7 +32,7 @@ test("nav links show an icon and a label; tab pages don't repeat their name", as
     ).toBeLessThanOrEqual(1);
     // Every destination but Home shows its name as a headline instead.
     if (href !== "/")
-      await expect(page.locator("main > p.display").first()).toHaveText(label);
+      await expect(page.locator("main > p.headline").first()).toHaveText(label);
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }),
     ).toHaveCount(0);

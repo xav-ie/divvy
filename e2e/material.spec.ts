@@ -324,3 +324,59 @@ test("a group's sections are M3 primary tabs with an indicator under the current
   expect((await other.evaluate(indicator)).content).toBe("none");
   expect((await other.boundingBox())!.height).toBeGreaterThanOrEqual(48);
 });
+
+test("the M3 type scale: display, headline, title and label", async ({
+  as,
+}) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben]);
+  await seedExpense(ana, groupId, "Lamp", 4000, ana, [ana, ben]);
+  const page = await ana.page();
+  const type = (el: Element) => {
+    const s = getComputedStyle(el);
+    return {
+      family: s.fontFamily.split(",")[0]!.replaceAll('"', ""),
+      size: s.fontSize,
+      line: s.lineHeight,
+      weight: s.fontWeight,
+    };
+  };
+
+  // Home's sentence: display small, Nunito, strong.
+  await page.goto("/");
+  expect(await page.getByTestId("overall").evaluate(type)).toEqual({
+    family: "Nunito",
+    size: "36px",
+    line: "44px",
+    weight: "750",
+  });
+
+  // Page titles: headline small, Nunito, emphasized.
+  await page.goto(`/groups/${groupId}?tab=balances`);
+  const title = page.getByRole("heading", { level: 1 });
+  await title.evaluate((el) => el.classList.remove("medium:sr-only"));
+  expect(await title.evaluate(type)).toEqual({
+    family: "Nunito",
+    size: "24px",
+    line: "32px",
+    weight: "650",
+  });
+  // Buttons: label large.
+  const settle = page.getByRole("link", { name: /^Settle up:/ }).first();
+  expect(await settle.evaluate(type)).toMatchObject({
+    size: "14px",
+    line: "20px",
+    weight: "500",
+  });
+
+  // Row titles: title medium.
+  await page.goto(`/groups/${groupId}`);
+  const row = page
+    .getByRole("link", { name: /Lamp/ })
+    .locator(".text-title-md");
+  expect(await row.evaluate(type)).toMatchObject({
+    size: "16px",
+    line: "24px",
+    weight: "500",
+  });
+});

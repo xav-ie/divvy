@@ -67,7 +67,7 @@ const groupChips = [
 
 <Layout title="Activity" wide>
   {/* The layout's h1 is for screen readers on tab pages; this is the one you see. */}
-  <p class="display mb-4" aria-hidden="true">
+  <p class="headline mb-4" aria-hidden="true">
     Activity
   </p>
   <form method="get" action="/activity" role="search" class="mb-4">
@@ -116,7 +116,7 @@ const groupChips = [
               <a href={`/expenses/${e.id}`} class="row-link">
                 <span class="min-w-0 flex-1">
                   <span class="flex items-baseline justify-between gap-2">
-                    <span class="truncate font-medium">{e.title}</span>
+                    <span class="truncate text-title-md">{e.title}</span>
                     <span class="shrink-0 font-medium">
                       {formatCents(e.totalCents)}
                     </span>

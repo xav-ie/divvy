@@ -39,6 +39,27 @@
   --breakpoint-expanded: 75rem;
 }
 
+/* The M3 type scale as Tailwind sizes (text-display-sm, text-title-md…)
+   and the Expressive emphasis weights (font-emphasized, font-strong). */
+@theme {
+  --text-display-sm: 2.25rem;
+  --text-display-sm--line-height: 2.75rem;
+  --text-headline-sm: 1.5rem;
+  --text-headline-sm--line-height: 2rem;
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.5rem;
+  --text-title-md--letter-spacing: 0.009375em;
+  --text-title-md--font-weight: 500;
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.00714em;
+  --text-label-lg--font-weight: 500;
+}
+@theme inline {
+  --font-weight-emphasized: var(--weight-emphasized);
+  --font-weight-strong: var(--weight-strong);
+}
+
 /* Tailwind's rounded-xs to rounded-xl follow the M3 corner scale. */
 @theme inline {
   --radius-xs: var(--shape-xs);
@@ -87,7 +108,8 @@
   --motion-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
   --motion-effects-duration: 200ms;
 
-  /* Type weights for M3 Expressive emphasis. */
+  /* Type weights for M3 Expressive emphasis (Tailwind: font-emphasized,
+     font-strong). Nunito ships 600 to 800, so both render true. */
   --weight-medium: 500;
   --weight-emphasized: 650;
   --weight-strong: 750;
@@ -158,10 +180,8 @@
   .btn {
     --radius: var(--shape-full);
     --radius-pressed: var(--shape-md);
-    @apply relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 border border-transparent px-4 text-base select-none disabled:cursor-not-allowed;
+    @apply relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 border border-transparent px-4 text-label-lg select-none disabled:cursor-not-allowed;
     border-radius: var(--radius);
-    font-weight: var(--weight-medium);
-    letter-spacing: 0.01em;
     transition:
       border-radius var(--motion-spatial-fast-duration)
         var(--motion-spatial-fast),
@@ -469,9 +489,13 @@
     content: "";
     @apply absolute inset-x-0 bottom-0 h-[3px] rounded-t-[3px] bg-accent;
   }
-  /* Display font for the big balance sentences. */
+  /* M3 display small in Nunito, strong: the big balance sentences. */
   .display {
-    @apply font-display text-2xl leading-tight font-extrabold;
+    @apply font-display text-display-sm font-strong;
+  }
+  /* M3 headline small in Nunito, emphasized: page and dialog titles. */
+  .headline {
+    @apply font-display text-headline-sm font-emphasized;
   }
   /* Initials with a stable per-person hue (--hue, set inline). */
   .avatar {

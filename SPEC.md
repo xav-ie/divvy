@@ -259,9 +259,11 @@ a 404/410 from the push service deletes that subscription.
 - Tapping one opens the expense (or the group for a payment) in an open
   divvy window when there is one.
 
-Design: clean, calm, legible. System font stack, generous spacing, one accent
-color, amounts always with words. Light and dark (follow system). Use
-skeletons while loading, inline errors, toasts for success.
+Design: clean, calm, legible, Material 3 Expressive. System font stack for
+body text, Nunito for the big balance sentences and titles (the M3 type
+scale), generous spacing, one accent color, amounts always with words.
+Light and dark (follow system). Use skeletons while loading, inline errors,
+toasts for success.
 
 ## API
 

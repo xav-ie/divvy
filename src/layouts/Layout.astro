@@ -162,9 +162,7 @@ const groupLinks = groups.map((g) => {
         {!parent && (
           <h1
             class:list={[
-              isTab
-                ? "sr-only"
-                : "min-w-0 flex-1 truncate text-lg font-semibold",
+              isTab ? "sr-only" : "headline min-w-0 flex-1 truncate",
             ]}
             title={title}
           >
@@ -243,7 +241,7 @@ const groupLinks = groups.map((g) => {
       )}
       {parent && (
         <h1
-          class="mx-auto max-w-[44rem] truncate px-4 pb-3 text-xl font-semibold medium:sr-only"
+          class="headline mx-auto max-w-[44rem] truncate px-4 pb-3 medium:sr-only"
           title={title}
         >
           {title}
