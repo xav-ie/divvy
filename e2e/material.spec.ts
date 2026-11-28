@@ -128,3 +128,44 @@ test("outlined fields, filter chips, cards, list rows and skeletons", async ({
   expect(visual).toEqual({ top: "6px", radius: "8px" });
   expect((await equally.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
+
+test("one M3 switch: 52x32 track, the handle grows and shows a check when on", async ({
+  as,
+}) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben]);
+  await seedExpense(ana, groupId, "Lamp", 4000, ana, [ana, ben]);
+  const page = await ana.page();
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await hydrated(page);
+  const itemize = page.getByRole("switch", { name: "Itemize" });
+  const track = page.locator(".switch").filter({ has: itemize });
+  const handle = track.locator(".switch-handle");
+  const box = (await track.boundingBox())!;
+  expect([box.width, box.height]).toEqual([52, 32]);
+  expect((await itemize.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(handle).toHaveCSS("width", "16px");
+  await itemize.click();
+  await expect(itemize).toBeChecked();
+  await expect(handle).toHaveCSS("width", "24px");
+  await expect(handle).toHaveCSS("left", "36px");
+  await expect
+    .poll(() =>
+      handle.evaluate((el) => getComputedStyle(el, "::after").opacity),
+    )
+    .toBe("1");
+
+  // Profile's notification switches and the group's Simplify are the same.
+  await page.goto("/profile");
+  await expect(
+    page.locator(".switch").filter({
+      has: page.getByRole("switch", { name: /Notifications on this device/ }),
+    }),
+  ).toHaveCount(1);
+  await page.goto(`/groups/${groupId}?tab=balances`);
+  await expect(
+    page.locator(".switch").filter({
+      has: page.getByRole("switch", { name: /Simplify/ }),
+    }),
+  ).toHaveCount(1);
+});

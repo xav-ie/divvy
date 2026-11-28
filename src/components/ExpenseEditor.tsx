@@ -26,7 +26,7 @@ import AttachmentUploader, {
 } from "./AttachmentUploader.tsx";
 import Avatar from "./Avatar.tsx";
 import RichText, { PersonSpan } from "./RichText.tsx";
-import { ErrorText, Field, useAction, useLeaveGuard } from "./ui.tsx";
+import { ErrorText, Field, Switch, useAction, useLeaveGuard } from "./ui.tsx";
 
 interface Member {
   id: MemberId;
@@ -302,18 +302,13 @@ export default function ExpenseEditor({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={s.itemize}
-            className="group inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-xl pr-2 text-base"
-            onClick={() => setS((p) => setItemize(p, !p.itemize))}
-          >
-            <span className="relative h-7 w-12 shrink-0 rounded-full border border-line bg-line transition-colors group-aria-checked:border-accent group-aria-checked:bg-accent">
-              <span className="absolute top-0.5 left-0.5 h-5.5 w-5.5 rounded-full bg-surface shadow transition-transform group-aria-checked:translate-x-5" />
-            </span>
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 pr-2 text-base">
+            <Switch
+              checked={s.itemize}
+              onChange={(on) => setS((p) => setItemize(p, on))}
+            />
             Itemize
-          </button>
+          </label>
         </div>
 
         {s.itemize ? (

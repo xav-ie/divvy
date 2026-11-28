@@ -91,6 +91,37 @@ export function Field({
 }
 
 /**
+ * M3 switch: a native checkbox with the switch role over a 52x32 track and
+ * a handle (global.css `.switch`). Put it in a `<label>` with its text.
+ */
+export function Switch({
+  checked,
+  onChange,
+  disabled,
+  name,
+}: {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  disabled?: boolean;
+  name?: string;
+}) {
+  return (
+    <span className="switch">
+      <input
+        type="checkbox"
+        role="switch"
+        className="switch-input"
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span className="switch-handle" aria-hidden="true" />
+    </span>
+  );
+}
+
+/**
  * A ref that scrolls its element fully into view when `open` turns true;
  * html's scroll-padding keeps it clear of the sticky header and bottom bars.
  */

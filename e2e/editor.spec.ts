@@ -12,7 +12,7 @@ test("itemize off and on keeps the items and carries the total", async ({
   await page.getByLabel("Amount").fill("20");
   const itemize = page.getByRole("switch", { name: "Itemize" });
   await itemize.click();
-  await expect(itemize).toHaveAttribute("aria-checked", "true");
+  await expect(itemize).toBeChecked();
   // The first item starts from the amount, with its name left to type.
   const first = page.getByRole("group", { name: "Item 1" });
   const firstName = first.getByLabel("Item 1", { exact: true });

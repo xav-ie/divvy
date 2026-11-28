@@ -12,14 +12,14 @@ import {
   pushSupported,
 } from "../client/pwa.ts";
 import { toast } from "../client/toast.ts";
-import { ErrorText, useAction } from "./ui.tsx";
+import { ErrorText, Switch, useAction } from "./ui.tsx";
 
 interface Prefs {
   expenses: boolean;
   payments: boolean;
 }
 
-function Switch(props: {
+function SettingRow(props: {
   name: string;
   label: string;
   hint: string;
@@ -33,14 +33,11 @@ function Switch(props: {
         <span className="block font-medium">{props.label}</span>
         <span className="block text-sm text-muted">{props.hint}</span>
       </span>
-      <input
-        type="checkbox"
-        role="switch"
+      <Switch
         name={props.name}
-        className="h-6 w-6 shrink-0 accent-accent"
         checked={props.checked}
         disabled={props.disabled}
-        onChange={(e) => props.onChange(e.target.checked)}
+        onChange={props.onChange}
       />
     </label>
   );
@@ -133,7 +130,7 @@ export default function AppSettings({
         </div>
       )}
       <div>
-        <Switch
+        <SettingRow
           name="notify-device"
           label="Notifications on this device"
           hint={deviceHint}
@@ -156,7 +153,7 @@ export default function AppSettings({
       </div>
       <div className="space-y-2 border-t border-line pt-4">
         <p className="text-sm text-muted">Notify me, on every device, about:</p>
-        <Switch
+        <SettingRow
           name="notify-expenses"
           label="New expenses"
           hint="Someone else adds an expense you're on."
@@ -164,7 +161,7 @@ export default function AppSettings({
           disabled={save.busy}
           onChange={(on) => void setPref("expenses", on)}
         />
-        <Switch
+        <SettingRow
           name="notify-payments"
           label="Payments"
           hint="Someone else records a payment to or from you."
