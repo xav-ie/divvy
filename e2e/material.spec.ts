@@ -14,7 +14,7 @@ test("colors come from the generated Material 3 roles, light and dark", async ({
     );
   for (const [scheme, surface, primary] of [
     ["light", "rgb(246, 250, 247)", "#256a59"],
-    ["dark", "rgb(10, 15, 13)", "#9ed1c0"],
+    ["dark", "rgb(16, 20, 19)", "#9ed1c0"],
   ] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await expect(page.locator("body")).toHaveCSS("background-color", surface);

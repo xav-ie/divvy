@@ -74,11 +74,30 @@ function schemeLines(isDark: boolean): string[] {
         on_tertiary_container: tertiary.tone(90),
       }
     : {};
+  // The 2025 spec also sinks the dark surfaces (surface tone 4, cards 6),
+  // so cards barely separate from the page. Dark surfaces take the
+  // baseline M3 tones from the same neutral palette.
+  const neutral = scheme.neutralPalette;
+  const darkSurfaces: Readonly<Record<string, number>> = isDark
+    ? {
+        surface: neutral.tone(6),
+        surface_dim: neutral.tone(6),
+        surface_bright: neutral.tone(24),
+        surface_container_lowest: neutral.tone(4),
+        surface_container_low: neutral.tone(10),
+        surface_container: neutral.tone(12),
+        surface_container_high: neutral.tone(17),
+        surface_container_highest: neutral.tone(22),
+        surface_variant: neutral.tone(22),
+        background: neutral.tone(6),
+      }
+    : {};
+  const overrides = { ...darkTertiary, ...darkSurfaces };
   return colors
     .filter((color) => !color.name.endsWith("_palette_key_color"))
     .map(
       (color) =>
-        `  --md-sys-color-${kebab(color.name)}: ${hexFromArgb(darkTertiary[color.name] ?? color.getArgb(scheme))};`,
+        `  --md-sys-color-${kebab(color.name)}: ${hexFromArgb(overrides[color.name] ?? color.getArgb(scheme))};`,
     );
 }
 
