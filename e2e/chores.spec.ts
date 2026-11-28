@@ -109,8 +109,13 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   await page.goto(`/groups/${groupId}?tab=members`);
   await hydrated(page);
   await page.getByRole("switch", { name: /Chores/ }).uncheck();
+  // Five tabs on a 360px phone: the strip scrolls, the current tab in view.
+  await page.setViewportSize({ width: 360, height: 780 });
   await expect(page.getByRole("status")).toContainText(
     "Chores are off for this group",
+  await expect(tabs.getByRole("link", { name: "Members" })).toBeInViewport({
+    ratio: 1,
+  });
   );
   await hydrated(page);
   await expect(tabs.getByRole("link", { name: "Chores" })).toHaveCount(0);

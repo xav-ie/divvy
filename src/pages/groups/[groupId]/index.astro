@@ -290,3 +290,18 @@ const title = `${group.emoji} ${group.name}`.trim();
     </section>
   )}
 </Layout>
+
+<script>
+  // On screens too narrow for every tab, the strip scrolls: keep the
+  // current one in view.
+  document.addEventListener("astro:page-load", () => {
+    const nav = document.querySelector<HTMLElement>(
+      'nav[aria-label="Group sections"]',
+    );
+    const current = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !current || nav.scrollWidth <= nav.clientWidth) return;
+    const box = nav.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    nav.scrollLeft += tab.left + tab.width / 2 - (box.left + box.width / 2);
+  });
+</script>
