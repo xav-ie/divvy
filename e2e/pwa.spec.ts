@@ -79,7 +79,7 @@ test("installable: manifest, icons, head tags and a registered service worker", 
     /viewport-fit=cover/,
   );
 
-  // The worker registers for the whole site and never takes over requests.
+  // The worker registers for the whole site.
   const sw = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.ready;
     return { scope: reg.scope, active: !!reg.active };
@@ -130,6 +130,32 @@ test("pages and client-side navigation still work with the service worker active
       ((await (await fetch("/api/me")).json()) as { name: string }).name,
   );
   expect([before, after]).toEqual(["Ana", "Ana Lopez"]);
+});
+
+test("with no connection a page load shows the offline page, and Retry loads it again", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  const page = await ana.page();
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(
+    page.evaluate(() => !!navigator.serviceWorker.controller),
+  ).resolves.toBe(true);
+
+  await page.context().setOffline(true);
+  await page.goto("/groups");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "You're offline",
+  );
+  await expect(page.getByText("divvy needs a connection")).toBeVisible();
+  // The address stays, so Retry brings back the page asked for.
+  await expect(page).toHaveURL(/\/groups$/);
+
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Groups");
 });
 
 /** Stand in for Chrome's install prompt, which headless browsers never fire. */

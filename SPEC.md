@@ -218,6 +218,14 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   Settle up; a share target, so a photo shared from another app is kept as a
   receipt (`POST /share`) and opens Add expense, which reads it when scanning
   is on and otherwise just attaches it.
+- **Offline** (`/offline`, static): opening any page with no connection shows
+  "You're offline", that divvy needs a connection, and Retry, which loads
+  the page asked for again. The service worker (`public/sw.js`) precaches
+  only this page and its icon at install, and handles page loads only: they
+  go to the network, and the offline page answers only when the request gets
+  no response at all. Every response (fresh balances, Access redirects,
+  errors) reaches the browser untouched; API calls and assets are never
+  handled or cached, so nothing is ever served stale.
 - **Repeating**: per group, templates with a title, usual amount, split,
   payer and day of month (1 to 28), shown with their next due date. Edit,
   pause, delete ("Save repeating bill" on the form). A repeating bill never

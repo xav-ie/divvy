@@ -341,7 +341,7 @@ const groupLinks = groups.map((g) => {
       import { showFlash } from "../client/toast.ts";
       // Catches the browser's install prompt for divvy's own Install buttons.
       import "../client/pwa.ts";
-      // Installable app and push notifications; the worker never handles requests.
+      // Installable app, push notifications and the offline page (public/sw.js).
       if ("serviceWorker" in navigator)
         addEventListener(
           "load",
