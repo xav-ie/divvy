@@ -96,11 +96,13 @@ const faceOf = (d: BalanceRow) => {
                   </a>
                 ) : (
                   <span class="flex min-h-11 min-w-0 flex-1 items-center">
-                    <RichText
-                      text={d.sentence}
-                      people={people}
-                      viewer={viewer}
-                    />
+                    <span>
+                      <RichText
+                        text={d.sentence}
+                        people={people}
+                        viewer={viewer}
+                      />
+                    </span>
                   </span>
                 )}
                 <a

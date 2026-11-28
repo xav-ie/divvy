@@ -76,8 +76,16 @@ export function listActivity(
   return entries.map((a) => {
     const target = targetOf(a);
     const live = target !== null && states[target].get(a.entityId) === null;
-    const href = live ? `/${target}s/${a.entityId}` : null;
     const deletedAt = target && states[target].get(a.entityId);
+    const href = live
+      ? `/${target}s/${a.entityId}`
+      : deletedAt && !opts.deleted
+        ? "/activity?deleted=1"
+        : a.entity === "recurring"
+          ? `/groups/${a.groupId}?tab=recurring`
+          : a.entity === "member"
+            ? `/groups/${a.groupId}?tab=members`
+            : null;
     const until =
       a.action === "delete" && a.entity === target && a.latest && deletedAt
         ? restoreDeadline(deletedAt)

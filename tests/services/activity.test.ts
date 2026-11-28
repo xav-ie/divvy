@@ -39,7 +39,7 @@ function house({ db, as }: Setup) {
 }
 
 describe("activity links", () => {
-  it("links entries to their live expense or payment, and nothing once deleted", () =>
+  it("links entries to their live expense or payment, and deleted ones to Recently deleted", () =>
     setup(async (fx) => {
       const { ana, ben, g, a, b } = house(fx);
       const e = createExpense(
@@ -59,9 +59,11 @@ describe("activity links", () => {
       ]);
       deleteExpense(ana, e.id);
       deletePayment(ana, p.id);
-      expect(listActivity(ana).map((x) => x.href)).toEqual([
-        null,
-        null,
+      expect(listActivity(ana).map((x) => x.href)).toEqual(
+        Array(4).fill("/activity?deleted=1"),
+      );
+      // In Recently deleted itself they carry Restore instead of a link.
+      expect(listActivity(ana, { deleted: true }).map((x) => x.href)).toEqual([
         null,
         null,
       ]);

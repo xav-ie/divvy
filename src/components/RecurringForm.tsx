@@ -189,7 +189,7 @@ export default function RecurringForm({
         </div>
         {askThisMonth && (
           <div>
-            <p className="label">
+            <p className="label whitespace-normal">
               The {ordinal(f.day)} already passed this month. Include {month}'s
               bill?
             </p>

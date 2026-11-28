@@ -150,7 +150,8 @@ flake.nix        devShells.default
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
   with a chevron into the drill-down. With groups but nobody to list, a prompt
   to add an expense and the group list as on Groups instead. Recent activity,
-  each entry a link to its expense or payment while that still exists. In
+  each entry a link: to its expense or payment, to Recently deleted once
+  that is deleted, and to the group's Recurring or Members tab for those. In
   a browser tab that can install divvy, a dismissible "Install divvy" card
   (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
   dismissible offer to turn on notifications. Each dismissal is per device.
