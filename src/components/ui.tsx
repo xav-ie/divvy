@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { errorMessage, OFFLINE, SESSION_EXPIRED } from "../client/api.ts";
 import { isLeaving, leave } from "../client/leave.ts";
+import { dismissPlainToast } from "../client/toast.ts";
 import { NAME_MAX } from "../domain/limits.ts";
 import type { IconName } from "./iconNames.ts";
 import { Icon } from "./icons.tsx";
@@ -19,6 +20,7 @@ export function useAction() {
       await fn();
     } catch (err) {
       setError(errorMessage(err));
+      dismissPlainToast();
     } finally {
       // Stay busy while a save navigates away, so a second tap can't resubmit.
       if (!isLeaving()) setBusy(false);
@@ -267,10 +269,21 @@ export function ConfirmButton({
   const [asking, setAsking] = useState(false);
   const { busy, error, run } = useAction();
   const reveal = useReveal<HTMLDivElement>(asking);
+  // Keyboard focus follows the swap: to Cancel on asking, back to the
+  // button after Cancel, instead of dropping to the page.
+  const cancel = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asking) cancel.current?.focus({ preventScroll: true });
+    else if (asked.current) trigger.current?.focus({ preventScroll: true });
+    asked.current = asking;
+  }, [asking]);
   if (!asking)
     return (
       <div className={className}>
         <button
+          ref={trigger}
           type="button"
           className={`btn btn-danger ${compact ? "px-3 text-sm" : "w-full"}`}
           aria-label={name}
@@ -288,10 +301,12 @@ export function ConfirmButton({
       className={`dialog p-5 ${compact ? "w-full basis-full" : ""} ${className}`}
       role="group"
       aria-label={question}
+      onKeyDown={(e) => e.key === "Escape" && !busy && setAsking(false)}
     >
       <p className="mb-4">{question}</p>
       <div className="dialog-actions">
         <button
+          ref={cancel}
           type="button"
           className="btn btn-ghost"
           onClick={() => setAsking(false)}

@@ -51,6 +51,15 @@ export function toast(message: string, undo?: Undo, link?: string): void {
   setTimeout(() => el.remove(), undo ? 10000 : 4000);
 }
 
+/**
+ * Take down a plain toast (no Undo or View), so a "Saved" from an earlier
+ * action doesn't sit over the error of a later one that failed.
+ */
+export function dismissPlainToast(): void {
+  for (const el of document.querySelectorAll("#toasts .snackbar"))
+    if (!el.querySelector(".snackbar-action")) el.remove();
+}
+
 /** Show `message` (and its Undo or View link) after navigating to `url`. */
 export function goWithToast(
   url: string,

@@ -49,6 +49,17 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
   const input = useRef<HTMLDivElement>(null);
   const typed = venmo.trim().replace(/^@/, "");
 
+  // No confirm: the toast's Undo brings the saved username back as it was.
+  const remove = async () => {
+    const was = me.venmo;
+    setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
+    setEditing(true);
+    toast("Venmo username removed", {
+      url: "/api/me/venmo/restore",
+      done: `Venmo username restored: @${was}`,
+    });
+  };
+
   const inFlight = useRef(false);
   const runCheck = () => {
     // Blur and the Check button can fire together; check once.
@@ -59,9 +70,7 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
         if (!typed) {
           if (!me.venmo) return;
           // Clearing needs no confirm.
-          setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
-          setEditing(true);
-          toast("Venmo username removed");
+          await remove();
           return;
         }
         checked.current = typed;
@@ -78,6 +87,14 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
         inFlight.current = false;
       });
   };
+
+  // Ask "Is this you?" only of a username Venmo found.
+  const previewTitle =
+    preview?.found === true
+      ? "Is this you?"
+      : preview?.found === false
+        ? "Not found on Venmo"
+        : "Couldn't check Venmo";
 
   return (
     <div className="mt-6 space-y-3">
@@ -139,8 +156,8 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
       )}
 
       {preview ? (
-        <section className="card space-y-3 p-4" aria-label="Is this you?">
-          <h3 className="font-semibold">Is this you?</h3>
+        <section className="card space-y-3 p-4" aria-label={previewTitle}>
+          <h3 className="font-semibold">{previewTitle}</h3>
           <div className="flex items-center gap-3">
             <Face
               me={me}
@@ -171,7 +188,7 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
                 input.current?.querySelector("input")?.focus();
               }}
             >
-              No, edit
+              {preview.found === true ? "No, edit" : "Edit"}
             </button>
           </div>
           {/* Only a username Venmo confirmed can be saved. */}
@@ -283,17 +300,15 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
                 disabled={check.busy}
                 onClick={() =>
                   check.run(async () => {
-                    setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
+                    await remove();
                     setVenmo("");
-                    setEditing(true);
-                    toast("Venmo username removed");
                   })
                 }
               >
                 Remove
               </button>
             </div>
-            <ErrorText>{refresh.error ?? check.error}</ErrorText>
+            <ErrorText>{refresh.error || check.error}</ErrorText>
           </section>
         )
       )}

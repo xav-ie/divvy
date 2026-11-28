@@ -70,7 +70,7 @@ test("copying a new token works, or selects it when the clipboard is unavailable
       },
     });
   });
-  await section.getByRole("button", { name: "Copy" }).click();
+  await section.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(page.locator("#toasts").getByRole("status")).toHaveText(
     "Token copied",
   );
@@ -85,7 +85,7 @@ test("copying a new token works, or selects it when the clipboard is unavailable
       value: undefined,
     });
   });
-  await section.getByRole("button", { name: "Copy" }).click();
+  await section.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(section.getByRole("alert")).toHaveText(
     "Couldn't copy automatically. The token is selected; copy it yourself.",
   );

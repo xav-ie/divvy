@@ -2,19 +2,16 @@ import { useState } from "react";
 import { api } from "../client/api.ts";
 import { Me } from "../client/responses.ts";
 import { toast } from "../client/toast.ts";
-import {
-  ErrorText,
-  Field,
-  focusFirstInvalid,
-  NAME_MAX,
-  useAction,
-} from "./ui.tsx";
+import { ErrorText, Field, NAME_MAX, useAction } from "./ui.tsx";
 
 /** Edit the signed-in user's display name. */
 export default function ProfileForm({ name: initial }: { name: string }) {
+  const [saved, setSaved] = useState(initial);
   const [name, setName] = useState(initial);
-  const [tried, setTried] = useState(false);
-  const nameError = tried && !name.trim() ? "Enter your name" : "";
+  // The saved name is never blank, so a blank field was emptied by hand.
+  const nameError = name.trim() ? "" : "Enter your name";
+  // Save once there is a change to save.
+  const changed = !nameError && name.trim() !== saved;
   const { busy, error, run } = useAction();
   return (
     <form
@@ -23,10 +20,10 @@ export default function ProfileForm({ name: initial }: { name: string }) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        setTried(true);
-        if (!name.trim()) return focusFirstInvalid(e.currentTarget);
+        if (!changed) return;
         run(async () => {
           const u = await api("PATCH", "/api/me", { name }, Me);
+          setSaved(u.name);
           setName(u.name);
           toast("Name saved");
         });
@@ -42,7 +39,7 @@ export default function ProfileForm({ name: initial }: { name: string }) {
         onChange={(e) => setName(e.target.value)}
       />
       <p className="text-sm text-muted">This is how your groups see you.</p>
-      <button className="btn btn-primary w-full" disabled={busy}>
+      <button className="btn btn-primary w-full" disabled={busy || !changed}>
         {busy ? "Saving…" : "Save name"}
       </button>
       <ErrorText>{error}</ErrorText>

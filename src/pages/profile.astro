@@ -61,9 +61,9 @@ const { expenses, payments, chores } = await getPushSettings(Astro.locals.ctx);
     </AppSettings>
   </section>
 
-  <section aria-labelledby="advanced">
-    <h2 id="advanced" class="mt-10 mb-3 text-xl font-bold">
-      Advanced
+  <section aria-labelledby="assistant-access">
+    <h2 id="assistant-access" class="mt-10 mb-3 text-xl font-bold">
+      Assistant access
     </h2>
     <AssistantAccess client:only="react" initial={listTokens(Astro.locals.ctx)}>
       <Skeleton slot="fallback" rows={3} />

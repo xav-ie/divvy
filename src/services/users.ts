@@ -10,7 +10,9 @@ import {
   findUserByEmail,
   getUser,
   insertUser,
+  clearVenmo,
   renameUser,
+  restoreVenmo,
   setVenmo,
   setVenmoLookup,
   type User,
@@ -73,12 +75,23 @@ export async function updateProfile(
   const avatar = preview ? await keepPreviewPhoto(ctx, preview) : null;
   return transaction(ctx.db, () => {
     if (name !== undefined) renameUser(ctx.db, ctx.user.id, name);
-    if (venmo !== undefined && (venmo === null || newVenmo)) {
+    if (venmo === null) clearVenmo(ctx.db, ctx.user.id);
+    else if (venmo !== undefined && newVenmo) {
       setVenmo(ctx.db, ctx.user.id, venmo);
       if (preview) setVenmoLookup(ctx.db, ctx.user.id, preview.status, avatar);
     }
     return getUser(ctx.db, ctx.user.id)!;
   });
+}
+
+/**
+ * Undo removing the Venmo username: the one that was saved comes back with
+ * its photo, with no new check on Venmo. 409 once another was saved since.
+ */
+export function undoRemoveVenmo(ctx: Ctx): User {
+  if (!restoreVenmo(ctx.db, ctx.user.id))
+    throw conflict("There's no removed Venmo username to bring back");
+  return getUser(ctx.db, ctx.user.id)!;
 }
 
 /**
