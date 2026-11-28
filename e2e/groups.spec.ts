@@ -126,10 +126,10 @@ test("only the creator can rename, remove members or delete the group", async ({
   await hydrated(page);
   // Remove hides behind "More"; no red button on every row.
   await expect(page.getByRole("button", { name: "Remove Cy" })).toHaveCount(0);
-  // One overflow affordance: an outlined "More" button, not a bare glyph.
+  // One overflow affordance: a labelled "more" icon button, not a bare glyph.
   const more = page.getByRole("button", { name: "More actions for Cy" });
-  await expect(more).toHaveText("More");
-  await expect(more).toHaveClass(/\bbtn-secondary\b/);
+  await expect(more).toHaveClass(/\bicon-btn\b/);
+  await expect(more.locator("svg.lucide-ellipsis-vertical")).toHaveCount(1);
   await more.click();
   await page.getByRole("button", { name: "Remove Cy" }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();

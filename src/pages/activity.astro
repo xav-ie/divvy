@@ -1,6 +1,6 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
-import Chevron from "../components/Chevron.astro";
+import Icon from "../components/Icon.astro";
 import Layout from "../layouts/Layout.astro";
 import { formatDate } from "../client/format.ts";
 import { formatCents } from "../domain/money.ts";
@@ -125,7 +125,7 @@ const groupChips = [
                     {formatDate(e.date)} · {e.groupName}
                   </span>
                 </span>
-                <Chevron />
+                <Icon name="forward" class="text-muted" />
               </a>
             </li>
           ))}
@@ -143,6 +143,7 @@ const groupChips = [
             class="chip"
             aria-current={s.on ? "page" : undefined}
           >
+            {s.on && <Icon name="check" size={18} class="chip-check" />}
             {s.label}
           </a>
         </li>
@@ -157,6 +158,7 @@ const groupChips = [
               class="chip"
               aria-current={c.on ? "page" : undefined}
             >
+              {c.on && <Icon name="check" size={18} class="chip-check" />}
               <span class="truncate">{c.label}</span>
             </a>
           </li>

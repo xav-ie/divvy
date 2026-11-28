@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../client/api.ts";
 import Avatar from "./Avatar.tsx";
+import { Icon } from "./icons.tsx";
 import RichText from "./RichText.tsx";
 import { PersonSpan } from "./RichText.tsx";
 import { goWithToast } from "../client/toast.ts";
@@ -257,12 +258,13 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
             {canRemove && (
               <button
                 type="button"
-                className="btn btn-secondary px-3 text-sm"
+                className="icon-btn"
                 aria-expanded={panel === "more"}
                 aria-label={`More actions for ${m.name}`}
+                title="More"
                 onClick={() => toggle("more")}
               >
-                More
+                <Icon name="more" size={24} />
               </button>
             )}
           </div>

@@ -1,6 +1,6 @@
 ---
 import Avatar from "./Avatar.tsx";
-import Chevron from "./Chevron.astro";
+import Icon from "./Icon.astro";
 import RichText from "./RichText.astro";
 import SimplifySwitch from "./SimplifySwitch.tsx";
 import VenmoPay from "./VenmoPay.tsx";
@@ -92,7 +92,7 @@ const faceOf = (d: BalanceRow) => {
                         viewer={viewer}
                       />
                     </span>
-                    <Chevron />
+                    <Icon name="forward" class="text-muted" />
                   </a>
                 ) : (
                   <span class="flex min-h-11 min-w-0 flex-1 items-center">

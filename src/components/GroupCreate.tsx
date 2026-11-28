@@ -11,7 +11,7 @@ import { ErrorText, Field, NAME_MAX, useAction } from "./ui.tsx";
 export default function GroupCreate({ hasGroups }: { hasGroups: boolean }) {
   const [open, setOpen] = useState(!hasGroups);
   const [name, setName] = useState("");
-  const [emoji, setEmoji] = useState("👥");
+  const [emoji, setEmoji] = useState("");
   const { busy, error, run } = useAction();
   return (
     <div className="mb-3">

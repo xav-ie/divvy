@@ -1,6 +1,6 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
-import Chevron from "../components/Chevron.astro";
+import Icon from "../components/Icon.astro";
 import DueBills from "../components/DueBills.tsx";
 import GroupList from "../components/GroupList.astro";
 import Piggy from "../components/Piggy.astro";
@@ -94,7 +94,7 @@ const due = listDue(ctx).map((d) => ({
                       viewer={{ id: me }}
                     />
                   </span>
-                  <Chevron />
+                  <Icon name="forward" class="text-muted" />
                 </a>
                 {plans.get(p.memberId) &&
                   (singleGroupPay(plans.get(p.memberId)!) ? (

@@ -114,9 +114,6 @@
   --weight-emphasized: 650;
   --weight-strong: 750;
 
-  /* A check mark for masks (selected chips, the switch handle). */
-  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
-
   /* Elevation */
   --elevation-1: 0 1px 2px rgb(0 0 0 / 20%), 0 1px 3px 1px rgb(0 0 0 / 10%);
   --elevation-2: 0 1px 2px rgb(0 0 0 / 20%), 0 2px 6px 2px rgb(0 0 0 / 12%);
@@ -299,8 +296,8 @@
     box-shadow: var(--elevation-1);
   }
   /* M3 filter chip: a 32px outlined visual (::before) centred in a 44px
-     target. Selected turns tonal with a leading check (::after), or keeps
-     its avatar as the leading element. Text goes in a .truncate child so
+     target. Selected turns tonal; a chip without an avatar then leads with
+     a check icon (.chip-check). Text goes in a .truncate child so
      long names end in an ellipsis. */
   .chip {
     --chip-bg: transparent;
@@ -342,22 +339,8 @@
   .chip[aria-current="page"]::before {
     @apply border-transparent;
   }
-  .chip:is(
-      [aria-pressed="true"],
-      [aria-checked="true"],
-      [aria-current="page"]
-    ):not(:has(.avatar), .chip-narrow) {
-    @apply pl-8;
-  }
-  .chip:is(
-      [aria-pressed="true"],
-      [aria-checked="true"],
-      [aria-current="page"]
-    ):not(:has(.avatar), .chip-narrow)::after {
-    content: "";
-    @apply absolute top-1/2 left-2 h-[1.125rem] w-[1.125rem] -translate-y-1/2;
-    background: currentColor;
-    mask: var(--icon-check) center / contain no-repeat;
+  .chip:has(> .chip-check) {
+    @apply pl-2;
   }
   /* M3 switch (Switch in ui.tsx): a 52x32 track; the handle is 16px off,
      24px with a check on, 28px while pressed, and springs between. The
@@ -386,10 +369,8 @@
       height var(--motion-spatial-fast-duration) var(--motion-spatial-fast),
       background-color var(--motion-effects-duration) var(--motion-effects);
   }
-  .switch-handle::after {
-    content: "";
-    @apply absolute inset-0 m-auto h-4 w-4 bg-md-on-primary-container opacity-0;
-    mask: var(--icon-check) center / contain no-repeat;
+  .switch-check {
+    @apply absolute inset-0 m-auto text-md-on-primary-container opacity-0;
     transition: opacity var(--motion-effects-fast-duration)
       var(--motion-effects-fast);
   }
@@ -408,7 +389,7 @@
   .switch:has(.switch-input:checked:hover:not(:disabled)) .switch-handle {
     @apply bg-md-primary-container;
   }
-  .switch:has(.switch-input:checked) .switch-handle::after {
+  .switch:has(.switch-input:checked) .switch-check {
     @apply opacity-100;
   }
   .switch:has(.switch-input:active:not(:disabled)) {

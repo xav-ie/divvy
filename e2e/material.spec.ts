@@ -113,14 +113,14 @@ test("outlined fields, filter chips, cards, list rows and skeletons", async ({
 
   // A selected chip without an avatar leads with a check; one with an
   // avatar keeps the avatar.
-  const check = (el: Element) => getComputedStyle(el, "::after").content;
+  const check = "svg.chip-check.lucide-check";
   const equally = page.getByRole("radio", { name: "Equally" }).first();
   await expect(equally).toHaveAttribute("aria-checked", "true");
-  expect(await equally.evaluate(check)).toBe('""');
+  await expect(equally.locator(check)).toHaveCount(1);
   const payer = page
     .getByRole("radiogroup", { name: "Paid by" })
     .getByRole("radio", { checked: true });
-  expect(await payer.evaluate(check)).toBe("none");
+  await expect(payer.locator(check)).toHaveCount(0);
   const visual = await equally.evaluate((el) => {
     const s = getComputedStyle(el, "::before");
     return { top: s.top, radius: s.borderTopLeftRadius };
@@ -149,11 +149,10 @@ test("one M3 switch: 52x32 track, the handle grows and shows a check when on", a
   await expect(itemize).toBeChecked();
   await expect(handle).toHaveCSS("width", "24px");
   await expect(handle).toHaveCSS("left", "36px");
-  await expect
-    .poll(() =>
-      handle.evaluate((el) => getComputedStyle(el, "::after").opacity),
-    )
-    .toBe("1");
+  await expect(handle.locator("svg.switch-check.lucide-check")).toHaveCSS(
+    "opacity",
+    "1",
+  );
 
   // Profile's notification switches and the group's Simplify are the same.
   await page.goto("/profile");

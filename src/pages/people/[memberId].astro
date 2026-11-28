@@ -1,6 +1,6 @@
 ---
 import Avatar from "../../components/Avatar.tsx";
-import Chevron from "../../components/Chevron.astro";
+import Icon from "../../components/Icon.astro";
 import { getMember } from "../../db/members.ts";
 import Layout from "../../layouts/Layout.astro";
 import RichText from "../../components/RichText.astro";
@@ -138,7 +138,7 @@ const viewer = { id: me };
             {l.kind === "expense" ? (
               <a href={`/expenses/${l.id}`} class="row-link">
                 {body}
-                <Chevron />
+                <Icon name="forward" class="text-muted" />
               </a>
             ) : (
               <div class="flex gap-3 px-4 py-3">{body}</div>

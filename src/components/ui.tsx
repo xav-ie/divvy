@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { errorMessage, SESSION_EXPIRED } from "../client/api.ts";
 import { isLeaving, leave } from "../client/leave.ts";
 import { NAME_MAX } from "../domain/limits.ts";
+import { Icon } from "./icons.tsx";
 
 export { NAME_MAX };
 
@@ -116,7 +117,9 @@ export function Switch({
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <span className="switch-handle" aria-hidden="true" />
+      <span className="switch-handle" aria-hidden="true">
+        <Icon name="check" size={16} className="switch-check" />
+      </span>
     </span>
   );
 }

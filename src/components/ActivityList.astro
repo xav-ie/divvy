@@ -2,7 +2,7 @@
 import { formatTime } from "../client/format.ts";
 import type { ActivityItem } from "../services/activity.ts";
 import Avatar from "./Avatar.tsx";
-import Chevron from "./Chevron.astro";
+import Icon from "./Icon.astro";
 import RestoreButton from "./RestoreButton.tsx";
 import RichText from "./RichText.astro";
 import type { PersonRef } from "../client/colorize.ts";
@@ -58,7 +58,7 @@ const {
           {a.href ? (
             <a href={a.href} class="row-link">
               {body}
-              <Chevron />
+              <Icon name="forward" class="text-muted" />
             </a>
           ) : (
             <div class="flex gap-3 px-4 py-3">{body}</div>

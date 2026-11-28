@@ -25,6 +25,7 @@ import AttachmentUploader, {
   type UploadedAttachment,
 } from "./AttachmentUploader.tsx";
 import Avatar from "./Avatar.tsx";
+import { Icon } from "./icons.tsx";
 import RichText, { PersonSpan } from "./RichText.tsx";
 import { ErrorText, Field, Switch, useAction, useLeaveGuard } from "./ui.tsx";
 
@@ -608,6 +609,9 @@ function SplitEditor(props: {
               className="chip"
               onClick={() => onChange((it) => resplit(it, t, lineTotal))}
             >
+              {item.splitType === t && (
+                <Icon name="check" size={18} className="chip-check" />
+              )}
               {SPLIT_LABELS[t]}
             </button>
           ))}

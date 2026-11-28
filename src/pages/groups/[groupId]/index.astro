@@ -1,5 +1,5 @@
 ---
-import Chevron from "../../../components/Chevron.astro";
+import Icon from "../../../components/Icon.astro";
 import DueBills from "../../../components/DueBills.tsx";
 import GroupBalances from "../../../components/GroupBalances.astro";
 import GroupMenu from "../../../components/GroupMenu.astro";
@@ -170,7 +170,7 @@ const title = `${group.emoji} ${group.name}`.trim();
                           : " · you're not in this one"}
                       </span>
                     </span>
-                    <Chevron />
+                    <Icon name="forward" class="text-muted" />
                   </a>
                 </li>
               ) : (
@@ -194,7 +194,7 @@ const title = `${group.emoji} ${group.name}`.trim();
                         {x.p.note && ` · ${x.p.note}`}
                       </span>
                     </span>
-                    <Chevron />
+                    <Icon name="forward" class="text-muted" />
                   </a>
                 </li>
               ),
