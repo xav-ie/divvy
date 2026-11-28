@@ -180,7 +180,8 @@ flake.nix        devShells.default
   the Activity page filtered to the group), then tabs Expenses / Balances /
   Repeating / Members. Expenses: the group's "Due" section (see
   Repeating), "Settle up" (outlined; the FAB adds
-  to this group), then expenses and payments newest first; at 1200px
+  to this group; while you're the only member, "Add someone" to the Members
+  tab instead), then expenses and payments newest first; at 1200px
   and wider the group's balances sit beside the list. Balances tab: each
   member pair as a sentence; "Simplify" toggle explained in one line;
   "Settle up" per row prefilled with the amount. Repeating tab: the
