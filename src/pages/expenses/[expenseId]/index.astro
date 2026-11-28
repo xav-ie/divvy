@@ -73,6 +73,8 @@ const itemized =
   expense.tipCents > 0 ||
   expense.discountCents > 0 ||
   expense.items.some((i) => i.quantity !== 1);
+// A plain equal split names the same people as Shares; only other splits say more.
+const showSplit = itemized || expense.items[0]?.splitType !== "equal";
 const receiptId = expense.receiptId;
 const attachments = listAttachments(ctx, expense.id).map(
   ({ path: _path, sha256: _sha, ...a }) => a,
@@ -186,45 +188,51 @@ const extras = [
     </section>
   </div>
 
-  <section class="mt-6" aria-labelledby="items-h">
-    <h2
-      id="items-h"
-      class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
-    >
-      {itemized ? "Items" : "Split"}
-    </h2>
-    <ul class="card divide-y divide-line">
-      {expense.items.map((item) => (
-        <li class="px-4 py-3">
-          {itemized && (
-            <p class="flex justify-between gap-2">
-              <span class="min-w-0 break-words">
-                {item.name || "Item"}
-                {item.quantity !== 1 && (
-                  <span class="text-muted">
-                    {" "}
-                    × {item.quantity} at {formatCents(item.unitCents)}
-                  </span>
-                )}
-              </span>
-              <span class="shrink-0">{formatCents(lineCents(item))}</span>
+  {showSplit && (
+    <section class="mt-6" aria-labelledby="items-h">
+      <h2
+        id="items-h"
+        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+      >
+        {itemized ? "Items" : "Split"}
+      </h2>
+      <ul class="card divide-y divide-line">
+        {expense.items.map((item) => (
+          <li class="px-4 py-3">
+            {itemized && (
+              <p class="flex justify-between gap-2">
+                <span class="min-w-0 break-words">
+                  {item.name || "Item"}
+                  {item.quantity !== 1 && (
+                    <span class="text-muted">
+                      {" "}
+                      × {item.quantity} at {formatCents(item.unitCents)}
+                    </span>
+                  )}
+                </span>
+                <span class="shrink-0">{formatCents(lineCents(item))}</span>
+              </p>
+            )}
+            <p class="text-sm text-muted">
+              <RichText
+                text={splitText(item)}
+                people={people}
+                viewer={viewer}
+              />
             </p>
-          )}
-          <p class="text-sm text-muted">
-            <RichText text={splitText(item)} people={people} viewer={viewer} />
-          </p>
-        </li>
-      ))}
-      {extras
-        .filter(([, c]) => c !== 0)
-        .map(([label, c]) => (
-          <li class="flex justify-between px-4 py-3">
-            <span>{label}</span>
-            <span>{c < 0 ? `minus ${formatCents(c)}` : formatCents(c)}</span>
           </li>
         ))}
-    </ul>
-  </section>
+        {extras
+          .filter(([, c]) => c !== 0)
+          .map(([label, c]) => (
+            <li class="flex justify-between px-4 py-3">
+              <span>{label}</span>
+              <span>{c < 0 ? `minus ${formatCents(c)}` : formatCents(c)}</span>
+            </li>
+          ))}
+      </ul>
+    </section>
+  )}
 
   {expense.notes && (
     <p class="card mt-6 p-4 whitespace-pre-wrap">{expense.notes}</p>

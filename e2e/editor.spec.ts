@@ -216,14 +216,22 @@ test("editing keeps the category; one-person items read 'Only you'", async ({
           splitType: "equal",
           split: { [ana.memberId]: 1 },
         },
+        {
+          name: "Muffin",
+          quantity: 1,
+          unitCents: 300,
+          splitType: "equal",
+          split: { [ana.memberId]: 1, [ben.memberId]: 1 },
+        },
       ],
-      payers: { [ana.memberId]: 450 },
+      payers: { [ana.memberId]: 750 },
     },
   });
   const { id } = await res.json();
   const page = await ana.page();
   await page.goto(`/expenses/${id}`);
   await expect(page.getByText("Only you")).toBeVisible();
+  await expect(page.getByText("Split equally: You, Ben")).toBeVisible();
   await page.getByRole("link", { name: "Edit expense" }).click();
   await hydrated(page);
   await page.getByLabel("Title").fill("Coffee beans");
@@ -231,6 +239,13 @@ test("editing keeps the category; one-person items read 'Only you'", async ({
   await expect(page.getByRole("status")).toContainText("Saved Coffee beans");
   const saved = await (await ana.api.get(`/api/expenses/${id}`)).json();
   expect(saved.category).toBe("food");
+
+  // A plain equal split says nothing Shares doesn't: no Split card.
+  const plain = await seedExpense(ana, groupId, "Tea", 600, ana, [ana, ben]);
+  await page.goto(`/expenses/${plain}`);
+  await expect(page.getByRole("list", { name: "Shares" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Split" })).toHaveCount(0);
+  await expect(page.getByText("Split equally")).toHaveCount(0);
 });
 
 test("an expired sign-in says so and offers a reload", async ({ as }) => {
