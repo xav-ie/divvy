@@ -63,6 +63,7 @@ describe("divvy mcp", () => {
       "restore_expense",
       "set_venmo_username",
       "skip_due_bill",
+      "undo_expense_edit",
     ]);
     expect(tools.find((t) => t.name === "add_expense")!.description).toMatch(
       /dry_run: true first/,
@@ -118,6 +119,36 @@ describe("divvy mcp", () => {
     expect((await call("balances", { person: "Ben" })).drillDown.sentence).toBe(
       "Ben owes you $15.00",
     );
+  });
+
+  it("undoes the latest edit to an expense", async () => {
+    const saved = await call("add_expense", {
+      group: "House",
+      title: "Taxi",
+      date: "2026-03-04",
+      amount_cents: 2000,
+      dry_run: false,
+    });
+    const id = saved.expense.id;
+    expect(await call("undo_expense_edit", { expense_id: id })).toEqual({
+      error: "That expense hasn't been edited",
+    });
+    const { body } = await api("GET", `/api/expenses/${id}`);
+    await api("PUT", `/api/expenses/${id}`, {
+      body: { ...body, title: "Train", payers: body.payers },
+    });
+    expect((await call("get_expense", { expense_id: id })).expense.title).toBe(
+      "Train",
+    );
+    expect(
+      (await call("undo_expense_edit", { expense_id: id })).expense,
+    ).toMatchObject({ id, title: "Taxi" });
+    expect(await call("undo_expense_edit", { expense_id: id })).toEqual({
+      error:
+        "That expense changed again since; only its latest edit can be undone",
+    });
+    // Later tests count House's balances without it.
+    await call("delete_expense", { expense_id: id });
   });
 
   it("explains ambiguous and unknown names", async () => {

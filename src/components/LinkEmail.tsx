@@ -1,4 +1,5 @@
 import { api } from "../client/api.ts";
+import { Named } from "../client/responses.ts";
 import { goWithToast } from "../client/toast.ts";
 import { ErrorText, useAction } from "./ui.tsx";
 
@@ -19,7 +20,7 @@ export default function LinkEmail({
         disabled={busy}
         onClick={() =>
           run(async () => {
-            const r = await api<{ name: string }>("POST", `/api/link/${code}`);
+            const r = await api("POST", `/api/link/${code}`, undefined, Named);
             goWithToast("/profile", `${email} now signs in as ${r.name}`);
           })
         }

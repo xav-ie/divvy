@@ -403,6 +403,8 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
       await page.emulateMedia({ colorScheme: scheme });
       // Screenshots at the 390x844 design size, checks down at 360px.
       if (phone) await page.setViewportSize({ width: 390, height: 844 });
+      // Each screen starts fresh, not from the last pass's form draft.
+      await page.evaluate(() => sessionStorage.clear()).catch(() => {});
       await page.goto(url);
       await hydrated(page);
       if (prepare) await prepare(page);

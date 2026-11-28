@@ -146,6 +146,10 @@ const groupLinks = groups.map((g) => {
     <ClientRouter />
   </head>
   <body class="min-h-dvh">
+    {/* First stop for keyboards: past the bar and navigation to the page. The browser's own fragment jump (not a page swap) moves focus. */}
+    <a href="#main" class="skip-link" data-astro-reload>
+      Skip to content
+    </a>
     <header class="app-bar" transition:animate="none">
       {/* The primary bar is the same everywhere; on phones sub-pages swap it for the back row. */}
       <div
@@ -237,6 +241,8 @@ const groupLinks = groups.map((g) => {
     </header>
 
     <main
+      id="main"
+      tabindex="-1"
       class:list={[
         "mx-auto max-w-[44rem] px-4 pt-4",
         wide && "expanded:max-w-[80rem]",
@@ -341,7 +347,7 @@ const groupLinks = groups.map((g) => {
       import { showFlash } from "../client/toast.ts";
       // Catches the browser's install prompt for divvy's own Install buttons.
       import "../client/pwa.ts";
-      // Installable app and push notifications; the worker never handles requests.
+      // Installable app, push notifications and the offline page (public/sw.js).
       if ("serviceWorker" in navigator)
         addEventListener(
           "load",

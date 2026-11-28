@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "../client/api.ts";
+import { ChoreList } from "../client/responses.ts";
 import { todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { addDays } from "../domain/chores.ts";
 import Avatar from "./Avatar.tsx";
 import { day } from "../client/format.ts";
-import { cadence, type ChoreView } from "./ChoresTab.tsx";
+import { cadence } from "./ChoresTab.tsx";
 import RichText from "./RichText.tsx";
 import {
   ErrorText,
@@ -66,7 +67,7 @@ export default function ChoreForm({
 
   useEffect(() => {
     if (!choreId) return;
-    api<{ chores: ChoreView[] }>("GET", `/api/groups/${groupId}/chores`)
+    api("GET", `/api/groups/${groupId}/chores`, undefined, ChoreList)
       .then(({ chores }) => {
         const c = chores.find((x) => x.id === choreId);
         if (!c) return setLoadError("That chore doesn't exist anymore");

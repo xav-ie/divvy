@@ -554,6 +554,27 @@
     @apply fixed inset-x-0 bottom-0 z-10 bg-surface-high px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))];
   }
 
+  /* "Skip to content" (Layout.astro): above the page until focused, then an
+     inverse pill over the top app bar, clear of the rail or drawer. */
+  .skip-link {
+    @apply fixed z-[60] inline-flex min-h-12 items-center px-5 text-label-lg;
+    top: calc(env(safe-area-inset-top) + 0.5rem);
+    left: calc(var(--nav-width, 0px) + 0.5rem);
+    border-radius: var(--shape-full);
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    box-shadow: var(--elevation-3);
+    translate: 0 calc(-100% - 1rem - env(safe-area-inset-top));
+    transition: translate var(--motion-spatial-fast-duration)
+      var(--motion-spatial-fast);
+  }
+  .skip-link:focus {
+    translate: none;
+  }
+  main:focus {
+    outline: none;
+  }
+
   /* M3 snackbar (client/toast.ts): inverse colors, the action in inverse
      primary. */
   .snackbar {

@@ -119,8 +119,9 @@ flake.nix        devShells.default
   created_by. chore_swaps: chore_id, turn_start, member_id. chore_away:
   group_id, member_id, from_date, until_date (the day they're back).
   groups.chores turns the feature on (off by default).
-- audit: who changed what, when (expense/payment create/update/delete), shown
-  in a group activity feed.
+- audit: who changed what, when (expense/payment create/update/delete,
+  restore, undo), shown in a group activity feed. An expense `update` keeps
+  the fields it replaced as JSON (`previous`) so it can be undone.
 
 ## Permissions
 
@@ -158,6 +159,9 @@ flake.nix        devShells.default
   sub-pages the breadcrumb) lines up with the content's edges; on phones
   sub-pages swap it for the back button. Groups, Activity and Profile show
   their name as a headline. Page swaps stay instant, with no transitions.
+  Every page starts with a "Skip to content" link, hidden until focused
+  (then an inverse pill at the top left of the content), that moves focus
+  past the bar and navigation to the page's content (`<main id="main">`).
 - **Home**: a "Due" section first when any repeating bill is due in your
   groups (see Repeating), then one sentence summary ("Overall, you're owed $120.40"), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
@@ -196,7 +200,9 @@ flake.nix        devShells.default
   total; "Several people paid" reveals amounts with remaining), split among
   (chips, default everyone in the group), split type per item, tax/tip/discount
   (% or $). Live summary of each person's share at the bottom, sticky Save.
-  Validation inline.
+  Validation inline: empty fields say so on the field; split and payer
+  problems are listed in the summary, and the chips, values or paid amounts
+  they are about point at that list.
 - **Expense detail**: what it is, who paid, each person's share, items,
   receipt image if any, edit/delete for whoever may edit it.
 - **Activity** (`/activity`, a destination, also "See all activity" under
@@ -204,7 +210,10 @@ flake.nix        devShells.default
   "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
   "Recently deleted" (`?deleted=1`), the deletes of expenses and payments
   that are still deleted, each with Restore while inside the 7 day window
-  for whoever could delete it. Rows link like Home's. On top, "Find an
+  for whoever could delete it. An expense edit that is still the latest
+  change to its expense shows "Undo this edit" to whoever may edit it, which
+  puts the fields back as they were before it (`POST /api/audit/[id]/undo`)
+  and logs "undid an edit". Rows link like Home's. On top, "Find an
   expense" searches titles across your groups (`?q=`, also
   `GET /api/expenses/search?q=`) and lists matches as links. From 600px up,
   "/" or Ctrl+K on any page opens a quick find dialog that matches as you
@@ -223,6 +232,14 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   Settle up; a share target, so a photo shared from another app is kept as a
   receipt (`POST /share`) and opens Add expense, which reads it when scanning
   is on and otherwise just attaches it.
+- **Offline** (`/offline`, static): opening any page with no connection shows
+  "You're offline", that divvy needs a connection, and Retry, which loads
+  the page asked for again. The service worker (`public/sw.js`) precaches
+  only this page and its icon at install, and handles page loads only: they
+  go to the network, and the offline page answers only when the request gets
+  no response at all. Every response (fresh balances, Access redirects,
+  errors) reaches the browser untouched; API calls and assets are never
+  handled or cached, so nothing is ever served stale.
 - **Repeating**: per group, templates with a title, usual amount, split,
   payer and day of month (1 to 28), shown with their next due date. Edit,
   pause, delete ("Save repeating bill" on the form). A repeating bill never
@@ -277,19 +294,32 @@ Design: clean, calm, legible, Material 3 Expressive. System font stack for
 body text, Nunito for the big balance sentences and titles (the M3 type
 scale), generous spacing, one accent color, amounts always with words.
 Light and dark (follow system). Use skeletons while loading, inline errors,
-toasts for success.
+toasts for success. Every error line leads with the error icon, and every
+field, select or chip group it is about is marked invalid and points at it
+(`aria-describedby`); a form whose submit fails moves focus to its first
+marked control and scrolls it into view. What is typed into the expense,
+settle up, repeating bill, new group and Add someone forms (never files) is
+kept as a draft for the browser tab (sessionStorage, by form and what it
+adds to or edits; "Add it" on a due bill is its own), so a reload, or the
+phone dropping the page while the camera is open, puts it back. A draft is
+dropped once saved, on Discard, or when the form is back as it started; the
+leave guard still asks only while the form differs from how it started.
 
 ## API
 
 JSON under `/api/**`, all requiring auth, all returning `{ error: string }`
-with a 4xx on validation/permission errors. Zod for request validation.
+with a 4xx on validation/permission errors. Zod for request validation, and
+for what the islands read back: each response they use is parsed with its
+schema (`src/client/responses.ts`), and one that doesn't fit shows "The
+server answered in a way this page doesn't understand. Reload the page."
 
 ## MCP
 
 `POST /mcp` serves MCP to a personal access token, acting as its owner.
 Tools: list_groups, list_members,
 add_placeholder, add_expense (with dry_run preview, itemized or simple),
-get_expense, list_expenses, delete_expense, record_payment, balances (per
+get_expense, list_expenses, delete_expense, restore_expense,
+undo_expense_edit (its latest edit), record_payment, balances (per
 person and per group, with the drill-down), list_recurring, add_recurring,
 list_due_bills, add_due_bill (optional amount override; the user asking for it
 is the confirmation), skip_due_bill. Tool

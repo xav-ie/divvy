@@ -1,11 +1,54 @@
-// divvy's service worker makes the app installable and shows push
-// notifications. It has no fetch handler on purpose: every page and API
-// request goes to the network as usual (balances must never be served stale,
-// and Cloudflare Access redirects must reach the browser untouched).
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (event) =>
-  event.waitUntil(self.clients.claim()),
+// divvy's service worker makes the app installable, shows push notifications
+// and stands in for pages when there is no connection. It handles page loads
+// (navigations) only: they go to the network as usual, and only when `fetch`
+// throws (no connection) does the precached offline page answer instead.
+// Every response, Cloudflare Access redirects and errors included, reaches
+// the browser untouched, and nothing else is cached, so balances are never
+// served stale.
+
+// Bump when public/offline.html or the icon it shows changes.
+const CACHE = "divvy-offline-1";
+const OFFLINE = "/offline";
+const PRECACHE = [OFFLINE, "/icons/icon-192.png"];
+
+self.addEventListener("install", (event) =>
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      // `reload` skips the HTTP cache; a sign-in redirect fails the install.
+      await cache.addAll(
+        PRECACHE.map((url) => new Request(url, { cache: "reload" })),
+      );
+      await self.skipWaiting();
+    })(),
+  ),
 );
+self.addEventListener("activate", (event) =>
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name.startsWith("divvy-") && name !== CACHE)
+          await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  ),
+);
+
+// The network's answer, whatever it is; the offline page only when there is none.
+async function navigate(request) {
+  try {
+    return await fetch(request);
+  } catch {
+    return (
+      (await caches.match(OFFLINE, { cacheName: CACHE })) ?? Response.error()
+    );
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode === "navigate")
+    event.respondWith(navigate(event.request));
+});
 
 // `{ title, body, url }` from src/services/notifications.ts.
 self.addEventListener("push", (event) => {

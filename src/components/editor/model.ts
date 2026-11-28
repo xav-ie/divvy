@@ -420,6 +420,24 @@ export function splitGap(s: EditorState, item: ItemState): string | null {
   return `${formatCents(left)} ${left > 0 ? "left" : "over"}`;
 }
 
+/** Problems with an amount, which show on the amount's own field. */
+const AMOUNT_PROBLEM = /needs a (price|quantity)|total must be more/;
+
+/**
+ * Whether the item's split itself is wrong: nobody in it, or values that
+ * are invalid or don't add up (price and quantity problems aside).
+ */
+export function splitInvalid(s: EditorState, item: ItemState): boolean {
+  const r = computeSplit({
+    items: [toItem(s, item)],
+    taxCents: 0,
+    tipCents: 0,
+    discountCents: 0,
+    creator: s.creator,
+  });
+  return r.errors.some((e) => !AMOUNT_PROBLEM.test(e));
+}
+
 /** Who paid how much, for picking who takes a rounding cent (a single payer's amount doesn't matter). */
 function payerHint(s: EditorState): Amounts {
   return s.several

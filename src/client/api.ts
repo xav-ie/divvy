@@ -1,3 +1,5 @@
+import type { z } from "zod";
+
 /** A failed API call; `message` is the server's `error`, ready to show. */
 class ApiError extends Error {
   readonly status: number;
@@ -37,12 +39,33 @@ async function diagnose(): Promise<ApiError> {
   }
 }
 
-/** Call a JSON endpoint; throws ApiError with the server's message on failure. */
-export async function api<T = unknown>(
+/** A response that isn't the shape the page expects: the server changed under an open page. */
+export const UNEXPECTED =
+  "The server answered in a way this page doesn't understand. Reload the page.";
+
+/**
+ * Call a JSON endpoint; throws ApiError with the server's message on
+ * failure. With a `schema` (client/responses.ts) the response is parsed
+ * with it, and one that doesn't fit throws UNEXPECTED; without one the
+ * response is unknown, for calls that don't read it.
+ */
+export async function api<S extends z.ZodType>(
+  method: string,
+  path: string,
+  body: unknown,
+  schema: S,
+): Promise<z.output<S>>;
+export async function api(
   method: string,
   path: string,
   body?: unknown,
-): Promise<T> {
+): Promise<unknown>;
+export async function api(
+  method: string,
+  path: string,
+  body?: unknown,
+  schema?: z.ZodType,
+): Promise<unknown> {
   const init: RequestInit = { method };
   if (body instanceof FormData) init.body = body;
   else if (body !== undefined) {
@@ -55,7 +78,7 @@ export async function api<T = unknown>(
   } catch {
     throw await diagnose();
   }
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) return read(schema, undefined, res.status);
   if (res.status === 401) throw new ApiError(401, SESSION_EXPIRED);
   const data = res.redirected ? null : await res.json().catch(() => null);
   if (data === null) throw await diagnose();
@@ -67,7 +90,19 @@ export async function api<T = unknown>(
       body,
     );
   }
-  return data as T;
+  return read(schema, data, res.status);
+}
+
+/** A successful response's body, as `schema` reads it when there is one. */
+function read(
+  schema: z.ZodType | undefined,
+  data: unknown,
+  status: number,
+): unknown {
+  if (!schema) return data;
+  const r = schema.safeParse(data);
+  if (!r.success) throw new ApiError(status, UNEXPECTED);
+  return r.data;
 }
 
 /** The message to show for anything thrown by `api`. */

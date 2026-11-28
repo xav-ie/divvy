@@ -10,7 +10,9 @@ test("scanning a receipt fills the items, tax and tip", async ({ as }) => {
   const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
   const groupId = await seedGroup(ana, [ben]);
   const page = await ana.page();
-  await page.route("**/api/config", (r) => r.fulfill({ json: { scan: true } }));
+  await page.route("**/api/config", (r) =>
+    r.fulfill({ json: { scan: true, version: "0.0.0" } }),
+  );
   await page.route("**/api/receipts/scan", async (r) => {
     expect(r.request().method()).toBe("POST");
     expect(r.request().headers()["content-type"]).toContain(
@@ -101,7 +103,9 @@ test("a failed scan shows the server's error", async ({ as }) => {
   const ana = await as("Ana");
   const groupId = await seedGroup(ana, []);
   const page = await ana.page();
-  await page.route("**/api/config", (r) => r.fulfill({ json: { scan: true } }));
+  await page.route("**/api/config", (r) =>
+    r.fulfill({ json: { scan: true, version: "0.0.0" } }),
+  );
   await page.route("**/api/receipts/scan", (r) =>
     r.fulfill({
       status: 502,
@@ -123,7 +127,7 @@ test("no scan button when scanning isn't configured", async ({ as }) => {
   const groupId = await seedGroup(ana, []);
   const page = await ana.page();
   await page.route("**/api/config", (r) =>
-    r.fulfill({ json: { scan: false } }),
+    r.fulfill({ json: { scan: false, version: "0.0.0" } }),
   );
   await page.goto(`/groups/${groupId}/expenses/new`);
   await hydrated(page);
@@ -135,7 +139,9 @@ test("a receipt without a date keeps the form's date", async ({ as }) => {
   const ana = await as("Ana");
   const groupId = await seedGroup(ana, []);
   const page = await ana.page();
-  await page.route("**/api/config", (r) => r.fulfill({ json: { scan: true } }));
+  await page.route("**/api/config", (r) =>
+    r.fulfill({ json: { scan: true, version: "0.0.0" } }),
+  );
   await page.route("**/api/receipts/scan", (r) =>
     r.fulfill({
       json: {
