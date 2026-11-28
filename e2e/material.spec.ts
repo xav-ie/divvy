@@ -156,8 +156,7 @@ test("one M3 switch: 52x32 track, the handle grows and shows a check when on", a
 
   // Profile's notification switches and the group's Simplify are the same.
   // A fresh page: the form above has changes, so leaving it would ask.
-  await page.close();
-  page = await ana.page();
+  page = await page.context().newPage();
   await page.goto("/profile");
   await expect(
     page.locator(".switch").filter({
