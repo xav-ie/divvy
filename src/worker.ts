@@ -18,8 +18,18 @@ export class Divvy extends DurableObject<Env> {
     migrate(ctx.storage);
   }
 
-  override fetch(request: Request): Promise<Response> {
-    return handle(request, this.env, this.ctx as unknown as ExecutionContext);
+  override async fetch(request: Request): Promise<Response> {
+    const response = await handle(
+      request,
+      this.env,
+      this.ctx as unknown as ExecutionContext,
+    );
+    // A route that answers without reading the body (a 401, a 429) leaves the
+    // caller still sending it, and workerd then logs that it can't read the
+    // stream after the response; take the rest so the request ends cleanly.
+    if (request.body && !request.bodyUsed)
+      await request.arrayBuffer().catch(() => {});
+    return response;
   }
 
   /**
