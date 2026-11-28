@@ -176,12 +176,26 @@ test("drill-down running total ends at the headline, settle up clears it", async
   );
   await expect(page.getByText("Ben paid you $20.00")).toBeVisible();
   await page.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("status")).toContainText(
     "Recorded: Ben paid you $20.00",
   );
   await expect(
     page.getByRole("list", { name: "Who owes whom" }),
   ).not.toContainText("Ben owes you");
+  // Undo takes the payment back; recording it again settles it.
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("status")).toHaveText("Payment deleted");
+  await expect(page.getByRole("list", { name: "Who owes whom" })).toContainText(
+    "Ben owes you $20.00",
+  );
+  await page
+    .getByRole("link", { name: "Settle up: Ben owes you $20.00" })
+    .click();
+  await hydrated(page);
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Recorded: Ben paid you $20.00",
+  );
 
   await page.goto(`/people/${ben.memberId}`);
   await expect(page.getByTestId("headline")).toHaveText(

@@ -226,7 +226,9 @@ flake.nix        devShells.default
   read only for everyone else. Payments have no edit: delete and record
   again. Payment rows in a group's Expenses list open it, like expense rows.
 - **Settle up / record payment**: from, to, amount (prefilled), date, note.
-  Before any group, "Create a group" instead.
+  Before any group, "Create a group" instead. Recording a payment, here or
+  with Venmo's "Yes, record it", shows "Recorded: ..." with Undo, which
+  deletes it again (restorable from Recently deleted like any delete).
 - **Add expense, any group** (`/expenses/new`): the Add expense FAB,
   the app shortcut and shared photos land here; with one group it goes straight
   to that group's form, otherwise it asks which group.

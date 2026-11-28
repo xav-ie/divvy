@@ -3,10 +3,11 @@ import { leave } from "./leave.ts";
 
 const FLASH_KEY = "divvy-flash";
 
-/** Undo a delete: POST to the restore `url`, then reload showing `done`. */
+/** Undo a change: POST to `url` (a delete's restore; `method` DELETE takes back something new), then reload showing `done`. */
 export interface Undo {
   url: string;
   done: string;
+  method?: "POST" | "DELETE";
 }
 
 /** Show a short message, with an Undo button or a View link when given one. */
@@ -31,7 +32,7 @@ export function toast(message: string, undo?: Undo, link?: string): void {
     button.onclick = async () => {
       button.disabled = true;
       try {
-        await api("POST", undo.url);
+        await api(undo.method ?? "POST", undo.url);
         goWithToast(location.pathname + location.search, undo.done);
       } catch (err) {
         text.textContent = `Couldn't undo: ${errorMessage(err)}`;
