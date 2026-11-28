@@ -104,7 +104,7 @@ function Row({
 
   return (
     <li
-      className="space-y-3 rounded-xl border border-line p-3"
+      className="space-y-3 rounded-lg border border-line p-3"
       aria-label={r.title}
     >
       <div>

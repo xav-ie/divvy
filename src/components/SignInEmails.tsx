@@ -115,7 +115,7 @@ export default function SignInEmails({
         )}
         {canLink &&
           (link ? (
-            <div className="space-y-2 rounded-xl border border-accent bg-accent-soft p-3">
+            <div className="space-y-2 rounded-lg border border-accent bg-accent-soft p-3">
               <p role="status">
                 Sign in to divvy with the other email (for example in a private
                 window), then open this link there. It works once, for 15

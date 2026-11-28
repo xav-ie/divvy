@@ -66,7 +66,7 @@ export default function AssistantAccess({
         </div>
 
         {fresh ? (
-          <div className="space-y-2 rounded-xl border border-accent bg-accent-soft p-3">
+          <div className="space-y-2 rounded-lg border border-accent bg-accent-soft p-3">
             <p className="font-medium" role="status">
               Copy this token now. You won't see it again.
             </p>

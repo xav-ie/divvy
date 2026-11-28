@@ -162,7 +162,7 @@ export function ConfirmButton({
         </button>
         <button
           type="button"
-          className="btn btn-danger flex-1"
+          className="btn btn-danger-filled flex-1"
           disabled={busy}
           onClick={() =>
             run(async () => {

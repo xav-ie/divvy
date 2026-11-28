@@ -39,6 +39,15 @@
   --breakpoint-expanded: 75rem;
 }
 
+/* Tailwind's rounded-xs to rounded-xl follow the M3 corner scale. */
+@theme inline {
+  --radius-xs: var(--shape-xs);
+  --radius-sm: var(--shape-sm);
+  --radius-md: var(--shape-md);
+  --radius-lg: var(--shape-lg);
+  --radius-xl: var(--shape-xl);
+}
+
 :root {
   color-scheme: light dark;
   /* Short names for the Material 3 roles in tokens.css (light and dark
@@ -58,6 +67,35 @@
   --danger: var(--md-sys-color-error);
   --danger-soft: var(--md-sys-color-error-container);
   --on-danger: var(--md-sys-color-on-error);
+
+  /* Shape: the M3 Expressive corner scale. */
+  --shape-xs: 4px;
+  --shape-sm: 8px;
+  --shape-md: 12px;
+  --shape-lg: 16px;
+  --shape-xl: 28px;
+  --shape-full: 9999px;
+
+  /* Motion: springs for things that move (spatial), no overshoot for color
+     and fade (effects). Page swaps stay instant (end of this file). */
+  --motion-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --motion-spatial-fast-duration: 350ms;
+  --motion-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --motion-spatial-duration: 500ms;
+  --motion-effects-fast: cubic-bezier(0.31, 0.94, 0.34, 1);
+  --motion-effects-fast-duration: 150ms;
+  --motion-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --motion-effects-duration: 200ms;
+
+  /* Type weights for M3 Expressive emphasis. */
+  --weight-medium: 500;
+  --weight-emphasized: 650;
+  --weight-strong: 750;
+
+  /* Elevation */
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 20%), 0 1px 3px 1px rgb(0 0 0 / 10%);
+  --elevation-2: 0 1px 2px rgb(0 0 0 / 20%), 0 2px 6px 2px rgb(0 0 0 / 12%);
+  --elevation-3: 0 4px 8px 3px rgb(0 0 0 / 12%), 0 1px 3px rgb(0 0 0 / 24%);
 }
 
 @layer base {
@@ -108,20 +146,100 @@
 }
 
 @layer components {
+  /* Buttons: pills whose corners square off while pressed (the Expressive
+     shape morph, a spring). A state layer on ::before tints hover, focus
+     and press in the button's own color.
+     .btn-primary filled, .btn-tonal filled tonal, .btn-secondary outlined,
+     .btn-ghost text, .btn-danger outlined error, .btn-danger-filled filled
+     error (a destructive step's final confirm). */
   .btn {
-    @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-base font-medium transition duration-150 select-none active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 disabled:active:translate-y-0;
+    --radius: var(--shape-full);
+    --radius-pressed: var(--shape-md);
+    @apply relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 border border-transparent px-4 text-base select-none disabled:cursor-not-allowed;
+    border-radius: var(--radius);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0.01em;
+    transition:
+      border-radius var(--motion-spatial-fast-duration)
+        var(--motion-spatial-fast),
+      background-color var(--motion-effects-duration) var(--motion-effects),
+      color var(--motion-effects-duration) var(--motion-effects),
+      border-color var(--motion-effects-duration) var(--motion-effects),
+      box-shadow var(--motion-effects-duration) var(--motion-effects);
+  }
+  .btn::before,
+  .icon-btn::before,
+  .fab::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    transition: opacity var(--motion-effects-fast-duration)
+      var(--motion-effects-fast);
+  }
+  .btn:hover:not(:disabled)::before,
+  .icon-btn:hover:not(:disabled)::before,
+  .fab:hover::before {
+    opacity: 0.08;
+  }
+  .btn:focus-visible::before,
+  .btn:active:not(:disabled)::before,
+  .icon-btn:focus-visible::before,
+  .icon-btn:active:not(:disabled)::before,
+  .fab:focus-visible::before,
+  .fab:active::before {
+    opacity: 0.1;
+  }
+  .btn:active:not(:disabled) {
+    border-radius: var(--radius-pressed);
+  }
+  .btn:disabled {
+    color: color-mix(in srgb, var(--fg) 45%, transparent);
   }
   .btn-primary {
-    @apply bg-accent text-on-accent shadow-sm hover:opacity-90 hover:shadow-md;
+    @apply bg-accent text-on-accent;
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: var(--elevation-1);
+  }
+  .btn-tonal {
+    @apply bg-accent-soft text-on-accent-soft;
   }
   .btn-secondary {
-    @apply border border-line bg-surface text-fg shadow-xs hover:bg-accent-soft;
+    @apply border-outline bg-transparent text-accent;
   }
   .btn-ghost {
-    @apply text-accent hover:bg-accent-soft;
+    @apply px-3 text-accent;
   }
   .btn-danger {
-    @apply border border-danger bg-surface text-danger hover:bg-danger-soft;
+    @apply border-danger bg-transparent text-danger;
+  }
+  .btn-danger-filled {
+    @apply bg-danger text-on-danger;
+  }
+  .btn-primary:disabled,
+  .btn-tonal:disabled,
+  .btn-danger-filled:disabled {
+    background: color-mix(in srgb, var(--fg) 12%, transparent);
+  }
+  .btn-secondary:disabled,
+  .btn-danger:disabled {
+    border-color: color-mix(in srgb, var(--fg) 12%, transparent);
+  }
+  /* Icon only: a 40px round visual (the state layer) in a 48px target. */
+  .icon-btn {
+    @apply relative inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted select-none disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .icon-btn::before {
+    @apply inset-1;
+    transition:
+      opacity var(--motion-effects-fast-duration) var(--motion-effects-fast),
+      border-radius var(--motion-spatial-fast-duration)
+        var(--motion-spatial-fast);
+  }
+  .icon-btn:active:not(:disabled)::before {
+    border-radius: var(--shape-md);
   }
   .input {
     @apply min-h-11 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-base text-fg placeholder:text-muted/60;
@@ -186,9 +304,20 @@
     background: hsl(var(--hue) 70% 93% / 0.6);
   }
 
-  /* Extended floating action button: the one primary action, Add expense. */
+  /* Extended floating action button: the one primary action, Add expense.
+     56px, primary container, 16px corners that square off while pressed. */
   .fab {
-    @apply inline-flex min-h-14 min-w-14 cursor-pointer items-center justify-center gap-3 rounded-2xl bg-accent-soft px-4 text-base font-semibold text-accent shadow-lg transition-shadow duration-150 select-none hover:shadow-xl;
+    @apply relative inline-flex min-h-14 min-w-14 cursor-pointer items-center justify-center gap-3 bg-md-primary-container px-4 text-base text-md-on-primary-container select-none;
+    border-radius: var(--shape-lg);
+    font-weight: var(--weight-emphasized);
+    box-shadow: var(--elevation-3);
+    transition:
+      border-radius var(--motion-spatial-fast-duration)
+        var(--motion-spatial-fast),
+      box-shadow var(--motion-effects-duration) var(--motion-effects);
+  }
+  .fab:active {
+    border-radius: var(--shape-md);
   }
 
   /* Navigation shell (Layout.astro): the four destinations. Phones: a bar
@@ -330,7 +459,16 @@
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .btn:active,
+  /* No shape morph or movement: state layers and colors still change. */
+  .btn:active:not(:disabled) {
+    border-radius: var(--radius);
+  }
+  .icon-btn:active:not(:disabled)::before {
+    border-radius: inherit;
+  }
+  .fab:active {
+    border-radius: var(--shape-lg);
+  }
   .chip:active {
     transform: none;
   }
