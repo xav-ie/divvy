@@ -117,9 +117,12 @@ export default function SettleForm(props: Props) {
   const group = props.groups.find((g) => g.id === groupId);
   if (!group)
     return (
-      <p className="card p-4">
-        Create a group first, then you can record payments in it.
-      </p>
+      <div className="card p-4">
+        <p>Payments belong to a group. Create one for your household first.</p>
+        <a href="/groups" className="btn btn-primary mt-3 w-full">
+          Create a group
+        </a>
+      </div>
     );
   const cents = parseCents(amount);
   const amountError =

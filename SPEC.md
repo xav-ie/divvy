@@ -166,7 +166,9 @@ flake.nix        devShells.default
   groups (see Repeating), then one sentence summary ("Overall, you're owed $120.40"), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
   with a chevron into the drill-down. With groups but nobody to list, a prompt
-  to add an expense and the group list as on Groups instead. Recent activity,
+  to add an expense and the group list as on Groups instead. Before any
+  group, "Welcome to divvy" and "Create a group" in place of both, and no
+  activity. Recent activity,
   each entry a link: to its expense or payment, to Recently deleted once
   that is deleted, and to the group's Repeating or Members tab for those. In
   a browser tab that can install divvy, a dismissible "Install divvy" card
@@ -224,6 +226,7 @@ flake.nix        devShells.default
   read only for everyone else. Payments have no edit: delete and record
   again. Payment rows in a group's Expenses list open it, like expense rows.
 - **Settle up / record payment**: from, to, amount (prefilled), date, note.
+  Before any group, "Create a group" instead.
 - **Add expense, any group** (`/expenses/new`): the Add expense FAB,
   the app shortcut and shared photos land here; with one group it goes straight
   to that group's form, otherwise it asks which group.

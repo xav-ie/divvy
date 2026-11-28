@@ -1,5 +1,24 @@
 import { expect, hydrated, seedExpense, seedGroup, test } from "./fixtures.ts";
 
+test("before any group, Home and Settle up point at creating one", async ({
+  as,
+}) => {
+  const page = await (await as("Dee")).page();
+  await page.goto("/");
+  await expect(page.getByTestId("overall")).toHaveText("Welcome to divvy");
+  // Nothing can have happened yet, so no activity section.
+  await expect(page.getByText("Recent activity")).toHaveCount(0);
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("link", { name: "Create a group" }),
+  ).toBeVisible();
+
+  await page.goto("/settle");
+  await hydrated(page);
+  await main.getByRole("link", { name: "Create a group" }).click();
+  await expect(page).toHaveURL(/\/groups$/);
+});
+
 test("create a group, add a placeholder and invite them, add a roommate by email", async ({
   as,
   emailOf,
