@@ -1,5 +1,5 @@
 ---
-import Chevron from "./Chevron.astro";
+import Icon from "./Icon.astro";
 import type { GroupSummary } from "../services/balances.ts";
 
 interface Props {
@@ -13,8 +13,8 @@ const { groups } = Astro.props;
   {groups.map((g) => (
     <li>
       <a href={`/groups/${g.id}`} class="row-link">
-        <span class="w-8 text-center text-2xl" aria-hidden="true">
-          {g.emoji || "👥"}
+        <span class="flex w-8 justify-center text-2xl" aria-hidden="true">
+          {g.emoji || <Icon name="groups" size={24} class="text-muted" />}
         </span>
         <span class="min-w-0 flex-1">
           <span class="block text-title-md">{g.name}</span>
@@ -25,7 +25,7 @@ const { groups } = Astro.props;
             </span>
           </span>
         </span>
-        <Chevron />
+        <Icon name="forward" class="text-muted" />
       </a>
     </li>
   ))}

@@ -1,4 +1,6 @@
 ---
+import Icon from "./Icon.astro";
+
 interface Props {
   groupId: number;
   /** Group settings is the creator's, so only they get the link. */
@@ -6,25 +8,27 @@ interface Props {
 }
 
 /**
- * The group's overflow menu: a "More" disclosure button that shows a short
+ * The group's overflow menu: a "More" icon button that shows a short
  * list of links (settings, CSV export, the group's activity). Escape, a click
  * outside or picking an item closes it.
  */
 const { groupId, isCreator } = Astro.props;
 const id = `group-menu-${groupId}`;
 const item =
-  "flex min-h-11 items-center rounded-lg px-3 text-fg hover:bg-line/50";
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-fg hover:bg-line/50";
 ---
 
 <div class="relative shrink-0" data-menu>
   <button
     type="button"
-    class="btn btn-secondary px-3 text-sm"
+    class="icon-btn"
+    aria-label="More"
+    title="More"
     aria-expanded="false"
     aria-controls={id}
     data-menu-button
   >
-    More
+    <Icon name="more" size={24} />
   </button>
   <ul
     id={id}
@@ -35,17 +39,20 @@ const item =
     {isCreator && (
       <li>
         <a href={`/groups/${groupId}/settings`} class={item}>
+          <Icon name="settings" class="text-muted" />
           Group settings
         </a>
       </li>
     )}
     <li>
       <a href={`/api/groups/${groupId}/export`} download class={item}>
+        <Icon name="download" class="text-muted" />
         Export CSV
       </a>
     </li>
     <li>
       <a href={`/activity?group=${groupId}`} class={item}>
+        <Icon name="activity" class="text-muted" />
         Activity
       </a>
     </li>

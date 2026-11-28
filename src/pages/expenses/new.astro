@@ -1,5 +1,5 @@
 ---
-import Chevron from "../../components/Chevron.astro";
+import Icon from "../../components/Icon.astro";
 import Layout from "../../layouts/Layout.astro";
 import { listGroups } from "../../services/groups.ts";
 
@@ -40,11 +40,11 @@ if (groups.length === 1 && !error)
         {groups.map((g) => (
           <li>
             <a href={formFor(g.id)} class="row-link">
-              <span class="w-8 text-center text-2xl" aria-hidden="true">
-                {g.emoji || "👥"}
+              <span class="flex w-8 justify-center text-2xl" aria-hidden="true">
+                {g.emoji || <Icon name="groups" size={24} class="text-muted" />}
               </span>
               <span class="flex-1 text-title-md">{g.name}</span>
-              <Chevron />
+              <Icon name="forward" class="text-muted" />
             </a>
           </li>
         ))}

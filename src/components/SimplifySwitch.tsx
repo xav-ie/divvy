@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../client/api.ts";
 import { toast } from "../client/toast.ts";
+import { Icon } from "./icons.tsx";
 import { ErrorText, Switch, useAction } from "./ui.tsx";
 
 /**
@@ -20,6 +21,7 @@ export default function SimplifySwitch(props: {
   return (
     <div className="card p-4">
       <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <Icon name="simplify" size={24} className="text-muted" />
         <span className="flex-1">
           <span className="block font-medium">Simplify</span>
           <span className="block text-sm text-muted">

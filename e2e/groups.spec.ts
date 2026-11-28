@@ -27,8 +27,12 @@ test("create a group, add a placeholder and invite them, add a roommate by email
   const menu = page.getByRole("list", { name: "Group actions" });
   await expect(menu).toBeHidden();
   await expect(more).toHaveAttribute("aria-expanded", "false");
+  // An icon button with "More" as its accessible name.
+  await expect(more).toHaveClass(/\bicon-btn\b/);
+  await expect(more.locator("svg.lucide-ellipsis-vertical")).toHaveCount(1);
   await more.click();
   await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(menu.locator("a > svg")).toHaveCount(3);
   await expect(menu.getByRole("link")).toHaveText([
     "Group settings",
     "Export CSV",
@@ -76,6 +80,9 @@ test("create a group, add a placeholder and invite them, add a roommate by email
   await expect(add.getByRole("alert")).toHaveText(
     "They're already in this group",
   );
+  await expect(
+    add.getByRole("alert").locator("svg.lucide-circle-exclamation-point"),
+  ).toHaveCount(1);
 
   // When Dee signs in, she takes over the placeholder.
   const dee = await as("Dee");
@@ -126,10 +133,10 @@ test("only the creator can rename, remove members or delete the group", async ({
   await hydrated(page);
   // Remove hides behind "More"; no red button on every row.
   await expect(page.getByRole("button", { name: "Remove Cy" })).toHaveCount(0);
-  // One overflow affordance: an outlined "More" button, not a bare glyph.
+  // One overflow affordance: a labelled "more" icon button, not a bare glyph.
   const more = page.getByRole("button", { name: "More actions for Cy" });
-  await expect(more).toHaveText("More");
-  await expect(more).toHaveClass(/\bbtn-secondary\b/);
+  await expect(more).toHaveClass(/\bicon-btn\b/);
+  await expect(more.locator("svg.lucide-ellipsis-vertical")).toHaveCount(1);
   await more.click();
   await page.getByRole("button", { name: "Remove Cy" }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();

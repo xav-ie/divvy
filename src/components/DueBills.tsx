@@ -2,6 +2,7 @@ import { api } from "../client/api.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
 import { addDueHref, monthName } from "../domain/recurring.ts";
+import { Icon } from "./icons.tsx";
 import { ErrorText, useAction } from "./ui.tsx";
 
 export interface DueRow {
@@ -52,12 +53,16 @@ function Row({ b }: { b: DueRow }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <a href={addDueHref(b)} className="btn btn-primary flex-1">
+        <a
+          href={addDueHref(b)}
+          className="btn btn-primary flex-1 whitespace-nowrap"
+        >
+          <Icon name="addExpense" />
           Add it
         </a>
         <button
           type="button"
-          className="btn btn-secondary flex-1"
+          className="btn btn-secondary flex-1 whitespace-nowrap"
           disabled={skip.busy}
           onClick={() =>
             skip.run(async () => {
@@ -71,6 +76,7 @@ function Row({ b }: { b: DueRow }) {
             })
           }
         >
+          <Icon name="skip" />
           {skip.busy ? "Skipping…" : "Skip this month"}
         </button>
       </div>

@@ -25,9 +25,10 @@ test("itemize off and on keeps the items and carries the total", async ({
   await second.getByLabel("Item 2", { exact: true }).fill("Bread");
   await second.getByLabel("Price each").fill("4");
   await expect(page.getByTestId("total")).toHaveText("$24.00");
-  await expect(
-    second.getByRole("button", { name: "Remove Bread" }),
-  ).toHaveClass(/\bbtn-secondary\b/);
+  // Remove item is an icon button named for its item.
+  const removeBread = second.getByRole("button", { name: "Remove Bread" });
+  await expect(removeBread).toHaveClass(/\bicon-btn\b/);
+  await expect(removeBread.locator("svg.lucide-x")).toHaveCount(1);
 
   // Off carries the items' total into Amount.
   await itemize.click();
@@ -152,13 +153,16 @@ test("deleting an expense or payment can be undone from the toast", async ({
   const id = await seedExpense(ana, groupId, "Water", 4000, ana, [ana, ben]);
   const page = await ana.page();
   await page.goto(`/expenses/${id}`);
-  await page.getByRole("button", { name: "Delete expense" }).click();
+  const del = page.getByRole("button", { name: "Delete expense" });
+  await expect(del.locator("svg.lucide-trash")).toHaveCount(1);
+  await del.click();
   await page
     .getByRole("group", { name: /Delete "Water"/ })
     .getByRole("button", { name: "Delete expense" })
     .click();
   const toast = page.getByRole("status");
   await expect(toast).toContainText("Deleted Water");
+  await expect(toast.locator("svg.lucide-undo-2")).toHaveCount(1);
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status")).toContainText("Restored Water");
   const row = page.getByRole("link", { name: /Water/ });

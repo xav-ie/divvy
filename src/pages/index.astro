@@ -1,6 +1,6 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
-import Chevron from "../components/Chevron.astro";
+import Icon from "../components/Icon.astro";
 import DueBills from "../components/DueBills.tsx";
 import GroupList from "../components/GroupList.astro";
 import Piggy from "../components/Piggy.astro";
@@ -99,7 +99,7 @@ const due = listDue(ctx).map((d) => ({
                       viewer={{ id: me }}
                     />
                   </span>
-                  <Chevron />
+                  <Icon name="forward" class="text-muted" />
                 </a>
                 {plans.get(p.memberId) &&
                   (singleGroupPay(plans.get(p.memberId)!) ? (
@@ -115,6 +115,7 @@ const due = listDue(ctx).map((d) => ({
                         href={`/people/${p.memberId}`}
                         class="btn btn-secondary w-full"
                       >
+                        <Icon name="venmo" />
                         Pay per group on Venmo
                       </a>
                     </div>
@@ -126,7 +127,8 @@ const due = listDue(ctx).map((d) => ({
       ) : (
         <>
           <div class="card mt-6 p-4">
-            <p class="text-center">
+            <Icon name="settled" size={32} class="mx-auto block text-accent" />
+            <p class="mt-3 text-center">
               Nobody owes anything right now. Add an expense when someone pays
               for something you share.
             </p>
@@ -177,7 +179,7 @@ const due = listDue(ctx).map((d) => ({
                       </span>
                     )}
                   </span>
-                  <Chevron />
+                  <Icon name="forward" class="text-muted" />
                 </a>
               </li>
             ))}
@@ -199,6 +201,7 @@ const due = listDue(ctx).map((d) => ({
         viewerId={me}
       />
       <a href="/activity" class="btn btn-secondary mt-3 w-full md:w-auto">
+        <Icon name="activity" />
         See all activity
       </a>
     </section>

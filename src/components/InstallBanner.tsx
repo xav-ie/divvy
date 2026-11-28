@@ -10,6 +10,7 @@ import {
   pushSupported,
 } from "../client/pwa.ts";
 import { toast } from "../client/toast.ts";
+import { Icon } from "./icons.tsx";
 import { ErrorText, useAction } from "./ui.tsx";
 
 const INSTALL_KEY = "divvy-install-dismissed";
@@ -86,6 +87,7 @@ export default function InstallBanner() {
               })
             }
           >
+            <Icon name={offer === "install" ? "install" : "notifications"} />
             {offer === "install" ? "Install" : "Turn on"}
           </button>
         )}

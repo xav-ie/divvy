@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../client/api.ts";
 import Avatar from "./Avatar.tsx";
+import { Icon } from "./icons.tsx";
 import RichText from "./RichText.tsx";
 import { PersonSpan } from "./RichText.tsx";
 import { goWithToast } from "../client/toast.ts";
@@ -179,6 +180,7 @@ function AddPerson({ groupId }: { groupId: number }) {
         and invite later.
       </p>
       <button className="btn btn-primary w-full" disabled={busy}>
+        <Icon name="addPerson" />
         {busy ? "Adding…" : "Add to group"}
       </button>
       <ErrorText>{error}</ErrorText>
@@ -240,6 +242,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
                 aria-label={`Rename ${m.name}`}
                 onClick={() => toggle("rename")}
               >
+                <Icon name="renamePerson" />
                 Rename
               </button>
             )}
@@ -251,18 +254,20 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
                 aria-label={`${m.inviteEmail ? "Change invite for" : "Invite"} ${m.name}`}
                 onClick={() => toggle("invite")}
               >
+                <Icon name="email" />
                 {m.inviteEmail ? "Change invite" : "Invite"}
               </button>
             )}
             {canRemove && (
               <button
                 type="button"
-                className="btn btn-secondary px-3 text-sm"
+                className="icon-btn"
                 aria-expanded={panel === "more"}
                 aria-label={`More actions for ${m.name}`}
+                title="More"
                 onClick={() => toggle("more")}
               >
-                More
+                <Icon name="more" size={24} />
               </button>
             )}
           </div>
@@ -291,6 +296,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
               disabled
               aria-describedby={`balance-${m.id}`}
             >
+              <Icon name="remove" />
               Remove {m.name}
             </button>
             <p id={`balance-${m.id}`} className="text-sm text-muted">
@@ -305,6 +311,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
           <ConfirmButton
             className="mt-3"
             label={`Remove ${m.name}`}
+            icon="remove"
             question={`Remove ${m.name} from the group?`}
             confirmLabel="Remove"
             onConfirm={async () => {

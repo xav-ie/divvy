@@ -3,6 +3,7 @@ import { api, errorMessage } from "../client/api.ts";
 import { formatDate } from "../client/format.ts";
 import { formatCents } from "../domain/money.ts";
 import type { ExpenseMatchView } from "../services/expenses.ts";
+import { Icon } from "./icons.tsx";
 
 /** Typing in a field keeps its keys; "/" there is just a slash. */
 function typing(t: EventTarget | null): boolean {
@@ -96,28 +97,34 @@ export default function QuickFind() {
           if (row) location.assign(`/expenses/${row.id}`);
         }}
       >
-        <input
-          type="search"
-          className="input"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-            e.preventDefault();
-            if (!rows.length) return;
-            const step = e.key === "ArrowDown" ? 1 : -1;
-            setActive((a) => (a + step + rows.length) % rows.length);
-          }}
-          role="combobox"
-          aria-label="Find an expense"
-          aria-expanded={rows.length > 0}
-          aria-controls="quick-find-results"
-          aria-activedescendant={rows.length ? optionId(active) : undefined}
-          aria-autocomplete="list"
-          placeholder="Find an expense by title"
-          autoComplete="off"
-          autoFocus
-        />
+        <div className="relative">
+          <Icon
+            name="search"
+            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+          />
+          <input
+            type="search"
+            className="input pl-12"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+              e.preventDefault();
+              if (!rows.length) return;
+              const step = e.key === "ArrowDown" ? 1 : -1;
+              setActive((a) => (a + step + rows.length) % rows.length);
+            }}
+            role="combobox"
+            aria-label="Find an expense"
+            aria-expanded={rows.length > 0}
+            aria-controls="quick-find-results"
+            aria-activedescendant={rows.length ? optionId(active) : undefined}
+            aria-autocomplete="list"
+            placeholder="Find an expense by title"
+            autoComplete="off"
+            autoFocus
+          />
+        </div>
       </form>
       <div
         id="quick-find-results"
@@ -150,7 +157,11 @@ export default function QuickFind() {
       </div>
       {error && <p className="error px-4 py-3">{error}</p>}
       {found.q && rows.length === 0 && !error && (
-        <p className="px-4 py-3 text-muted" role="status">
+        <p
+          className="flex items-center gap-3 px-4 py-3 text-muted"
+          role="status"
+        >
+          <Icon name="empty" />
           No expense title has “{found.q}” in it.
         </p>
       )}

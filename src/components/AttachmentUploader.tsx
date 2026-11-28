@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Icon } from "./icons.tsx";
 import { ErrorText, Field } from "./ui.tsx";
 
 export interface UploadedAttachment {
@@ -107,6 +108,7 @@ export default function AttachmentUploader({
         htmlFor={inputId}
         className="btn btn-secondary w-full cursor-pointer"
       >
+        <Icon name="attach" />
         Attach PDF or photo
         <input
           id={inputId}

@@ -1,7 +1,7 @@
 ---
 import ChoresSwitch from "../../../components/ChoresSwitch.tsx";
 import ChoresTab from "../../../components/ChoresTab.tsx";
-import Chevron from "../../../components/Chevron.astro";
+import Icon from "../../../components/Icon.astro";
 import DueBills from "../../../components/DueBills.tsx";
 import GroupBalances from "../../../components/GroupBalances.astro";
 import GroupMenu from "../../../components/GroupMenu.astro";
@@ -146,10 +146,14 @@ const title = `${group.emoji} ${group.name}`.trim();
           href={`/settle?groupId=${group.id}`}
           class="btn btn-secondary mb-4 w-full"
         >
+          <Icon name="settle" />
           Settle up
         </a>
         {entries.length === 0 ? (
-          <p class="card p-4 text-muted">No expenses yet. Add the first one.</p>
+          <p class="card flex items-center gap-3 p-4 text-muted">
+            <Icon name="empty" size={24} />
+            No expenses yet. Add the first one.
+          </p>
         ) : (
           <ul class="card divide-y divide-line overflow-hidden">
             {entries.map((x) =>
@@ -175,12 +179,13 @@ const title = `${group.emoji} ${group.name}`.trim();
                           : " · you're not in this one"}
                       </span>
                     </span>
-                    <Chevron />
+                    <Icon name="forward" class="text-muted" />
                   </a>
                 </li>
               ) : (
                 <li>
                   <a href={`/payments/${x.p.id}`} class="row-link">
+                    <Icon name="payment" size={24} class="text-muted" />
                     <span class="min-w-0 flex-1">
                       <span class="flex items-baseline justify-between gap-2">
                         <span class="truncate text-title-md">
@@ -199,7 +204,7 @@ const title = `${group.emoji} ${group.name}`.trim();
                         {x.p.note && ` · ${x.p.note}`}
                       </span>
                     </span>
-                    <Chevron />
+                    <Icon name="forward" class="text-muted" />
                   </a>
                 </li>
               ),

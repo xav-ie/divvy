@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../client/api.ts";
 import { leave } from "../client/leave.ts";
 import Avatar from "./Avatar.tsx";
+import { Icon } from "./icons.tsx";
 import { ErrorText, Field, NAME_MAX, useAction } from "./ui.tsx";
 
 interface Person {
@@ -44,20 +45,7 @@ export default function WhoPicker({ people }: { people: Person[] }) {
                   <span className="min-w-0 flex-1 truncate text-title-md">
                     {p.name}
                   </span>
-                  <svg
-                    aria-hidden="true"
-                    className="shrink-0 text-muted"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m9 18 6-6-6-6" />
-                  </svg>
+                  <Icon name="forward" className="text-muted" />
                 </button>
               </li>
             ))}

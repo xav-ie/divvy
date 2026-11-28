@@ -1,0 +1,130 @@
+---
+import type { AstroComponent } from "@lucide/astro";
+import ArrowLeft from "@lucide/astro/icons/arrow-left";
+import ArrowRightLeft from "@lucide/astro/icons/arrow-right-left";
+import Banknote from "@lucide/astro/icons/banknote";
+import Bell from "@lucide/astro/icons/bell";
+import BellOff from "@lucide/astro/icons/bell-off";
+import CalendarSync from "@lucide/astro/icons/calendar-sync";
+import Camera from "@lucide/astro/icons/camera";
+import Check from "@lucide/astro/icons/check";
+import ChevronDown from "@lucide/astro/icons/chevron-down";
+import ChevronRight from "@lucide/astro/icons/chevron-right";
+import CircleCheck from "@lucide/astro/icons/circle-check";
+import CircleExclamationPoint from "@lucide/astro/icons/circle-exclamation-point";
+import CircleUserRound from "@lucide/astro/icons/circle-user-round";
+import Copy from "@lucide/astro/icons/copy";
+import Download from "@lucide/astro/icons/download";
+import EllipsisVertical from "@lucide/astro/icons/ellipsis-vertical";
+import FileText from "@lucide/astro/icons/file-text";
+import HandCoins from "@lucide/astro/icons/hand-coins";
+import House from "@lucide/astro/icons/house";
+import Image from "@lucide/astro/icons/image";
+import Inbox from "@lucide/astro/icons/inbox";
+import KeyRound from "@lucide/astro/icons/key-round";
+import Link from "@lucide/astro/icons/link";
+import ListOrdered from "@lucide/astro/icons/list-ordered";
+import LogOut from "@lucide/astro/icons/log-out";
+import Mail from "@lucide/astro/icons/mail";
+import MonitorDown from "@lucide/astro/icons/monitor-down";
+import Paperclip from "@lucide/astro/icons/paperclip";
+import Pause from "@lucide/astro/icons/pause";
+import Pencil from "@lucide/astro/icons/pencil";
+import Play from "@lucide/astro/icons/play";
+import Plus from "@lucide/astro/icons/plus";
+import RefreshCw from "@lucide/astro/icons/refresh-cw";
+import Repeat from "@lucide/astro/icons/repeat";
+import RotateCcwClock from "@lucide/astro/icons/rotate-ccw-clock";
+import Scale from "@lucide/astro/icons/scale";
+import ScanLine from "@lucide/astro/icons/scan-line";
+import Search from "@lucide/astro/icons/search";
+import Send from "@lucide/astro/icons/send";
+import Settings from "@lucide/astro/icons/settings";
+import SkipForward from "@lucide/astro/icons/skip-forward";
+import Trash from "@lucide/astro/icons/trash";
+import Undo2 from "@lucide/astro/icons/undo-2";
+import UserPlus from "@lucide/astro/icons/user-plus";
+import UserRoundPen from "@lucide/astro/icons/user-round-pen";
+import Users from "@lucide/astro/icons/users";
+import UsersRound from "@lucide/astro/icons/users-round";
+import WifiOff from "@lucide/astro/icons/wifi-off";
+import X from "@lucide/astro/icons/x";
+import type { IconName } from "./iconNames.ts";
+
+/**
+ * A decorative Lucide icon for an Astro page (aria-hidden, its label beside
+ * it carries the meaning), 2px stroke in the text color. The same names map
+ * to the same icons as ICONS in icons.tsx (tests/components/icons.test.ts).
+ * An icon only control needs an aria-label of its own.
+ */
+interface Props {
+  name: IconName;
+  /** Width and height in px: 20 beside text, 24 alone. */
+  size?: number;
+  class?: string;
+}
+
+const ICONS = {
+  home: House,
+  groups: Users,
+  activity: RotateCcwClock,
+  profile: CircleUserRound,
+  back: ArrowLeft,
+  forward: ChevronRight,
+  expand: ChevronDown,
+  more: EllipsisVertical,
+  search: Search,
+  settings: Settings,
+  addExpense: Plus,
+  addItem: Plus,
+  scanReceipt: ScanLine,
+  camera: Camera,
+  attach: Paperclip,
+  file: FileText,
+  image: Image,
+  download: Download,
+  itemize: ListOrdered,
+  recurring: Repeat,
+  billNow: CalendarSync,
+  pause: Pause,
+  resume: Play,
+  skip: SkipForward,
+  settle: HandCoins,
+  payment: Banknote,
+  venmo: Send,
+  balances: Scale,
+  simplify: ArrowRightLeft,
+  settled: CircleCheck,
+  addPerson: UserPlus,
+  renamePerson: UserRoundPen,
+  switchPerson: UsersRound,
+  email: Mail,
+  link: Link,
+  edit: Pencil,
+  delete: Trash,
+  remove: X,
+  undo: Undo2,
+  copy: Copy,
+  check: Check,
+  empty: Inbox,
+  error: CircleExclamationPoint,
+  offline: WifiOff,
+  install: MonitorDown,
+  notifications: Bell,
+  notificationsOff: BellOff,
+  update: RefreshCw,
+  token: KeyRound,
+  signOut: LogOut,
+} as const satisfies Record<IconName, AstroComponent>;
+
+const { name, size = 20, class: className } = Astro.props;
+const Lucide = ICONS[name];
+---
+
+<Lucide
+  aria-hidden="true"
+  focusable="false"
+  size={size}
+  stroke-width={2}
+  class:list={["shrink-0", className]}
+/>

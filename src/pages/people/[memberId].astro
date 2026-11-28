@@ -1,6 +1,6 @@
 ---
 import Avatar from "../../components/Avatar.tsx";
-import Chevron from "../../components/Chevron.astro";
+import Icon from "../../components/Icon.astro";
 import { getMember } from "../../db/members.ts";
 import Layout from "../../layouts/Layout.astro";
 import RichText from "../../components/RichText.astro";
@@ -82,6 +82,7 @@ const viewer = { id: me };
   </div>
   {drill.cents !== 0 && (
     <a href={settle} class="btn btn-primary mt-4 w-full md:w-auto">
+      <Icon name="settle" />
       Settle up
     </a>
   )}
@@ -102,7 +103,10 @@ const viewer = { id: me };
     Expenses and payments, newest first
   </h2>
   {drill.lines.length === 0 ? (
-    <p class="card p-4 text-muted">No expenses or payments between you yet.</p>
+    <p class="card flex items-center gap-3 p-4 text-muted">
+      <Icon name="empty" size={24} />
+      No expenses or payments between you yet.
+    </p>
   ) : (
     <ol
       class="card divide-y divide-line overflow-hidden"
@@ -122,7 +126,10 @@ const viewer = { id: me };
             </span>
             <span class="mt-1 block text-sm font-medium" data-testid="running">
               {l.runningCents === 0 ? (
-                "Settled up after this"
+                <span class="inline-flex items-center gap-1">
+                  <Icon name="settled" size={16} class="text-accent" />
+                  Settled up after this
+                </span>
               ) : (
                 <RichText
                   text={`Running total: ${l.runningSentence}`}
@@ -138,7 +145,7 @@ const viewer = { id: me };
             {l.kind === "expense" ? (
               <a href={`/expenses/${l.id}`} class="row-link">
                 {body}
-                <Chevron />
+                <Icon name="forward" class="text-muted" />
               </a>
             ) : (
               <div class="flex gap-3 px-4 py-3">{body}</div>

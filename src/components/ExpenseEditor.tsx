@@ -25,6 +25,7 @@ import AttachmentUploader, {
   type UploadedAttachment,
 } from "./AttachmentUploader.tsx";
 import Avatar from "./Avatar.tsx";
+import { Icon } from "./icons.tsx";
 import RichText, { PersonSpan } from "./RichText.tsx";
 import { ErrorText, Field, Switch, useAction, useLeaveGuard } from "./ui.tsx";
 
@@ -249,6 +250,7 @@ export default function ExpenseEditor({
                 if (f) void onScan(f);
               }}
             />
+            <Icon name="scanReceipt" />
             {scan.busy ? "Reading receipt…" : "Scan receipt"}
           </label>
         )}
@@ -307,6 +309,7 @@ export default function ExpenseEditor({
               checked={s.itemize}
               onChange={(on) => setS((p) => setItemize(p, on))}
             />
+            <Icon name="itemize" className="text-muted" />
             Itemize
           </label>
         </div>
@@ -333,6 +336,7 @@ export default function ExpenseEditor({
               className="btn btn-secondary w-full"
               onClick={() => set({ items: [...s.items, newItem(everyone)] })}
             >
+              <Icon name="addItem" />
               Add item
             </button>
             <div className="card space-y-3 p-4">
@@ -507,11 +511,12 @@ function ItemCard(props: {
         {props.canRemove && (
           <button
             type="button"
-            className="btn btn-secondary px-3"
+            className="icon-btn"
             aria-label={`Remove ${item.name || name}`}
+            title="Remove"
             onClick={props.onRemove}
           >
-            Remove
+            <Icon name="remove" size={24} />
           </button>
         )}
       </div>
@@ -608,6 +613,9 @@ function SplitEditor(props: {
               className="chip"
               onClick={() => onChange((it) => resplit(it, t, lineTotal))}
             >
+              {item.splitType === t && (
+                <Icon name="check" size={18} className="chip-check" />
+              )}
               {SPLIT_LABELS[t]}
             </button>
           ))}

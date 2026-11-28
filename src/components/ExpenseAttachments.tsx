@@ -3,6 +3,7 @@ import { api } from "../client/api.ts";
 import { formatDate, todayLocal } from "../client/format.ts";
 import { toast } from "../client/toast.ts";
 import AttachmentUploader, { formatSize } from "./AttachmentUploader.tsx";
+import { Icon } from "./icons.tsx";
 import { ConfirmButton } from "./ui.tsx";
 
 interface Attachment {
@@ -30,9 +31,9 @@ function Preview({ a }: { a: Attachment }) {
   return (
     <span
       aria-hidden="true"
-      className="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-line text-xs font-semibold text-muted"
+      className="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-line text-muted"
     >
-      {a.mime === "application/pdf" ? "PDF" : "IMG"}
+      <Icon name={a.mime.startsWith("image/") ? "image" : "file"} size={24} />
     </span>
   );
 }
@@ -57,7 +58,10 @@ export default function ExpenseAttachments({
         Attachments
       </h2>
       {items.length === 0 ? (
-        <p className="card p-4 text-muted">No attachments yet.</p>
+        <p className="card flex items-center gap-3 p-4 text-muted">
+          <Icon name="empty" size={24} />
+          No attachments yet.
+        </p>
       ) : (
         <ul className="card divide-y divide-line" aria-label="Attachments">
           {items.map((a) => (
@@ -100,6 +104,7 @@ export default function ExpenseAttachments({
                   className="btn btn-secondary px-3 text-sm"
                   aria-label={`Download ${a.label || a.filename}`}
                 >
+                  <Icon name="download" />
                   Download
                 </a>
                 {a.canRemove && (
@@ -107,6 +112,7 @@ export default function ExpenseAttachments({
                     compact
                     className="ml-auto"
                     label="Remove"
+                    icon="remove"
                     name={`Remove ${a.label || a.filename}`}
                     question={`Remove ${a.label || a.filename} from this expense?`}
                     confirmLabel="Remove"

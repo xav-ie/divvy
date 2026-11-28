@@ -1,6 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
-import NavIcon from "../components/NavIcon.astro";
+import Icon from "../components/Icon.astro";
 import Piggy from "../components/Piggy.astro";
 import QuickFind from "../components/QuickFind.tsx";
 import { listGroups } from "../services/groups.ts";
@@ -98,7 +98,7 @@ const groupLinks = groups.map((g) => {
   // An expense or payment names its group in the trail, not the URL.
   const inside =
     !current && (under(path, href) || crumbs.some((c) => under(c.href, href)));
-  return { href, emoji: g.emoji || "👥", name: g.name, current, inside };
+  return { href, emoji: g.emoji, name: g.name, current, inside };
 });
 ---
 
@@ -218,20 +218,7 @@ const groupLinks = groups.map((g) => {
               class="btn btn-ghost min-w-11 shrink px-2"
               aria-label={`Back to ${parent.label}`}
             >
-              <svg
-                aria-hidden="true"
-                class="shrink-0"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
+              <Icon name="back" size={24} />
               <span class="truncate">{parent.label}</span>
             </a>
             <span class="flex-1" />
@@ -274,7 +261,7 @@ const groupLinks = groups.map((g) => {
       <div class="fab-slot">
         {fab && (
           <a href={fab} class="fab" data-astro-prefetch="viewport">
-            <NavIcon name="add" />
+            <Icon name="addExpense" size={24} />
             <span class="fab-label">Add expense</span>
           </a>
         )}
@@ -292,7 +279,7 @@ const groupLinks = groups.map((g) => {
               }
             >
               <span class="nav-indicator">
-                <NavIcon name={n.icon} />
+                <Icon name={n.icon} size={24} />
               </span>
               <span class="nav-label">{n.label}</span>
             </a>
@@ -311,8 +298,11 @@ const groupLinks = groups.map((g) => {
                       }
                       title={g.name}
                     >
-                      <span aria-hidden="true" class="w-6 shrink-0 text-center">
-                        {g.emoji}
+                      <span
+                        aria-hidden="true"
+                        class="flex w-6 shrink-0 justify-center text-xl leading-none"
+                      >
+                        {g.emoji || <Icon name="groups" />}
                       </span>
                       <span class="truncate">{g.name}</span>
                     </a>
@@ -337,6 +327,10 @@ const groupLinks = groups.map((g) => {
             : "bottom-[calc(5rem+env(safe-area-inset-bottom))] medium:bottom-6",
       ]}
     ></div>
+    {/* The Undo action's icon, cloned into each toast (client/toast.ts). */}
+    <template id="toast-undo-icon">
+      <Icon name="undo" />
+    </template>
 
     {/* Quick find ("/" or Ctrl+K) on every page; it answers keyboards on wide screens only. */}
     {ctx && <QuickFind client:idle />}
