@@ -55,7 +55,7 @@ export default function RecurringBills({
     <div className="space-y-3">
       <a
         href={`/groups/${groupId}/recurring/new`}
-        className="btn btn-primary w-full"
+        className="btn btn-primary w-full md:w-auto"
       >
         <Icon name="recurring" />
         Add repeating bill

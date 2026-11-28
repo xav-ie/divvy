@@ -116,7 +116,7 @@ export default function ChoresTab({
     <div className="space-y-4">
       <a
         href={`/groups/${groupId}/chores/new`}
-        className="btn btn-primary w-full"
+        className="btn btn-primary w-full md:w-auto"
       >
         <Icon name="addItem" />
         Add chore
