@@ -285,7 +285,7 @@
     box-shadow: inset 0 0 0 1px var(--danger);
   }
   .label {
-    @apply mb-1 block truncate text-sm font-medium text-muted;
+    @apply mb-1 block text-sm font-medium break-words text-muted;
   }
   /* M3 filled card; .card-elevated lifts the one that leads a screen. */
   .card {
