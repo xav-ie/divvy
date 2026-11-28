@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { api } from "../client/api.ts";
 import { goWithToast } from "../client/toast.ts";
-import { ErrorText, Field, NAME_MAX, useAction } from "./ui.tsx";
+import {
+  ErrorText,
+  Field,
+  focusFirstInvalid,
+  NAME_MAX,
+  useAction,
+} from "./ui.tsx";
 
 /**
  * The Groups list header with a "+ New group" button that opens the create
@@ -12,6 +18,8 @@ export default function GroupCreate({ hasGroups }: { hasGroups: boolean }) {
   const [open, setOpen] = useState(!hasGroups);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
+  const [tried, setTried] = useState(false);
+  const nameError = tried && !name.trim() ? "Give the group a name" : "";
   const { busy, error, run } = useAction();
   return (
     <div className="mb-3">
@@ -33,8 +41,11 @@ export default function GroupCreate({ hasGroups }: { hasGroups: boolean }) {
         <form
           className="card mt-2 space-y-3 p-4"
           aria-label="New group"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            setTried(true);
+            if (!name.trim()) return focusFirstInvalid(e.currentTarget);
             run(async () => {
               const g = await api<{ id: number; name: string }>(
                 "POST",
@@ -66,6 +77,7 @@ export default function GroupCreate({ hasGroups }: { hasGroups: boolean }) {
               value={name}
               placeholder="e.g. Apartment 4B"
               required
+              error={nameError}
               autoFocus={hasGroups}
               onChange={(e) => setName(e.target.value)}
             />

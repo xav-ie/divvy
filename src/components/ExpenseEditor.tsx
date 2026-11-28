@@ -14,6 +14,7 @@ import {
   resplit,
   setItemize,
   splitGap,
+  splitInvalid,
   toInput,
   type EditorState,
   type Extra,
@@ -27,7 +28,14 @@ import AttachmentUploader, {
 import Avatar from "./Avatar.tsx";
 import { Icon } from "./icons.tsx";
 import RichText, { PersonSpan } from "./RichText.tsx";
-import { ErrorText, Field, Switch, useAction, useLeaveGuard } from "./ui.tsx";
+import {
+  ErrorText,
+  Field,
+  focusFirstInvalid,
+  Switch,
+  useAction,
+  useLeaveGuard,
+} from "./ui.tsx";
 
 interface Member {
   id: MemberId;
@@ -67,6 +75,12 @@ const SPLIT_LABELS: Record<SplitType, string> = {
 };
 
 const label = (m: Member) => (m.isYou ? "You" : m.name);
+
+/** The summary's error list, which controls with a problem it names point at. */
+const SUMMARY_ERRORS_ID = "expense-errors";
+/** Marks a control whose problem the summary lists. */
+const flagged = (bad: boolean) =>
+  bad ? { "aria-invalid": true, "aria-describedby": SUMMARY_ERRORS_ID } : {};
 
 /** One full-screen form for adding or editing an expense, with a live per-person summary. */
 export default function ExpenseEditor({
@@ -191,14 +205,8 @@ export default function ExpenseEditor({
   function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setTried(true);
-    if (!s.title.trim() || c.errors.length) {
-      requestAnimationFrame(() =>
-        formRef.current
-          ?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')
-          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
-      );
-      return;
-    }
+    if (!s.title.trim() || c.errors.length)
+      return focusFirstInvalid(formRef.current);
     save.run(async () => {
       const body = {
         ...toInput(s, c),
@@ -350,6 +358,14 @@ export default function ExpenseEditor({
                   name={k === "tax" ? "Tax" : k === "tip" ? "Tip" : "Discount"}
                   extra={s[k]}
                   cents={c[`${k}Cents`]}
+                  invalid={
+                    tried &&
+                    (!Number.isInteger(c[`${k}Cents`]) ||
+                      c[`${k}Cents`] < 0 ||
+                      (k === "discount" &&
+                        c.discountCents > 0 &&
+                        c.split.totalCents <= 0))
+                  }
                   onChange={(v) => set({ [k]: v })}
                 />
               ))}
@@ -365,6 +381,7 @@ export default function ExpenseEditor({
               item={s.single}
               state={s}
               members={members}
+              tried={tried}
               onChange={(f) => setS((p) => ({ ...p, single: f(p.single) }))}
             />
           </section>
@@ -375,6 +392,7 @@ export default function ExpenseEditor({
           total={c.split.totalCents}
           remaining={c.remainingCents}
           members={members}
+          invalid={tried && c.split.errors.length === 0 && c.errors.length > 0}
           set={set}
         />
 
@@ -453,7 +471,11 @@ export default function ExpenseEditor({
             </p>
           )}
           {tried && summaryErrors.length > 0 && (
-            <ul role="alert" className="error mt-3 list-disc space-y-1 pl-5">
+            <ul
+              id={SUMMARY_ERRORS_ID}
+              role="alert"
+              className="error mt-3 list-disc space-y-1 pl-5"
+            >
               {summaryErrors.map((e) => (
                 <li key={e}>{e}</li>
               ))}
@@ -540,6 +562,7 @@ function ItemCard(props: {
         item={item}
         state={props.state}
         members={props.members}
+        tried={props.tried}
         onChange={onChange}
       />
     </div>
@@ -551,10 +574,14 @@ function SplitEditor(props: {
   item: ItemState;
   state: EditorState;
   members: Member[];
+  tried: boolean;
   onChange: (f: (it: ItemState) => ItemState) => void;
 }) {
   const { item, members, onChange } = props;
   const lineTotal = itemLine(props.state, item);
+  // Nobody in it marks the chips; values that don't add up mark the values.
+  const invalid = props.tried && splitInvalid(props.state, item);
+  const nobody = invalid && item.who.length === 0;
   const gap = splitGap(props.state, item);
   const shares = gap ? null : itemShares(props.state, item);
   const toggle = (id: MemberId) =>
@@ -576,7 +603,12 @@ function SplitEditor(props: {
     <div className="space-y-3">
       <div>
         <p className="label">Split among</p>
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Split among"
+          {...flagged(nobody)}
+        >
           {members.map((m) => (
             <button
               key={m.id}
@@ -631,6 +663,7 @@ function SplitEditor(props: {
                 label={`${label(m)} (${unit})`}
                 inputMode="decimal"
                 value={item.values[m.id] ?? ""}
+                {...flagged(invalid && !nobody)}
                 onChange={(e) =>
                   onChange((it) => ({
                     ...it,
@@ -668,6 +701,7 @@ function ExtraField(props: {
   name: string;
   extra: Extra;
   cents: number;
+  invalid: boolean;
   onChange: (e: Extra) => void;
 }) {
   const { name, extra } = props;
@@ -679,6 +713,7 @@ function ExtraField(props: {
         inputMode="decimal"
         placeholder={extra.unit === "$" ? "0.00" : "0"}
         value={extra.value}
+        {...flagged(props.invalid)}
         onChange={(e) => props.onChange({ ...extra, value: e.target.value })}
       />
       <div
@@ -714,6 +749,8 @@ function Payers(props: {
   total: number;
   remaining: number;
   members: Member[];
+  /** What was paid doesn't match the total. */
+  invalid: boolean;
   set: (p: Partial<EditorState>) => void;
 }) {
   const { s, members, set } = props;
@@ -772,6 +809,7 @@ function Payers(props: {
                 inputMode="decimal"
                 placeholder="0.00"
                 value={s.paid[m.id] ?? ""}
+                {...flagged(props.invalid)}
                 onChange={(e) =>
                   set({ paid: { ...s.paid, [m.id]: e.target.value } })
                 }

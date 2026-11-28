@@ -166,16 +166,12 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
               </p>
             </div>
           </div>
-          {preview.note && (
-            <p
-              className={
-                preview.found !== true ? "error" : "text-sm text-muted"
-              }
-              role={preview.found !== true ? "alert" : undefined}
-            >
-              {preview.note}
-            </p>
-          )}
+          {preview.note &&
+            (preview.found !== true ? (
+              <ErrorText>{preview.note}</ErrorText>
+            ) : (
+              <p className="text-sm text-muted">{preview.note}</p>
+            ))}
           <div className="flex gap-2">
             <OpenInVenmo link={preview.link} />
             <button
@@ -247,9 +243,9 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
               </div>
             </div>
             {me.venmoStatus === "not_found" ? (
-              <p className="error" role="alert">
+              <ErrorText>
                 We couldn't find @{me.venmo} on Venmo; check the spelling.
-              </p>
+              </ErrorText>
             ) : (
               !me.hasVenmoAvatar && (
                 <p className="text-sm text-muted">

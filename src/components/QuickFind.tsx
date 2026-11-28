@@ -4,6 +4,7 @@ import { formatDate } from "../client/format.ts";
 import { formatCents } from "../domain/money.ts";
 import type { ExpenseMatchView } from "../services/expenses.ts";
 import { Icon } from "./icons.tsx";
+import { ErrorText } from "./ui.tsx";
 
 /** Typing in a field keeps its keys; "/" there is just a slash. */
 function typing(t: EventTarget | null): boolean {
@@ -155,7 +156,11 @@ export default function QuickFind() {
           </a>
         ))}
       </div>
-      {error && <p className="error px-4 py-3">{error}</p>}
+      {error && (
+        <div className="px-4 pb-3">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
       {found.q && rows.length === 0 && !error && (
         <p
           className="flex items-center gap-3 px-4 py-3 text-muted"

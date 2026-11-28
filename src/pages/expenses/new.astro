@@ -17,8 +17,10 @@ if (groups.length === 1 && !error)
 
 <Layout title="Add expense" back="/">
   {error && (
-    <p role="alert" class="error mb-4">
-      {error}
+    <p role="alert" class="error mb-4 flex items-start gap-2">
+      {/* As ErrorText draws it in the islands (ui.tsx). */}
+      <Icon name="error" size={18} class="mt-px" />
+      <span class="min-w-0">{error}</span>
     </p>
   )}
   {groups.length === 0 ? (

@@ -7,6 +7,7 @@ import {
   ConfirmButton,
   ErrorText,
   Field,
+  focusFirstInvalid,
   NAME_MAX,
   Skeleton,
   useAction,
@@ -37,6 +38,8 @@ export default function AssistantAccess({
 }) {
   const [tokens, setTokens] = useState<Token[] | null>(initial ?? null);
   const [name, setName] = useState("");
+  const [tried, setTried] = useState(false);
+  const nameError = tried && !name.trim() ? "Give the token a name" : "";
   const [fresh, setFresh] = useState<string | null>(null);
   const [copyError, setCopyError] = useState("");
   const tokenRef = useRef<HTMLElement>(null);
@@ -112,8 +115,11 @@ export default function AssistantAccess({
           <form
             className="space-y-3"
             aria-label="New token"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
+              setTried(true);
+              if (!name.trim()) return focusFirstInvalid(e.currentTarget);
               create.run(async () => {
                 const t = await api<Token & { token: string }>(
                   "POST",
@@ -122,6 +128,7 @@ export default function AssistantAccess({
                 );
                 setFresh(t.token);
                 setName("");
+                setTried(false);
                 setTokens((ts) => [t, ...(ts ?? [])]);
               });
             }}
@@ -131,6 +138,7 @@ export default function AssistantAccess({
               placeholder="e.g. Claude on my laptop"
               value={name}
               required
+              error={nameError}
               maxLength={NAME_MAX}
               onChange={(e) => setName(e.target.value)}
             />

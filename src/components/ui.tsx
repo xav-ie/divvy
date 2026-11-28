@@ -54,8 +54,17 @@ function ErrorLine({
   );
 }
 
-/** An error from the server or validation, announced to screen readers. */
-export function ErrorText({ children }: { children: ReactNode }) {
+/**
+ * An error from the server or validation, announced to screen readers.
+ * `id` lets the controls it is about point at it with aria-describedby.
+ */
+export function ErrorText({
+  id,
+  children,
+}: {
+  id?: string;
+  children: ReactNode;
+}) {
   if (!children) return null;
   if (children === SESSION_EXPIRED)
     return (
@@ -72,10 +81,37 @@ export function ErrorText({ children }: { children: ReactNode }) {
       </div>
     );
   return (
-    <ErrorLine role="alert" className="mt-2">
+    <ErrorLine id={id} role="alert" className="mt-2">
       {children}
     </ErrorLine>
   );
+}
+
+/** What can take focus inside a marked group of chips or radios. */
+const FOCUSABLE =
+  'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * After a failed submit: focus the form's first control marked
+ * `aria-invalid` and scroll it into view. A marked group (chips, radios)
+ * hands focus to its checked option, else its first one. With no marked
+ * control, the first alert scrolls into view instead. Waits a frame so the
+ * marks from the render that shows the errors are in place.
+ */
+export function focusFirstInvalid(form: HTMLElement | null): void {
+  requestAnimationFrame(() => {
+    const bad = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!bad)
+      return form
+        ?.querySelector('[role="alert"]')
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const target = bad.matches(FOCUSABLE)
+      ? bad
+      : (bad.querySelector<HTMLElement>('[aria-checked="true"]') ??
+        bad.querySelector<HTMLElement>(FOCUSABLE));
+    target?.focus({ preventScroll: true });
+    bad.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
 }
 
 /** Labelled text input with an inline error. */
@@ -117,6 +153,40 @@ export function Field({
           {length}/{input.maxLength} characters
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Labelled select. `errorId` marks it invalid and points it at the error
+ * it is part of (aria-describedby, like Field), which may be about more
+ * than this one select, as with From and To being the same person.
+ */
+export function SelectField({
+  label,
+  errorId,
+  className,
+  children,
+  ...select
+}: {
+  label: string;
+  errorId?: string;
+} & React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="label" title={label}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className="input"
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        {...select}
+      >
+        {children}
+      </select>
     </div>
   );
 }

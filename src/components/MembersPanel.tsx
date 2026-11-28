@@ -5,7 +5,15 @@ import { Icon } from "./icons.tsx";
 import RichText from "./RichText.tsx";
 import { PersonSpan } from "./RichText.tsx";
 import { goWithToast } from "../client/toast.ts";
-import { ConfirmButton, ErrorText, Field, NAME_MAX, useAction } from "./ui.tsx";
+import { InviteEmailInput, MemberInput } from "../services/schemas.ts";
+import {
+  ConfirmButton,
+  ErrorText,
+  Field,
+  focusFirstInvalid,
+  NAME_MAX,
+  useAction,
+} from "./ui.tsx";
 
 interface Member {
   id: number;
@@ -39,13 +47,20 @@ function InviteForm({
   onCancel: () => void;
 }) {
   const [email, setEmail] = useState(m.inviteEmail ?? "");
+  const [tried, setTried] = useState(false);
+  const check = InviteEmailInput.safeParse({ email });
+  const emailError =
+    tried && !check.success ? (check.error.issues[0]?.message ?? "") : "";
   const { busy, error, run } = useAction();
   return (
     <form
       className="mt-3 w-full space-y-2"
       aria-label={`Invite ${m.name}`}
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
+        setTried(true);
+        if (!check.success) return focusFirstInvalid(e.currentTarget);
         run(async () => {
           await api("PATCH", `/api/groups/${groupId}/members/${m.id}`, {
             email,
@@ -61,6 +76,7 @@ function InviteForm({
         autoComplete="off"
         value={email}
         required
+        error={emailError}
         onChange={(e) => setEmail(e.target.value)}
       />
       <p className="text-sm text-muted">
@@ -95,13 +111,18 @@ function RenameForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState(m.name);
+  const [tried, setTried] = useState(false);
+  const nameError = tried && !name.trim() ? "Give them a name" : "";
   const { busy, error, run } = useAction();
   return (
     <form
       className="mt-3 w-full space-y-2"
       aria-label={`Rename ${m.name}`}
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
+        setTried(true);
+        if (!name.trim()) return focusFirstInvalid(e.currentTarget);
         run(async () => {
           const r = await api<{ name: string }>(
             "PATCH",
@@ -117,6 +138,7 @@ function RenameForm({
         maxLength={NAME_MAX}
         value={name}
         required
+        error={nameError}
         onChange={(e) => setName(e.target.value)}
       />
       <div className="flex gap-2">
@@ -139,13 +161,25 @@ function RenameForm({
 function AddPerson({ groupId }: { groupId: number }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [tried, setTried] = useState(false);
+  const check = MemberInput.safeParse({
+    ...(name.trim() ? { name } : {}),
+    ...(email.trim() ? { email } : {}),
+  });
+  const issues = tried && !check.success ? check.error.issues : [];
+  // A bad email shows on its field; "give a name or an email" on Name.
+  const emailError = issues.find((i) => i.path[0] === "email")?.message;
+  const nameError = issues.find((i) => i.path[0] !== "email")?.message;
   const { busy, error, run } = useAction();
   return (
     <form
       className="card space-y-3 p-4"
       aria-label="Add someone"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
+        setTried(true);
+        if (!check.success) return focusFirstInvalid(e.currentTarget);
         run(async () => {
           const m = await api<{ name: string }>(
             "POST",
@@ -164,6 +198,7 @@ function AddPerson({ groupId }: { groupId: number }) {
         maxLength={NAME_MAX}
         value={name}
         placeholder="e.g. Cy"
+        error={nameError}
         onChange={(e) => setName(e.target.value)}
       />
       <Field
@@ -173,6 +208,7 @@ function AddPerson({ groupId }: { groupId: number }) {
         autoComplete="off"
         value={email}
         placeholder="e.g. cy@example.com"
+        error={emailError}
         onChange={(e) => setEmail(e.target.value)}
       />
       <p className="text-sm text-muted">

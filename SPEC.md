@@ -192,7 +192,9 @@ flake.nix        devShells.default
   total; "Several people paid" reveals amounts with remaining), split among
   (chips, default everyone in the group), split type per item, tax/tip/discount
   (% or $). Live summary of each person's share at the bottom, sticky Save.
-  Validation inline.
+  Validation inline: empty fields say so on the field; split and payer
+  problems are listed in the summary, and the chips, values or paid amounts
+  they are about point at that list.
 - **Expense detail**: what it is, who paid, each person's share, items,
   receipt image if any, edit/delete for whoever may edit it.
 - **Activity** (`/activity`, a destination, also "See all activity" under
@@ -275,7 +277,10 @@ Design: clean, calm, legible, Material 3 Expressive. System font stack for
 body text, Nunito for the big balance sentences and titles (the M3 type
 scale), generous spacing, one accent color, amounts always with words.
 Light and dark (follow system). Use skeletons while loading, inline errors,
-toasts for success.
+toasts for success. Every error line leads with the error icon, and every
+field, select or chip group it is about is marked invalid and points at it
+(`aria-describedby`); a form whose submit fails moves focus to its first
+marked control and scrolls it into view.
 
 ## API
 

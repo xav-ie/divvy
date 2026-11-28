@@ -6,7 +6,15 @@ import { parseCents } from "../domain/money.ts";
 import type { RecurringView } from "./RecurringTab.tsx";
 import Avatar from "./Avatar.tsx";
 import { PersonSpan } from "./RichText.tsx";
-import { ErrorText, Field, Skeleton, useAction, useLeaveGuard } from "./ui.tsx";
+import {
+  ErrorText,
+  Field,
+  focusFirstInvalid,
+  SelectField,
+  Skeleton,
+  useAction,
+  useLeaveGuard,
+} from "./ui.tsx";
 
 interface Member {
   id: number;
@@ -32,6 +40,8 @@ interface FormState {
 }
 
 const label = (m: Member) => (m.isYou ? "You" : m.name);
+
+const SPLIT_ERROR_ID = "recurring-split-error";
 
 /** Create or edit a repeating bill: a monthly template someone adds (or skips) each time it comes due. */
 export default function RecurringForm({
@@ -101,7 +111,7 @@ export default function RecurringForm({
           !(cents && cents > 0) ||
           !Object.values(f.split).some((w) => w > 0)
         )
-          return;
+          return focusFirstInvalid(e.currentTarget);
         run(async () => {
           const body = {
             title: f.title,
@@ -130,23 +140,17 @@ export default function RecurringForm({
           error={titleError}
           onChange={(e) => set({ title: e.target.value })}
         />
-        <div>
-          <label htmlFor="rec-day" className="label">
-            Day of the month
-          </label>
-          <select
-            id="rec-day"
-            className="input"
-            value={f.day}
-            onChange={(e) => set({ day: Number(e.target.value) })}
-          >
-            {Array.from({ length: 28 }, (_, i) => (
-              <option key={i + 1} value={i + 1}>
-                {i + 1}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Day of the month"
+          value={f.day}
+          onChange={(e) => set({ day: Number(e.target.value) })}
+        >
+          {Array.from({ length: 28 }, (_, i) => (
+            <option key={i + 1} value={i + 1}>
+              {i + 1}
+            </option>
+          ))}
+        </SelectField>
         <div>
           <Field
             label="Usual amount"
@@ -192,7 +196,13 @@ export default function RecurringForm({
         </div>
         <div>
           <p className="label">Split equally among</p>
-          <div className="flex flex-wrap gap-2">
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Split equally among"
+            aria-invalid={splitError ? true : undefined}
+            aria-describedby={splitError ? SPLIT_ERROR_ID : undefined}
+          >
             {members.map((m) => {
               const on = (f.split[m.id] ?? 0) > 0;
               return (
@@ -217,7 +227,7 @@ export default function RecurringForm({
               );
             })}
           </div>
-          {splitError && <p className="error mt-1">{splitError}</p>}
+          <ErrorText id={SPLIT_ERROR_ID}>{splitError}</ErrorText>
         </div>
       </div>
       <div className="docked-toolbar">
