@@ -319,7 +319,7 @@ export default function ChoreForm({
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-3xl">
           <button className="btn btn-primary w-full" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
+            {busy ? "Saving…" : "Save chore"}
           </button>
           <ErrorText>{error}</ErrorText>
         </div>

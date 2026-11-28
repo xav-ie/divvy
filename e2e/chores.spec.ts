@@ -32,7 +32,7 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   // A chore: name required; the first person in the order goes first, today.
   await page.getByRole("link", { name: "Add chore" }).click();
   await hydrated(page);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save chore" }).click();
   await expect(page.getByText("Give the chore a name")).toBeVisible();
   await page.getByLabel("Name").fill("Dishes");
   await page
@@ -40,7 +40,7 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
     .fill("Load the dishwasher\nRun it when it's full");
   const order = page.getByRole("list", { name: "Order of turns" });
   await expect(order.getByRole("listitem")).toHaveText([/You/, /Ben/]);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save chore" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Dishes");
   await hydrated(page);
   const dishes = page
@@ -76,15 +76,18 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   await page.getByRole("button", { name: "Add time away" }).click();
   await page
     .getByRole("group", { name: "Add time away" })
-    .getByRole("button", { name: "Save" })
+    .getByRole("button", { name: "Save time away" })
     .click();
   await expect(
     page.getByText("Pick the day they're back, after they leave"),
   ).toBeVisible();
+  await expect(page.getByLabel("Back on")).toHaveAccessibleDescription(
+    "Pick the day they're back, after they leave",
+  );
   await page.getByLabel("Back on").fill(inTwoWeeks);
   await page
     .getByRole("group", { name: "Add time away" })
-    .getByRole("button", { name: "Save" })
+    .getByRole("button", { name: "Save time away" })
     .click();
   await expect(page.getByRole("status")).toContainText("You're away until");
   await hydrated(page);
@@ -104,18 +107,18 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   await hydrated(page);
   await expect(page.getByLabel("Name")).toHaveValue("Dishes");
   await page.getByRole("button", { name: "Move Ben earlier" }).click();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save chore" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Dishes");
-  await page.goto(`/groups/${groupId}?tab=members`);
-  await hydrated(page);
-  await page.getByRole("switch", { name: /Chores/ }).uncheck();
   // Five tabs on a 360px phone: the strip scrolls, the current tab in view.
   await page.setViewportSize({ width: 360, height: 780 });
-  await expect(page.getByRole("status")).toContainText(
-    "Chores are off for this group",
+  await page.goto(`/groups/${groupId}?tab=members`);
+  await hydrated(page);
   await expect(tabs.getByRole("link", { name: "Members" })).toBeInViewport({
     ratio: 1,
   });
+  await page.getByRole("switch", { name: /Chores/ }).uncheck();
+  await expect(page.getByRole("status")).toContainText(
+    "Chores are off for this group",
   );
   await hydrated(page);
   await expect(tabs.getByRole("link", { name: "Chores" })).toHaveCount(0);
