@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../client/api.ts";
+import { Me } from "../client/responses.ts";
 import { toast } from "../client/toast.ts";
 import {
   ErrorText,
@@ -25,7 +26,7 @@ export default function ProfileForm({ name: initial }: { name: string }) {
         setTried(true);
         if (!name.trim()) return focusFirstInvalid(e.currentTarget);
         run(async () => {
-          const u = await api<{ name: string }>("PATCH", "/api/me", { name });
+          const u = await api("PATCH", "/api/me", { name }, Me);
           setName(u.name);
           toast("Name saved");
         });

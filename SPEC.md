@@ -294,7 +294,10 @@ leave guard still asks only while the form differs from how it started.
 ## API
 
 JSON under `/api/**`, all requiring auth, all returning `{ error: string }`
-with a 4xx on validation/permission errors. Zod for request validation.
+with a 4xx on validation/permission errors. Zod for request validation, and
+for what the islands read back: each response they use is parsed with its
+schema (`src/client/responses.ts`), and one that doesn't fit shows "The
+server answered in a way this page doesn't understand. Reload the page."
 
 ## MCP
 

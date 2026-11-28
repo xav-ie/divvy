@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../client/api.ts";
+import {
+  Config,
+  ScanResult,
+  type UploadedAttachment,
+} from "../client/responses.ts";
 import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
@@ -23,10 +28,7 @@ import {
   type SavedExpense,
 } from "./editor/model.ts";
 import { EditorDraft, fromDraft, toDraft } from "./editor/draft.ts";
-import AttachmentUploader, {
-  formatSize,
-  type UploadedAttachment,
-} from "./AttachmentUploader.tsx";
+import AttachmentUploader, { formatSize } from "./AttachmentUploader.tsx";
 import Avatar from "./Avatar.tsx";
 import { Icon } from "./icons.tsx";
 import RichText, { PersonSpan } from "./RichText.tsx";
@@ -56,17 +58,6 @@ interface Props {
   sharedReceiptId?: number;
   /** "Add it" on a due repeating bill: the form starts from it, and saving handles that month. */
   repeating?: { recurringId: number; month: string; expense: SavedExpense };
-}
-
-interface ScanResult {
-  receiptId: number;
-  merchant: string;
-  date: string | null;
-  items: Array<{ name: string; quantity: number; unitCents: number }>;
-  taxCents: number;
-  tipCents: number;
-  discountCents: number;
-  totalCents: number;
 }
 
 const SPLIT_LABELS: Record<SplitType, string> = {
@@ -137,7 +128,7 @@ export default function ExpenseEditor({
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    api<{ scan: boolean }>("GET", "/api/config")
+    api("GET", "/api/config", undefined, Config)
       .then((c) => {
         setScanOn(c.scan);
         if (!sharedReceiptId || restored.current) return;
@@ -147,9 +138,11 @@ export default function ExpenseEditor({
           );
         void scan.run(async () =>
           applyScan(
-            await api<ScanResult>(
+            await api(
               "POST",
               `/api/receipts/${sharedReceiptId}/scan`,
+              undefined,
+              ScanResult,
             ),
           ),
         );
@@ -189,7 +182,7 @@ export default function ExpenseEditor({
     await scan.run(async () => {
       const form = new FormData();
       form.append("file", file);
-      applyScan(await api<ScanResult>("POST", "/api/receipts/scan", form));
+      applyScan(await api("POST", "/api/receipts/scan", form, ScanResult));
     });
   }
 

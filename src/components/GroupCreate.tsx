@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { api } from "../client/api.ts";
+import { CreatedGroup } from "../client/responses.ts";
 import { draftKey, useDraft } from "../client/draft.ts";
 import { goWithToast } from "../client/toast.ts";
 import {
@@ -63,10 +64,11 @@ export default function GroupCreate({ hasGroups }: { hasGroups: boolean }) {
             setTried(true);
             if (!name.trim()) return focusFirstInvalid(e.currentTarget);
             run(async () => {
-              const g = await api<{ id: number; name: string }>(
+              const g = await api(
                 "POST",
                 "/api/groups",
                 { name, emoji },
+                CreatedGroup,
               );
               draft.drop();
               goWithToast(`/groups/${g.id}`, `Created ${g.name}`);

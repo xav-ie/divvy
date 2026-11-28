@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import { api } from "../client/api.ts";
+import { Named } from "../client/responses.ts";
 import { draftKey, useDraft } from "../client/draft.ts";
 import Avatar from "./Avatar.tsx";
 import { Icon } from "./icons.tsx";
@@ -126,10 +127,11 @@ function RenameForm({
         setTried(true);
         if (!name.trim()) return focusFirstInvalid(e.currentTarget);
         run(async () => {
-          const r = await api<{ name: string }>(
+          const r = await api(
             "PATCH",
             `/api/groups/${groupId}/members/${m.id}`,
             { name },
+            Named,
           );
           reload(`Renamed ${m.name} to ${r.name}`);
         });
@@ -196,13 +198,14 @@ function AddPerson({ groupId }: { groupId: number }) {
         setTried(true);
         if (!check.success) return focusFirstInvalid(e.currentTarget);
         run(async () => {
-          const m = await api<{ name: string }>(
+          const m = await api(
             "POST",
             `/api/groups/${groupId}/members`,
             {
               ...(name.trim() ? { name } : {}),
               ...(email.trim() ? { email } : {}),
             },
+            Named,
           );
           draft.drop();
           reload(`Added ${m.name}`);

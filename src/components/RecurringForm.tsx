@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { api, errorMessage } from "../client/api.ts";
+import { RecurringBill } from "../client/responses.ts";
 import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { parseCents } from "../domain/money.ts";
-import type { RecurringView } from "./RecurringTab.tsx";
 import Avatar from "./Avatar.tsx";
 import { PersonSpan } from "./RichText.tsx";
 import {
@@ -71,7 +71,12 @@ export default function RecurringForm(props: Props) {
 
   useEffect(() => {
     if (!recurringId) return;
-    api<RecurringView[]>("GET", `/api/groups/${groupId}/recurring`)
+    api(
+      "GET",
+      `/api/groups/${groupId}/recurring`,
+      undefined,
+      z.array(RecurringBill),
+    )
       .then((list) => {
         const r = list.find((x) => x.id === recurringId);
         if (!r)

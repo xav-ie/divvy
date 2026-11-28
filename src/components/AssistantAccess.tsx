@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { api } from "../client/api.ts";
+import { NewToken, Token } from "../client/responses.ts";
 import { copyOrSelect } from "../client/copy.ts";
 import { toast } from "../client/toast.ts";
 import { Icon } from "./icons.tsx";
@@ -12,15 +14,6 @@ import {
   Skeleton,
   useAction,
 } from "./ui.tsx";
-
-interface Token {
-  id: number;
-  name: string;
-  prefix: string;
-  created: string;
-  lastUsed: string | null;
-  revoked: string | null;
-}
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, {
@@ -46,7 +39,9 @@ export default function AssistantAccess({
   const load = useAction();
   const create = useAction();
   const refresh = () =>
-    load.run(async () => setTokens(await api<Token[]>("GET", "/api/tokens")));
+    load.run(async () =>
+      setTokens(await api("GET", "/api/tokens", undefined, z.array(Token))),
+    );
   useEffect(() => {
     if (!initial) void refresh();
   }, []);
@@ -121,11 +116,7 @@ export default function AssistantAccess({
               setTried(true);
               if (!name.trim()) return focusFirstInvalid(e.currentTarget);
               create.run(async () => {
-                const t = await api<Token & { token: string }>(
-                  "POST",
-                  "/api/tokens",
-                  { name },
-                );
+                const t = await api("POST", "/api/tokens", { name }, NewToken);
                 setFresh(t.token);
                 setName("");
                 setTried(false);

@@ -1,26 +1,9 @@
 import { useRef, useState } from "react";
 import { api } from "../client/api.ts";
+import { Me, VenmoPreview } from "../client/responses.ts";
 import { toast } from "../client/toast.ts";
 import Avatar from "./Avatar.tsx";
 import { ErrorText, Field, useAction } from "./ui.tsx";
-
-interface Me {
-  id: number;
-  name: string;
-  memberId: number;
-  venmo: string | null;
-  venmoStatus: "found" | "not_found" | "unavailable" | null;
-  hasVenmoAvatar: boolean;
-}
-
-interface Preview {
-  previewId: string;
-  username: string;
-  link: string;
-  photoUrl: string | null;
-  found: boolean | null;
-  note: string | null;
-}
 
 /** A photo divvy serves (never Venmo's own URL), or the initials avatar. */
 function Face({ me, src, alt }: { me: Me; src: string | null; alt: string }) {
@@ -54,7 +37,7 @@ const OpenInVenmo = ({ link }: { link: string }) => (
 export default function VenmoUsername({ me: initial }: { me: Me }) {
   const [me, setMe] = useState(initial);
   const [venmo, setVenmo] = useState(initial.venmo ?? "");
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [preview, setPreview] = useState<VenmoPreview | null>(null);
   // One step at a time: the field (no saved username, or "Change"), then the
   // confirm card, then the saved card.
   const [editing, setEditing] = useState(!initial.venmo);
@@ -76,14 +59,19 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
         if (!typed) {
           if (!me.venmo) return;
           // Clearing needs no confirm.
-          setMe(await api<Me>("PATCH", "/api/me", { venmo: null }));
+          setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
           setEditing(true);
           toast("Venmo username removed");
           return;
         }
         checked.current = typed;
         setPreview(
-          await api<Preview>("POST", "/api/me/venmo/preview", { venmo: typed }),
+          await api(
+            "POST",
+            "/api/me/venmo/preview",
+            { venmo: typed },
+            VenmoPreview,
+          ),
         );
       })
       .finally(() => {
@@ -194,10 +182,15 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
               disabled={save.busy}
               onClick={() =>
                 save.run(async () => {
-                  const u = await api<Me>("PATCH", "/api/me", {
-                    venmo: preview.username,
-                    previewId: preview.previewId,
-                  });
+                  const u = await api(
+                    "PATCH",
+                    "/api/me",
+                    {
+                      venmo: preview.username,
+                      previewId: preview.previewId,
+                    },
+                    Me,
+                  );
                   setMe(u);
                   setVenmo(u.venmo ?? "");
                   setPreview(null);
@@ -263,7 +256,9 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
                 disabled={refresh.busy}
                 onClick={() =>
                   refresh.run(async () => {
-                    setMe(await api<Me>("POST", "/api/me/venmo/refresh"));
+                    setMe(
+                      await api("POST", "/api/me/venmo/refresh", undefined, Me),
+                    );
                     setPhotoVersion((v) => v + 1);
                   })
                 }
@@ -288,7 +283,7 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
                 disabled={check.busy}
                 onClick={() =>
                   check.run(async () => {
-                    setMe(await api<Me>("PATCH", "/api/me", { venmo: null }));
+                    setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
                     setVenmo("");
                     setEditing(true);
                     toast("Venmo username removed");

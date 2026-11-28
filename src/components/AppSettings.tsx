@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../client/api.ts";
+import { Config, NotifyPrefs } from "../client/responses.ts";
 import {
   canPromptInstall,
   currentSubscription,
@@ -15,11 +16,6 @@ import { toast } from "../client/toast.ts";
 import type { IconName } from "./iconNames.ts";
 import { Icon } from "./icons.tsx";
 import { ErrorText, Switch, useAction } from "./ui.tsx";
-
-interface Prefs {
-  expenses: boolean;
-  payments: boolean;
-}
 
 function SettingRow(props: {
   name: string;
@@ -52,14 +48,14 @@ function SettingRow(props: {
 
 /** The release this server runs now; a page open since before a deploy shows an older one. */
 const deployedVersion = async () =>
-  (await api<{ version: string }>("GET", "/api/config")).version;
+  (await api("GET", "/api/config", undefined, Config)).version;
 
 /** Profile's This device card: install divvy, push notifications per device and per kind, updates and the version. */
 export default function AppSettings({
   initial,
   version,
 }: {
-  initial: Prefs;
+  initial: NotifyPrefs;
   /** The release this page was loaded from. */
   version: string;
 }) {
@@ -98,11 +94,11 @@ export default function AppSettings({
       ? "Blocked in your browser's site settings for divvy."
       : "Pushes to this phone or computer.";
 
-  const setPref = (kind: keyof Prefs, on: boolean) =>
+  const setPref = (kind: keyof NotifyPrefs, on: boolean) =>
     save.run(async () => {
       setPrefs((p) => ({ ...p, [kind]: on }));
       try {
-        setPrefs(await api<Prefs>("PATCH", "/api/push", { [kind]: on }));
+        setPrefs(await api("PATCH", "/api/push", { [kind]: on }, NotifyPrefs));
       } catch (err) {
         setPrefs((p) => ({ ...p, [kind]: !on }));
         throw err;

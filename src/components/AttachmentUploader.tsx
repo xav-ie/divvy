@@ -1,14 +1,8 @@
 import { useId, useState } from "react";
+import { UNEXPECTED } from "../client/api.ts";
+import { UploadedAttachment } from "../client/responses.ts";
 import { Icon } from "./icons.tsx";
 import { ErrorText, Field } from "./ui.tsx";
-
-export interface UploadedAttachment {
-  id: number;
-  filename: string;
-  label: string | null;
-  mime: string;
-  size: number;
-}
 
 interface Pending {
   key: string;
@@ -36,15 +30,23 @@ function send(
     xhr.onerror = () =>
       reject(new Error("Couldn't reach the server. Check your connection."));
     xhr.onload = () => {
-      let body: { error?: string } & Partial<UploadedAttachment> = {};
+      let body: unknown = null;
       try {
         body = JSON.parse(xhr.responseText);
       } catch {
         // handled below
       }
-      if (xhr.status >= 200 && xhr.status < 300 && body.id)
-        resolve(body as UploadedAttachment);
-      else reject(new Error(body.error ?? `Upload failed (${xhr.status})`));
+      const ok = xhr.status >= 200 && xhr.status < 300;
+      const uploaded = UploadedAttachment.safeParse(body);
+      if (ok && uploaded.success) resolve(uploaded.data);
+      else if (ok && body !== null) reject(new Error(UNEXPECTED));
+      else
+        reject(
+          new Error(
+            (body as { error?: string } | null)?.error ??
+              `Upload failed (${xhr.status})`,
+          ),
+        );
     };
     xhr.send(form);
   });
