@@ -33,7 +33,13 @@ const nameOf = (id: number) =>
   id === me ? "You" : (names.get(id) ?? "A former member");
 const possessive = (id: number) =>
   id === me ? "Your" : `${names.get(id) ?? "A former member"}'s`;
-const ids = (a: Record<number, number>) => Object.keys(a).map(Number);
+/** Who's in a payers or shares map: you first, then in the group's order (former members last). */
+const order = new Map(group.members.map((m, i) => [m.id, i]));
+const rank = (id: number) => (id === me ? -1 : (order.get(id) ?? Infinity));
+const ids = (a: Record<number, number>) =>
+  Object.keys(a)
+    .map(Number)
+    .sort((x, y) => rank(x) - rank(y));
 
 function splitText(item: ExpenseItem): string {
   const parts = ids(item.split).filter((id) => (item.split[id] ?? 0) > 0);
@@ -143,12 +149,15 @@ const extras = [
       </h2>
       <ul class="card divide-y divide-line">
         {ids(expense.payers).map((id) => (
-          <li class="px-4 py-3">
-            <RichText
-              text={`${nameOf(id)} paid ${formatCents(expense.payers[id]!)}`}
-              people={people}
-              viewer={viewer}
-            />
+          <li class="flex justify-between gap-3 px-4 py-3">
+            <span class="min-w-0 break-words">
+              <RichText
+                text={`${nameOf(id)} paid`}
+                people={people}
+                viewer={viewer}
+              />
+            </span>{" "}
+            <span class="shrink-0">{formatCents(expense.payers[id]!)}</span>
           </li>
         ))}
       </ul>
@@ -162,12 +171,15 @@ const extras = [
       </h2>
       <ul class="card divide-y divide-line" aria-label="Shares">
         {ids(expense.shares).map((id) => (
-          <li class="px-4 py-3">
-            <RichText
-              text={`${possessive(id)} share ${formatCents(expense.shares[id]!)}`}
-              people={people}
-              viewer={viewer}
-            />
+          <li class="flex justify-between gap-3 px-4 py-3">
+            <span class="min-w-0 break-words">
+              <RichText
+                text={`${possessive(id)} share`}
+                people={people}
+                viewer={viewer}
+              />
+            </span>{" "}
+            <span class="shrink-0">{formatCents(expense.shares[id]!)}</span>
           </li>
         ))}
       </ul>
