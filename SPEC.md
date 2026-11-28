@@ -144,13 +144,17 @@ flake.nix        devShells.default
   extended "Add expense" button floating above the bar's right end on Home,
   Groups, Activity and a group's page, opens `/expenses/new` (a group's page
   opens that group's form). Pages it floats over leave room below their
-  content so it never covers any. 600 to 1199px: a navigation rail down the
+  content so it never covers any, and it shrinks to its icon while you
+  scroll down. 600 to 1199px: a navigation rail down the
   left with the FAB (icon only) at its top, then the destinations; content
   is a column of about 44rem beside it. 1200px and up: a persistent
   navigation drawer, the extended FAB at its top, the destinations as rows,
   and under Groups every group you're in (emoji and name) for one click
-  switching; content widens to 80rem and Home splits into two columns,
-  balances left and recent activity right. The header (brand, and on
+  switching; an expense or payment marks its group there. Home, a group's
+  page and Activity widen to 80rem (Home splits into two columns, balances
+  left and recent activity right); every other page stays a 44rem column.
+  The FAB's place is kept on pages without it, so the destinations never
+  move. The header (brand, and on
   sub-pages the breadcrumb) lines up with the content's edges; on phones
   sub-pages swap it for the back button. Groups, Activity and Profile show
   their name as a headline. Page swaps stay instant, with no transitions.
@@ -269,9 +273,11 @@ a 404/410 from the push service deletes that subscription.
 - Tapping one opens the expense (or the group for a payment) in an open
   divvy window when there is one.
 
-Design: clean, calm, legible. System font stack, generous spacing, one accent
-color, amounts always with words. Light and dark (follow system). Use
-skeletons while loading, inline errors, toasts for success.
+Design: clean, calm, legible, Material 3 Expressive. System font stack for
+body text, Nunito for the big balance sentences and titles (the M3 type
+scale), generous spacing, one accent color, amounts always with words.
+Light and dark (follow system). Use skeletons while loading, inline errors,
+toasts for success.
 
 ## API
 

@@ -21,9 +21,11 @@ interface Props {
   crumb?: string;
   /** Hide the bottom navigation (full-screen forms with a sticky Save). */
   form?: boolean;
+  /** Multi column page (Home, a group, Activity): 80rem wide from 1200px instead of 44rem. */
+  wide?: boolean;
 }
 
-const { title, back, crumb = title, form = false } = Astro.props;
+const { title, back, crumb = title, form = false, wide = false } = Astro.props;
 const top: Record<string, string> = {
   "/": "Home",
   "/groups": "Groups",
@@ -87,10 +89,15 @@ const fab = form
     : ["/", "/groups", "/activity"].includes(path)
       ? "/expenses/new"
       : undefined;
+// A link at `href` or below it: `/groups/1/x`, `/groups/1?tab=y`, never `/groups/12`.
+const under = (p: string, href: string) =>
+  p === href || p.startsWith(`${href}/`) || p.startsWith(`${href}?`);
 const groupLinks = groups.map((g) => {
   const href = `/groups/${g.id}`;
   const current = path === href;
-  const inside = !current && path.startsWith(`${href}/`);
+  // An expense or payment names its group in the trail, not the URL.
+  const inside =
+    !current && (under(path, href) || crumbs.some((c) => under(c.href, href)));
   return { href, emoji: g.emoji || "👥", name: g.name, current, inside };
 });
 ---
@@ -112,14 +119,15 @@ const groupLinks = groups.map((g) => {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    {/* The status bar matches the page: --md-sys-color-surface in tokens.css. */}
     <meta
       name="theme-color"
-      content="#0b7560"
+      content="#f6faf7"
       media="(prefers-color-scheme: light)"
     />
     <meta
       name="theme-color"
-      content="#5cd6a8"
+      content="#0a0f0d"
       media="(prefers-color-scheme: dark)"
     />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -138,14 +146,12 @@ const groupLinks = groups.map((g) => {
     <ClientRouter />
   </head>
   <body class="min-h-dvh">
-    <header
-      class="sticky top-0 z-20 border-b border-line bg-bg/95 pt-[env(safe-area-inset-top)] backdrop-blur select-none"
-      transition:animate="none"
-    >
+    <header class="app-bar" transition:animate="none">
       {/* The primary bar is the same everywhere; on phones sub-pages swap it for the back row. */}
       <div
         class:list={[
-          "mx-auto min-h-14 max-w-[44rem] items-center gap-2 pr-4 pl-2 expanded:max-w-[80rem]",
+          "mx-auto min-h-14 max-w-[44rem] items-center gap-2 pr-4 pl-2",
+          wide && "expanded:max-w-[80rem]",
           parent ? "hidden medium:flex" : "flex",
         ]}
       >
@@ -156,9 +162,7 @@ const groupLinks = groups.map((g) => {
         {!parent && (
           <h1
             class:list={[
-              isTab
-                ? "sr-only"
-                : "min-w-0 flex-1 truncate text-lg font-semibold",
+              isTab ? "sr-only" : "headline min-w-0 flex-1 truncate",
             ]}
             title={title}
           >
@@ -237,7 +241,7 @@ const groupLinks = groups.map((g) => {
       )}
       {parent && (
         <h1
-          class="mx-auto max-w-[44rem] truncate px-4 pb-3 text-xl font-semibold medium:sr-only"
+          class="headline mx-auto max-w-[44rem] truncate px-4 pb-3 medium:sr-only"
           title={title}
         >
           {title}
@@ -247,7 +251,8 @@ const groupLinks = groups.map((g) => {
 
     <main
       class:list={[
-        "mx-auto max-w-[44rem] px-4 pt-4 expanded:max-w-[80rem]",
+        "mx-auto max-w-[44rem] px-4 pt-4",
+        wide && "expanded:max-w-[80rem]",
         form
           ? "pb-32"
           : fab
@@ -338,6 +343,7 @@ const groupLinks = groups.map((g) => {
 
     <script>
       import { startNav } from "../client/nav.ts";
+      import { startScroll } from "../client/scroll.ts";
       import { showFlash } from "../client/toast.ts";
       // Catches the browser's install prompt for divvy's own Install buttons.
       import "../client/pwa.ts";
@@ -349,6 +355,8 @@ const groupLinks = groups.map((g) => {
         );
       // Back and the breadcrumb go where you came from.
       startNav();
+      // The top app bar's scrolled tone and the phone FAB's collapse.
+      startScroll();
       let first = true;
       // Runs on the first load and after every client-side navigation.
       document.addEventListener("astro:page-load", () => {

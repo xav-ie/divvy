@@ -113,7 +113,7 @@ const chores = tab === "chores" ? listChores(ctx, group.id) : null;
 const title = `${group.emoji} ${group.name}`.trim();
 ---
 
-<Layout title={title} crumbs={[{ href: "/groups", label: "Groups" }]}>
+<Layout title={title} crumbs={[{ href: "/groups", label: "Groups" }]} wide>
   <div class="flex items-center gap-2">
     <p class="min-w-0 flex-1 text-sm text-muted">
       <RichText
@@ -125,23 +125,15 @@ const title = `${group.emoji} ${group.name}`.trim();
     <GroupMenu groupId={group.id} isCreator={group.isCreator} />
   </div>
 
-  <nav
-    aria-label="Group sections"
-    class="mt-3 flex gap-1 rounded-xl bg-line/50 p-1"
-  >
+  <nav aria-label="Group sections" class="tabs mt-3">
     {tabs.map((t) => (
       <a
         href={`/groups/${group.id}?tab=${t.id}`}
         data-astro-prefetch="viewport"
         aria-current={t.id === tab ? "page" : undefined}
-        class:list={[
-          "flex min-h-11 flex-auto items-center justify-center rounded-lg px-1 text-sm whitespace-nowrap",
-          t.id === tab
-            ? "bg-surface font-semibold text-fg shadow-sm"
-            : "text-muted",
-        ]}
+        class="tab"
       >
-        {t.label}
+        <span class="tab-label">{t.label}</span>
       </a>
     ))}
   </nav>
@@ -166,7 +158,7 @@ const title = `${group.emoji} ${group.name}`.trim();
                   <a href={`/expenses/${x.e.id}`} class="row-link">
                     <span class="min-w-0 flex-1">
                       <span class="flex items-baseline justify-between gap-2">
-                        <span class="truncate font-medium">{x.e.title}</span>
+                        <span class="truncate text-title-md">{x.e.title}</span>
                         <span class="shrink-0 font-medium">
                           {formatCents(x.e.totalCents)}
                         </span>
@@ -191,7 +183,7 @@ const title = `${group.emoji} ${group.name}`.trim();
                   <a href={`/payments/${x.p.id}`} class="row-link">
                     <span class="min-w-0 flex-1">
                       <span class="flex items-baseline justify-between gap-2">
-                        <span class="truncate font-medium">
+                        <span class="truncate text-title-md">
                           <RichText
                             text={`${nameOf(x.p.fromMember)} paid ${x.p.toMember === me ? "you" : nameOf(x.p.toMember)}`}
                             people={people}

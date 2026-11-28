@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "../client/api.ts";
 import { toast } from "../client/toast.ts";
-import { ErrorText, useAction } from "./ui.tsx";
+import { ErrorText, Switch, useAction } from "./ui.tsx";
 
 /**
- * The group's saved Simplify setting. The checkbox drives which list shows
+ * The group's saved Simplify setting. The switch drives which list shows
  * (CSS in global.css); toggling saves it for everyone in the group.
  */
 export default function SimplifySwitch(props: {
@@ -28,15 +28,11 @@ export default function SimplifySwitch(props: {
               : "Fewer payments that settle everyone; what each person owes in total stays the same. Saved for the whole group."}
           </span>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
           name="simplify"
-          className="h-6 w-6 shrink-0 accent-accent"
           checked={on}
           disabled={!ready || busy}
-          onChange={(e) => {
-            const next = e.target.checked;
+          onChange={(next) => {
             setOn(next);
             void run(async () => {
               try {

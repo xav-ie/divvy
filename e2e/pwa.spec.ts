@@ -24,8 +24,8 @@ test("installable: manifest, icons, head tags and a registered service worker", 
     start_url: "/",
     scope: "/",
     display: "fullscreen",
-    theme_color: "#0b7560",
-    background_color: "#f6f6f4",
+    theme_color: "#f6faf7",
+    background_color: "#f6faf7",
   });
   const purposes = manifest.icons.map((i: { purpose: string }) => i.purpose);
   expect(purposes).toEqual(
@@ -60,6 +60,17 @@ test("installable: manifest, icons, head tags and a registered service worker", 
     "/icons/apple-touch-icon.png",
   );
   await expect(head.locator('meta[name="theme-color"]')).toHaveCount(2);
+  // The status bar matches the page: the M3 surface, light and dark.
+  await expect(
+    head.locator(
+      'meta[name="theme-color"][media="(prefers-color-scheme: light)"]',
+    ),
+  ).toHaveAttribute("content", "#f6faf7");
+  await expect(
+    head.locator(
+      'meta[name="theme-color"][media="(prefers-color-scheme: dark)"]',
+    ),
+  ).toHaveAttribute("content", "#0a0f0d");
   await expect(
     head.locator('meta[name="apple-mobile-web-app-capable"]'),
   ).toHaveAttribute("content", "yes");

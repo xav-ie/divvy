@@ -211,7 +211,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={m.name} id={m.id} placeholder={m.placeholder} />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium" title={m.name}>
+            <p className="truncate text-title-md" title={m.name}>
               <PersonSpan name={m.name} id={m.id} />
               {m.isYou && " (you)"}
             </p>

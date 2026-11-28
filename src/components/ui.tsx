@@ -91,6 +91,37 @@ export function Field({
 }
 
 /**
+ * M3 switch: a native checkbox with the switch role over a 52x32 track and
+ * a handle (global.css `.switch`). Put it in a `<label>` with its text.
+ */
+export function Switch({
+  checked,
+  onChange,
+  disabled,
+  name,
+}: {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  disabled?: boolean;
+  name?: string;
+}) {
+  return (
+    <span className="switch">
+      <input
+        type="checkbox"
+        role="switch"
+        className="switch-input"
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span className="switch-handle" aria-hidden="true" />
+    </span>
+  );
+}
+
+/**
  * A ref that scrolls its element fully into view when `open` turns true;
  * html's scroll-padding keeps it clear of the sticky header and bottom bars.
  */
@@ -146,15 +177,15 @@ export function ConfirmButton({
   return (
     <div
       ref={reveal}
-      className={`card p-4 ${compact ? "w-full basis-full" : ""} ${className}`}
+      className={`dialog p-5 ${compact ? "w-full basis-full" : ""} ${className}`}
       role="group"
       aria-label={question}
     >
-      <p className="mb-3">{question}</p>
-      <div className="flex gap-2">
+      <p className="mb-4">{question}</p>
+      <div className="dialog-actions">
         <button
           type="button"
-          className="btn btn-secondary flex-1"
+          className="btn btn-ghost"
           onClick={() => setAsking(false)}
           disabled={busy}
         >
@@ -162,7 +193,7 @@ export function ConfirmButton({
         </button>
         <button
           type="button"
-          className="btn btn-danger flex-1"
+          className="btn btn-danger-filled"
           disabled={busy}
           onClick={() =>
             run(async () => {
@@ -229,7 +260,7 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
   if (!pending) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 md:items-center"
+      className="scrim fixed inset-0 z-50 flex items-end justify-center p-4 md:items-center"
       onKeyDown={(e) => e.key === "Escape" && setPending(null)}
     >
       <div
@@ -237,26 +268,26 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
         aria-modal="true"
         aria-labelledby="leave-title"
         aria-describedby="leave-desc"
-        className="card w-full max-w-sm p-4"
+        className="dialog w-full max-w-sm p-6"
       >
-        <h2 id="leave-title" className="text-lg font-semibold">
+        <h2 id="leave-title" className="headline">
           Leave without saving?
         </h2>
         <p id="leave-desc" className="mt-1 text-muted">
           What you entered on this page will be lost.
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className="dialog-actions mt-6">
           <button
             ref={keep}
             type="button"
-            className="btn btn-primary flex-1"
+            className="btn btn-ghost"
             onClick={() => setPending(null)}
           >
             Keep editing
           </button>
           <button
             type="button"
-            className="btn btn-danger flex-1"
+            className="btn btn-ghost text-danger"
             onClick={() => leave(pending)}
           >
             Discard

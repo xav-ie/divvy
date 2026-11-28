@@ -14,17 +14,16 @@ export function toast(message: string, undo?: Undo, link?: string): void {
   const host = document.getElementById("toasts");
   if (!host) return;
   const el = document.createElement("div");
-  el.className =
-    "pointer-events-auto flex min-h-11 items-center gap-3 rounded-xl bg-fg px-4 py-2 text-bg shadow-lg";
+  el.className = "snackbar";
   el.setAttribute("role", "status");
   const text = document.createElement("span");
-  text.className = "flex-1";
+  text.className = "flex-1 py-2";
   text.textContent = message;
   el.appendChild(text);
   if (undo) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "min-h-11 px-2 font-semibold underline";
+    button.className = "snackbar-action";
     button.textContent = "Undo";
     button.onclick = async () => {
       button.disabled = true;
@@ -41,7 +40,7 @@ export function toast(message: string, undo?: Undo, link?: string): void {
   if (link) {
     const a = document.createElement("a");
     a.href = link;
-    a.className = "flex min-h-11 items-center px-2 font-semibold underline";
+    a.className = "snackbar-action";
     a.textContent = "View";
     el.appendChild(a);
   }

@@ -22,7 +22,8 @@
     "e2e": "e2e/run.sh",
     "changeset": "changeset",
     "version": "changeset version && npm install --package-lock-only",
-    "release": "changeset tag"
+    "release": "changeset tag",
+    "theme": "node scripts/theme.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.0",
@@ -38,6 +39,7 @@
     "@astrojs/ts-content-mapper": "0.2.0",
     "@changesets/cli": "^3.0.3",
     "@cloudflare/vitest-plugin": "^1.4.4",
+    "@material/material-color-utilities": "^0.4.0",
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^26.6.5",

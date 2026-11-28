@@ -26,7 +26,7 @@ import AttachmentUploader, {
 } from "./AttachmentUploader.tsx";
 import Avatar from "./Avatar.tsx";
 import RichText, { PersonSpan } from "./RichText.tsx";
-import { ErrorText, Field, useAction, useLeaveGuard } from "./ui.tsx";
+import { ErrorText, Field, Switch, useAction, useLeaveGuard } from "./ui.tsx";
 
 interface Member {
   id: MemberId;
@@ -302,18 +302,13 @@ export default function ExpenseEditor({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={s.itemize}
-            className="group inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-xl pr-2 text-base"
-            onClick={() => setS((p) => setItemize(p, !p.itemize))}
-          >
-            <span className="relative h-7 w-12 shrink-0 rounded-full border border-line bg-line transition-colors group-aria-checked:border-accent group-aria-checked:bg-accent">
-              <span className="absolute top-0.5 left-0.5 h-5.5 w-5.5 rounded-full bg-surface shadow transition-transform group-aria-checked:translate-x-5" />
-            </span>
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 pr-2 text-base">
+            <Switch
+              checked={s.itemize}
+              onChange={(on) => setS((p) => setItemize(p, on))}
+            />
             Itemize
-          </button>
+          </label>
         </div>
 
         {s.itemize ? (
@@ -463,7 +458,7 @@ export default function ExpenseEditor({
         </section>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="docked-toolbar">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <p className="min-w-0 flex-1">
             <span className="block text-sm text-muted">Total</span>
@@ -471,7 +466,7 @@ export default function ExpenseEditor({
               {formatCents(Math.max(c.split.totalCents, 0))}
             </span>
           </p>
-          <button className="btn btn-primary flex-1" disabled={save.busy}>
+          <button className="btn btn-primary shrink-0" disabled={save.busy}>
             {save.busy ? "Saving…" : "Save expense"}
           </button>
         </div>
@@ -690,7 +685,7 @@ function ExtraField(props: {
             role="radio"
             aria-checked={extra.unit === u}
             aria-label={`${name} in ${u === "$" ? "dollars" : "percent"}`}
-            className="chip w-11 justify-center px-0"
+            className="chip chip-narrow w-11 justify-center px-0"
             onClick={() => props.onChange({ ...extra, unit: u })}
           >
             {u}

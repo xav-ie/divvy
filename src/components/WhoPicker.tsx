@@ -41,7 +41,7 @@ export default function WhoPicker({ people }: { people: Person[] }) {
                   onClick={() => go({ userId: p.id })}
                 >
                   <Avatar name={p.name} />
-                  <span className="min-w-0 flex-1 truncate font-medium">
+                  <span className="min-w-0 flex-1 truncate text-title-md">
                     {p.name}
                   </span>
                   <svg

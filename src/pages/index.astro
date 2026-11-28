@@ -55,7 +55,7 @@ const due = listDue(ctx).map((d) => ({
 }));
 ---
 
-<Layout title="Home">
+<Layout title="Home" wide>
   {/* From 1200px two columns: balances on the left, activity on the right. */}
   <div class="expanded:grid expanded:grid-cols-2 expanded:items-start expanded:gap-8">
     <div class="min-w-0">
@@ -83,7 +83,7 @@ const due = listDue(ctx).map((d) => ({
           >
             Balances
           </h2>
-          <ul class="card divide-y divide-line overflow-hidden">
+          <ul class="card card-elevated divide-y divide-line overflow-hidden">
             {summary.people.map((p) => (
               <li>
                 <a href={`/people/${p.memberId}`} class="row-link">
