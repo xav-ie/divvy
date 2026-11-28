@@ -120,23 +120,15 @@ const title = `${group.emoji} ${group.name}`.trim();
     <GroupMenu groupId={group.id} isCreator={group.isCreator} />
   </div>
 
-  <nav
-    aria-label="Group sections"
-    class="mt-3 flex gap-1 rounded-full bg-line/50 p-1"
-  >
+  <nav aria-label="Group sections" class="tabs mt-3">
     {tabs.map((t) => (
       <a
         href={`/groups/${group.id}?tab=${t.id}`}
         data-astro-prefetch="viewport"
         aria-current={t.id === tab ? "page" : undefined}
-        class:list={[
-          "flex min-h-11 flex-auto items-center justify-center rounded-full px-1 text-sm whitespace-nowrap",
-          t.id === tab
-            ? "bg-surface font-semibold text-fg shadow-sm"
-            : "text-muted",
-        ]}
+        class="tab"
       >
-        {t.label}
+        <span class="tab-label">{t.label}</span>
       </a>
     ))}
   </nav>

@@ -435,6 +435,40 @@
   .row-link:active::before {
     opacity: 0.1;
   }
+  /* M3 primary tabs (a group's sections): links along a divider, the
+     current one in primary with a 3px indicator under its label. */
+  .tabs {
+    @apply flex border-b border-line;
+  }
+  .tab {
+    @apply relative flex min-h-12 min-w-0 flex-1 items-stretch justify-center px-1 text-sm whitespace-nowrap text-muted;
+    font-weight: var(--weight-medium);
+  }
+  .tab::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 bg-current opacity-0;
+    transition: opacity var(--motion-effects-fast-duration)
+      var(--motion-effects-fast);
+  }
+  .tab:hover::before {
+    opacity: 0.08;
+  }
+  .tab:focus-visible::before,
+  .tab:active::before {
+    opacity: 0.1;
+  }
+  .tab[aria-current="page"] {
+    @apply text-accent;
+  }
+  /* The label's own full height box, so the indicator is as wide as the
+     text and sits on the divider. */
+  .tab-label {
+    @apply relative flex items-center;
+  }
+  .tab[aria-current="page"] .tab-label::after {
+    content: "";
+    @apply absolute inset-x-0 bottom-0 h-[3px] rounded-t-[3px] bg-accent;
+  }
   /* Display font for the big balance sentences. */
   .display {
     @apply font-display text-2xl leading-tight font-extrabold;

@@ -291,3 +291,36 @@ test("navigation bar, FAB collapse, rail and drawer, content widths", async ({
     else expect(w).toBeLessThanOrEqual(44 * 16);
   }
 });
+
+test("a group's sections are M3 primary tabs with an indicator under the current label", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  const groupId = await seedGroup(ana, []);
+  const page = await ana.page();
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(`/groups/${groupId}?tab=balances`);
+  const tabs = page.getByRole("navigation", { name: "Group sections" });
+  const current = tabs.locator('[aria-current="page"]');
+  await expect(current).toHaveText("Balances");
+  await expect(current).toHaveCSS("color", "rgb(37, 106, 89)");
+  const indicator = (el: Element) => {
+    const label = el.querySelector(".tab-label")!;
+    const s = getComputedStyle(label, "::after");
+    const tab = el.getBoundingClientRect();
+    const box = label.getBoundingClientRect();
+    return {
+      content: s.content,
+      height: s.height,
+      width: s.width,
+      labelWidth: `${box.width}px`,
+      onBottom: Math.abs(box.bottom - tab.bottom) < 1,
+    };
+  };
+  const on = await current.evaluate(indicator);
+  expect(on).toMatchObject({ content: '""', height: "3px", onBottom: true });
+  expect(on.width).toBe(on.labelWidth);
+  const other = tabs.getByRole("link", { name: "Expenses", exact: true });
+  expect((await other.evaluate(indicator)).content).toBe("none");
+  expect((await other.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+});
