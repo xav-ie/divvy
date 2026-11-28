@@ -53,13 +53,16 @@ function Row({ b }: { b: DueRow }) {
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <a href={addDueHref(b)} className="btn btn-primary flex-1">
+        <a
+          href={addDueHref(b)}
+          className="btn btn-primary flex-1 whitespace-nowrap"
+        >
           <Icon name="addExpense" />
           Add it
         </a>
         <button
           type="button"
-          className="btn btn-secondary flex-1"
+          className="btn btn-secondary flex-1 whitespace-nowrap"
           disabled={skip.busy}
           onClick={() =>
             skip.run(async () => {
