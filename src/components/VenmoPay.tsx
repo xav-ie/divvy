@@ -5,6 +5,7 @@ import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
 import type { PlannedPayment } from "../services/venmo.ts";
 import { PersonSpan } from "./RichText.tsx";
+import { Icon } from "./icons.tsx";
 import { ErrorText, useAction } from "./ui.tsx";
 
 interface Props {
@@ -53,6 +54,7 @@ export default function VenmoPay({
           rel="noopener noreferrer"
           onClick={() => setAsked(true)}
         >
+          <Icon name="venmo" />
           Pay {amount} on Venmo
         </a>
       </div>

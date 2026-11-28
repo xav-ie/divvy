@@ -180,6 +180,7 @@ function AddPerson({ groupId }: { groupId: number }) {
         and invite later.
       </p>
       <button className="btn btn-primary w-full" disabled={busy}>
+        <Icon name="addPerson" />
         {busy ? "Adding…" : "Add to group"}
       </button>
       <ErrorText>{error}</ErrorText>
@@ -241,6 +242,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
                 aria-label={`Rename ${m.name}`}
                 onClick={() => toggle("rename")}
               >
+                <Icon name="renamePerson" />
                 Rename
               </button>
             )}
@@ -252,6 +254,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
                 aria-label={`${m.inviteEmail ? "Change invite for" : "Invite"} ${m.name}`}
                 onClick={() => toggle("invite")}
               >
+                <Icon name="email" />
                 {m.inviteEmail ? "Change invite" : "Invite"}
               </button>
             )}
@@ -293,6 +296,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
               disabled
               aria-describedby={`balance-${m.id}`}
             >
+              <Icon name="remove" />
               Remove {m.name}
             </button>
             <p id={`balance-${m.id}`} className="text-sm text-muted">

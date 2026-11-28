@@ -27,8 +27,12 @@ test("create a group, add a placeholder and invite them, add a roommate by email
   const menu = page.getByRole("list", { name: "Group actions" });
   await expect(menu).toBeHidden();
   await expect(more).toHaveAttribute("aria-expanded", "false");
+  // An icon button with "More" as its accessible name.
+  await expect(more).toHaveClass(/\bicon-btn\b/);
+  await expect(more.locator("svg.lucide-ellipsis-vertical")).toHaveCount(1);
   await more.click();
   await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(menu.locator("a > svg")).toHaveCount(3);
   await expect(menu.getByRole("link")).toHaveText([
     "Group settings",
     "Export CSV",

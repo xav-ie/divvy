@@ -3,6 +3,7 @@ import { formatDate } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
 import { monthName } from "../domain/recurring.ts";
+import { Icon } from "./icons.tsx";
 import { ConfirmButton, ErrorText, useAction } from "./ui.tsx";
 
 export interface RecurringView {
@@ -56,6 +57,7 @@ export default function RecurringBills({
         href={`/groups/${groupId}/recurring/new`}
         className="btn btn-primary w-full"
       >
+        <Icon name="recurring" />
         Add repeating bill
       </a>
       {initial.length === 0 ? (
@@ -108,8 +110,9 @@ function Row({
       aria-label={r.title}
     >
       <div>
-        <p className="flex justify-between gap-2 text-title-md">
-          <span className="min-w-0 break-words">{r.title}</span>
+        <p className="flex items-center gap-2 text-title-md">
+          <Icon name="recurring" className="text-muted" />
+          <span className="min-w-0 flex-1 break-words">{r.title}</span>
           <span className="shrink-0">{formatCents(r.amountCents)}</span>
         </p>
         <p className="text-sm text-muted">
@@ -130,6 +133,7 @@ function Row({
             href={`/groups/${groupId}/recurring/${r.id}`}
             className="btn btn-secondary px-3 text-sm"
           >
+            <Icon name="edit" />
             Edit
           </a>
           <button
@@ -147,6 +151,7 @@ function Row({
               })
             }
           >
+            <Icon name={r.paused ? "resume" : "pause"} />
             {r.paused ? "Resume" : "Pause"}
           </button>
           <ConfirmButton

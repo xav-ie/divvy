@@ -15,7 +15,7 @@ interface Props {
 const { groupId, isCreator } = Astro.props;
 const id = `group-menu-${groupId}`;
 const item =
-  "flex min-h-11 items-center rounded-lg px-3 text-fg hover:bg-line/50";
+  "flex min-h-11 items-center gap-3 rounded-lg px-3 text-fg hover:bg-line/50";
 ---
 
 <div class="relative shrink-0" data-menu>
@@ -39,17 +39,20 @@ const item =
     {isCreator && (
       <li>
         <a href={`/groups/${groupId}/settings`} class={item}>
+          <Icon name="settings" class="text-muted" />
           Group settings
         </a>
       </li>
     )}
     <li>
       <a href={`/api/groups/${groupId}/export`} download class={item}>
+        <Icon name="download" class="text-muted" />
         Export CSV
       </a>
     </li>
     <li>
       <a href={`/activity?group=${groupId}`} class={item}>
+        <Icon name="activity" class="text-muted" />
         Activity
       </a>
     </li>

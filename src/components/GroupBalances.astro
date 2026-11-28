@@ -67,7 +67,10 @@ const faceOf = (d: BalanceRow) => {
     ].map(({ rows, cls, label }) => (
       <div class={cls}>
         {rows.length === 0 ? (
-          <p class="card p-4">Everyone is settled up.</p>
+          <p class="card flex items-center gap-3 p-4">
+            <Icon name="settled" size={24} class="text-accent" />
+            Everyone is settled up.
+          </p>
         ) : (
           <ul
             class="card divide-y divide-line overflow-hidden"
@@ -110,6 +113,7 @@ const faceOf = (d: BalanceRow) => {
                   class="btn btn-tonal text-sm"
                   aria-label={`Settle up: ${d.sentence}`}
                 >
+                  <Icon name="settle" />
                   Settle up
                 </a>
                 {payFor(d, cls) && (
