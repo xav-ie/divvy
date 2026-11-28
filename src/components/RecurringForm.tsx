@@ -261,7 +261,7 @@ function RecurringFields({
         </div>
       </div>
       <div className="docked-toolbar">
-        <div className="mx-auto max-w-3xl">
+        <div>
           <button className="btn btn-primary w-full" disabled={busy}>
             {busy ? "Saving…" : "Save repeating bill"}
           </button>

@@ -81,6 +81,13 @@ test("scanning a receipt fills the items, tax and tip", async ({ as }) => {
     .getByRole("group", { name: "Item 2" })
     .getByRole("button", { name: "You", exact: true })
     .click();
+  // Who had what leaves the receipt's amounts alone, so the note stays.
+  const note = page.getByText("Filled 2 items from the receipt");
+  await expect(note).toBeVisible();
+  // Changing an amount makes it out of date, so it goes.
+  await page.getByLabel("Tip", { exact: true }).fill("7.00");
+  await expect(note).toHaveCount(0);
+  await page.getByLabel("Tip", { exact: true }).fill("6.00");
 
   const posted = page.waitForRequest(
     (r) =>

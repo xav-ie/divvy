@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, hydrated, seedGroup, test } from "./fixtures.ts";
+import { expect, hydrated, seedExpense, seedGroup, test } from "./fixtures.ts";
 
 /** Reload a page whose form has unsaved changes, saying yes to the browser's leave prompt. */
 async function reloadDirty(page: Page): Promise<void> {
@@ -35,6 +35,29 @@ test("a half-filled expense survives a reload, and goes once saved", async ({
   await page.goto(`/groups/${groupId}/expenses/new`);
   await hydrated(page);
   await expect(page.getByLabel("Title")).toHaveValue("");
+});
+
+test("a restored draft says so and can start over", async ({ as }) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben]);
+  const id = await seedExpense(ana, groupId, "Lamp", 3000, ana, [ana, ben]);
+  const page = await ana.page();
+  await page.goto(`/expenses/${id}/edit`);
+  await hydrated(page);
+  await expect(page.getByText("Your unsaved changes are back.")).toHaveCount(0);
+  await page.getByLabel("Title").fill("Floor lamp");
+  await reloadDirty(page);
+  await expect(page.getByLabel("Title")).toHaveValue("Floor lamp");
+  await expect(page.getByText("Your unsaved changes are back.")).toBeVisible();
+
+  // Start over puts the saved expense back and forgets the draft.
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("Lamp");
+  await expect(page.getByText("Your unsaved changes are back.")).toHaveCount(0);
+  await page.reload();
+  await hydrated(page);
+  await expect(page.getByLabel("Title")).toHaveValue("Lamp");
+  await expect(page.getByText("Your unsaved changes are back.")).toHaveCount(0);
 });
 
 test("Discard forgets the draft", async ({ as }) => {
