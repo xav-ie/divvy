@@ -439,11 +439,14 @@
   }
   /* M3 primary tabs (a group's sections): links along a divider, the
      current one in primary with a 3px indicator under its label. */
+  /* Tabs share the width but never squeeze a label past its own size;
+     on screens too narrow for them all, the strip scrolls on its own. */
   .tabs {
-    @apply flex border-b border-line;
+    @apply flex overflow-x-auto border-b border-line;
+    scrollbar-width: none;
   }
   .tab {
-    @apply relative flex min-h-12 min-w-0 flex-1 items-stretch justify-center px-1 text-sm whitespace-nowrap text-muted;
+    @apply relative flex min-h-12 flex-auto items-stretch justify-center px-1 text-sm whitespace-nowrap text-muted;
     font-weight: var(--weight-medium);
   }
   .tab::before {

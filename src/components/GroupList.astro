@@ -18,11 +18,11 @@ const { groups } = Astro.props;
         </span>
         <span class="min-w-0 flex-1">
           <span class="block text-title-md">{g.name}</span>
+          <span class="block text-sm text-muted">
+            {g.memberCount} {g.memberCount === 1 ? "member" : "members"}
+          </span>
           <span class="block text-sm" data-testid="group-balance">
-            {g.sentence}{" "}
-            <span class="whitespace-nowrap text-muted">
-              · {g.memberCount} {g.memberCount === 1 ? "member" : "members"}
-            </span>
+            {g.sentence}
           </span>
         </span>
         <Icon name="forward" class="text-muted" />

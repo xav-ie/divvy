@@ -109,6 +109,8 @@ const recurringMembers = group.members.map((m) => ({
   id: m.id,
   name: m.isYou ? "You" : m.name,
 }));
+// Just you: nothing to split or settle until someone joins.
+const alone = group.members.length < 2;
 const chores = tab === "chores" ? listChores(ctx, group.id) : null;
 const title = `${group.emoji} ${group.name}`.trim();
 ---
@@ -142,14 +144,30 @@ const title = `${group.emoji} ${group.name}`.trim();
     <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[1200px]:items-start">
       <section aria-label="Expenses">
         <DueBills client:load bills={due} />
-        <a
-          href={`/settle?groupId=${group.id}`}
-          class="btn btn-secondary mb-4 w-full"
-        >
-          <Icon name="settle" />
-          Settle up
-        </a>
-        {entries.length === 0 ? (
+        {alone ? (
+          <div class="card mb-4 space-y-3 p-4">
+            <p class="flex items-center gap-3 text-muted">
+              <Icon name="empty" size={24} />
+              Nobody to split with yet. Add the people you share bills with.
+            </p>
+            <a
+              href={`/groups/${group.id}?tab=members`}
+              class="btn btn-secondary w-full"
+            >
+              <Icon name="addPerson" />
+              Add someone
+            </a>
+          </div>
+        ) : (
+          <a
+            href={`/settle?groupId=${group.id}`}
+            class="btn btn-secondary mb-4 w-full"
+          >
+            <Icon name="settle" />
+            Settle up
+          </a>
+        )}
+        {alone && entries.length === 0 ? null : entries.length === 0 ? (
           <p class="card flex items-center gap-3 p-4 text-muted">
             <Icon name="empty" size={24} />
             No expenses yet. Add the first one.
@@ -290,3 +308,18 @@ const title = `${group.emoji} ${group.name}`.trim();
     </section>
   )}
 </Layout>
+
+<script>
+  // On screens too narrow for every tab, the strip scrolls: keep the
+  // current one in view.
+  document.addEventListener("astro:page-load", () => {
+    const nav = document.querySelector<HTMLElement>(
+      'nav[aria-label="Group sections"]',
+    );
+    const current = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !current || nav.scrollWidth <= nav.clientWidth) return;
+    const box = nav.getBoundingClientRect();
+    const tab = current.getBoundingClientRect();
+    nav.scrollLeft += tab.left + tab.width / 2 - (box.left + box.width / 2);
+  });
+</script>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../client/api.ts";
 import { goWithToast } from "../client/toast.ts";
-import { ErrorText, useAction } from "./ui.tsx";
+import { ErrorText, Switch, useAction } from "./ui.tsx";
 
 /** Turn the Chores tab on or off for the whole group; reloads so the tab shows or hides. */
 export default function ChoresSwitch(props: { groupId: number; on: boolean }) {
@@ -19,15 +19,11 @@ export default function ChoresSwitch(props: { groupId: number; on: boolean }) {
             everyone. Adds a Chores tab for the whole group.
           </span>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
           name="chores"
-          className="h-6 w-6 shrink-0 accent-accent"
           checked={on}
           disabled={!ready || busy}
-          onChange={(e) => {
-            const next = e.target.checked;
+          onChange={(next) => {
             setOn(next);
             void run(async () => {
               try {

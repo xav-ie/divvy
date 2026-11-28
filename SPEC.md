@@ -173,17 +173,19 @@ flake.nix        devShells.default
   (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
   dismissible offer to turn on notifications. Each dismissal is per device.
 - **Groups**: the list,
-  each group with where you stand in it ("You owe $12.00 in total") and its
-  member count.
+  each group with its member count under its name, then where you stand in
+  it ("You owe $12.00 in total").
 - **Group**: the members in one line with a "More" menu beside it (Group
   settings for the group's creator, Export CSV, and Activity, which opens
   the Activity page filtered to the group), then tabs Expenses / Balances /
   Repeating / Members. Expenses: the group's "Due" section (see
   Repeating), "Settle up" (outlined; the FAB adds
-  to this group), then expenses and payments newest first; at 1200px
+  to this group; while you're the only member, "Add someone" to the Members
+  tab instead), then expenses and payments newest first; at 1200px
   and wider the group's balances sit beside the list. Balances tab: each
   member pair as a sentence; "Simplify" toggle explained in one line;
-  "Settle up" per row prefilled with the amount. Repeating tab: the
+  "Settle up" per row prefilled with the amount (beside the sentence,
+  under it on phones). Repeating tab: the
   group's "Due" section, then its repeating bills, listed in full. Members tab: the list, rename, invite and
   remove, and Add someone. Old links keep working: `?tab=activity` goes to
   `/activity?group=<id>`, `?recurring=1` to the Repeating tab and
@@ -262,7 +264,8 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   chore says who's up now and until when, who's next, and your next turn;
   its steps show open; the schedule lists turns a year ahead (Everyone or
   Just my turns). Swap trades a turn with someone's next later turn. Time
-  away skips someone's turns until they're back. Home lists your turn under
+  away (shown once there is a chore) skips someone's turns until they're
+  back. Home lists your turn under
   way or next per chore.
 - **Profile**: a visible "Profile" headline, then three headed sections.
   Account: who you're signed in as, your name (Save name turns on once it
