@@ -216,14 +216,22 @@ test("editing keeps the category; one-person items read 'Only you'", async ({
           splitType: "equal",
           split: { [ana.memberId]: 1 },
         },
+        {
+          name: "Muffin",
+          quantity: 1,
+          unitCents: 300,
+          splitType: "equal",
+          split: { [ana.memberId]: 1, [ben.memberId]: 1 },
+        },
       ],
-      payers: { [ana.memberId]: 450 },
+      payers: { [ana.memberId]: 750 },
     },
   });
   const { id } = await res.json();
   const page = await ana.page();
   await page.goto(`/expenses/${id}`);
   await expect(page.getByText("Only you")).toBeVisible();
+  await expect(page.getByText("Split equally: You, Ben")).toBeVisible();
   await page.getByRole("link", { name: "Edit expense" }).click();
   await hydrated(page);
   await page.getByLabel("Title").fill("Coffee beans");
@@ -231,6 +239,13 @@ test("editing keeps the category; one-person items read 'Only you'", async ({
   await expect(page.getByRole("status")).toContainText("Saved Coffee beans");
   const saved = await (await ana.api.get(`/api/expenses/${id}`)).json();
   expect(saved.category).toBe("food");
+
+  // A plain equal split says nothing Shares doesn't: no Split card.
+  const plain = await seedExpense(ana, groupId, "Tea", 600, ana, [ana, ben]);
+  await page.goto(`/expenses/${plain}`);
+  await expect(page.getByRole("list", { name: "Shares" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Split" })).toHaveCount(0);
+  await expect(page.getByText("Split equally")).toHaveCount(0);
 });
 
 test("an expired sign-in says so and offers a reload", async ({ as }) => {
@@ -328,7 +343,7 @@ test("editing keeps a percent tax as a percent and recomputes it", async ({
   await expect(page.getByTestId("total")).toHaveText("$43.20");
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Lunch");
-  await expect(page.getByText("$43.20", { exact: true })).toBeVisible();
+  await expect(page.getByText("$43.20", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Tax (8%)")).toBeVisible();
 });
 
@@ -369,4 +384,18 @@ test("long names end in an ellipsis inside chips", async ({ as }) => {
     );
   });
   expect(fits).toBe(true);
+
+  // The long name wraps in the summary; the amount beside it stays whole.
+  await page.getByLabel("Title").fill("Rent");
+  await page.getByLabel("Amount").fill("2222.22");
+  const amount = page
+    .getByRole("region", { name: "Summary" })
+    .getByText("$1,111.11")
+    .first();
+  const lines = await amount.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+  });
+  expect(lines).toBe(1);
 });

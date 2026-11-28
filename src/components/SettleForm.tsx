@@ -247,7 +247,7 @@ export default function SettleForm(props: Props) {
         )}
       </div>
       <div className="docked-toolbar">
-        <div className="mx-auto max-w-3xl">
+        <div>
           <p className="mb-2 min-h-6 text-center" aria-live="polite">
             {sentence && (
               <RichText

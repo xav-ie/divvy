@@ -136,7 +136,7 @@ export function Field({
     length >= input.maxLength - 10;
   return (
     <div className={className}>
-      <label htmlFor={id} className="label" title={label}>
+      <label htmlFor={id} className="label">
         {label}
       </label>
       <input
@@ -178,7 +178,7 @@ export function SelectField({
   const id = useId();
   return (
     <div className={className}>
-      <label htmlFor={id} className="label" title={label}>
+      <label htmlFor={id} className="label">
         {label}
       </label>
       <select

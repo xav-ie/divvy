@@ -285,7 +285,7 @@
     box-shadow: inset 0 0 0 1px var(--danger);
   }
   .label {
-    @apply mb-1 block truncate text-sm font-medium text-muted;
+    @apply mb-1 block text-sm font-medium break-words text-muted;
   }
   /* M3 filled card; .card-elevated lifts the one that leads a screen. */
   .card {
@@ -553,6 +553,10 @@
   /* Expressive docked toolbar: the forms' Save bar along the bottom. */
   .docked-toolbar {
     @apply fixed inset-x-0 bottom-0 z-10 bg-surface-high px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))];
+  }
+  /* Its rows line up with the form above (main's 44rem less its padding). */
+  .docked-toolbar > * {
+    @apply mx-auto max-w-[42rem];
   }
 
   /* "Skip to content" (Layout.astro): above the page until focused, then an

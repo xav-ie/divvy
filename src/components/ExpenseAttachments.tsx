@@ -60,7 +60,7 @@ export default function ExpenseAttachments({
       {items.length === 0 ? (
         <p className="card flex items-center gap-3 p-4 text-muted">
           <Icon name="empty" size={24} />
-          No attachments yet.
+          {canEdit ? "No attachments yet." : "No attachments."}
         </p>
       ) : (
         <ul className="card divide-y divide-line" aria-label="Attachments">

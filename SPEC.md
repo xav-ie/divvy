@@ -195,16 +195,21 @@ flake.nix        devShells.default
   words ("Dinner: you paid $60, Ana's share $20, so Ana owes you $20") and a
   running total that ends at the headline number.
 - **Add/edit expense**: one full-screen form. "Scan receipt" first (when
-  scanning is on), a button that fills items from a photo. Title, amount or
+  scanning is on), a button that fills items from a photo; its note (how
+  many items, or that they don't add up to the receipt's total) goes once
+  an item's amount, tax, tip or discount is changed. Title, amount or
   items (toggle "Itemize"), date, who paid (one tap = single payer of the full
   total; "Several people paid" reveals amounts with remaining), split among
   (chips, default everyone in the group), split type per item, tax/tip/discount
   (% or $). Live summary of each person's share at the bottom, sticky Save.
   Validation inline: empty fields say so on the field; split and payer
   problems are listed in the summary, and the chips, values or paid amounts
-  they are about point at that list.
-- **Expense detail**: what it is, who paid, each person's share, items,
-  receipt image if any, edit/delete for whoever may edit it.
+  they are about point at that list. Files attached while adding can be
+  removed before saving.
+- **Expense detail**: what it is, who paid, each person's share (you first,
+  amounts in a column), items or how it was split (left out for a plain
+  equal split, which Shares already says), receipt image if any,
+  edit/delete for whoever may edit it.
 - **Activity** (`/activity`, a destination, also "See all activity" under
   Home's recent activity): every group's changes, newest first, 50 at a time with an
   "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
@@ -301,10 +306,13 @@ toasts for success. Every error line leads with the error icon, and every
 field, select or chip group it is about is marked invalid and points at it
 (`aria-describedby`); a form whose submit fails moves focus to its first
 marked control and scrolls it into view. What is typed into the expense,
-settle up, repeating bill, new group and Add someone forms (never files) is
+settle up, repeating bill, new group and Add someone forms (never the
+files themselves; the expense form keeps the ones it already uploaded) is
 kept as a draft for the browser tab (sessionStorage, by form and what it
 adds to or edits; "Add it" on a due bill is its own), so a reload, or the
-phone dropping the page while the camera is open, puts it back. A draft is
+phone dropping the page while the camera is open, puts it back. The
+expense form then says "Your unsaved changes are back." with Start over,
+which returns it to how it began and removes files it uploaded. A draft is
 dropped once saved, on Discard, or when the form is back as it started; the
 leave guard still asks only while the form differs from how it started.
 
