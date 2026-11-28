@@ -126,6 +126,18 @@ test("outlined fields, filter chips, cards, list rows and skeletons", async ({
     return { top: s.top, radius: s.borderTopLeftRadius };
   });
   expect(visual).toEqual({ top: "6px", radius: "8px" });
+  // An unselected chip's edge is the outline role (3:1 on every surface).
+  const percent = page.getByRole("radio", { name: "By %" }).first();
+  expect(
+    await percent.evaluate((el) => {
+      const probe = document.createElement("i");
+      probe.style.color = "var(--outline)";
+      document.body.appendChild(probe);
+      const outline = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(el, "::before").borderTopColor === outline;
+    }),
+  ).toBe(true);
   expect((await equally.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
