@@ -1,5 +1,45 @@
 # divvy
 
+## 0.5.1
+
+### Patch Changes
+
+- 1406bf4: Activity search shows only its matches with a Clear search button, keeps the group and Recently deleted filters, and picking a filter keeps the search.
+- da4be6f: Add chore and Add repeating bill no longer stretch across wide screens.
+- 9148c51: Profile shows Assistant access as its own section, with the MCP address on its own line and a Copy button.
+- 7145fe0: Back from an expense or payment opened in Activity, or from a page opened from a payment, returns there instead of to the group.
+- f540612: On phones a group's Balances rows put Settle up under the sentence, so the sentence gets the whole row.
+- 22757c1: Unselected filter chips draw their edge in the outline color, so it keeps 3:1 contrast in light and dark mode.
+- a0e0c23: The chore form's Save bar sits beside the navigation rail and lines up with the form on wide screens, like the other forms.
+- 09b3451: Chores: the Chores setting is a switch like Simplify, the forms say "Save chore" and "Save time away", What to do and Schedule show a chevron that turns when open, Add chore and Edit get their icons, and a bad "Back on" date is marked on the field.
+- ac4a95d: Inline confirms (Delete, Remove, Revoke) move focus to Cancel, close on Escape and hand focus back to their button.
+- 9d0412d: Dark mode surfaces use the baseline Material 3 tones (page tone 6, cards tone 10), a little lighter than before, so cards stand apart from the page.
+- a71645e: An expense split equally no longer repeats its people in a Split card under Shares.
+- b2cf5b4: The Save bar under the expense, settle up, repeating bill and chore forms lines up with the form on wide screens.
+- fb9fd99: Files attached while adding an expense come back with its draft after a reload, and Start over removes them.
+- 4456f1d: Every line in a person's drill down opens: payments open their payment page, and a Simplify line opens the group's balances.
+- f8f8004: When the expense form puts back unsaved changes it says so, with Start over to go back to how the form began.
+- f8f8004: In the expense form, share amounts in the summary stay on one line next to long names, and a file attached by mistake can be removed before saving.
+- d2c9613: On an expense, Who paid and Shares show each amount in a column with you listed first, and someone who cannot add files sees "No attachments." instead of "No attachments yet."
+- 03ed4bc: The groups list shows each group's member count on its own line under the name.
+- dee9019: A group's tabs no longer run into each other on narrow phones; when they don't all fit, the strip scrolls and keeps the current tab in view.
+- 71a0e82: Form labels wrap instead of cutting off, so a long name keeps the "paid" or "(shares)" after it.
+- 9b2215d: Long page titles on phones wrap to a second line instead of being cut off.
+- e334479: On phones a placeholder's More button sits beside the name like everyone else's, with Rename and Invite below, and long invite emails wrap.
+- 3854e05: Before your first group, Home welcomes you instead of saying you're all settled up and hides the empty activity, and Settle up offers Create a group instead of a dead end.
+- 8bc9a33: The offline page's Retry button is a full 48px tap target, and a disabled notification switch no longer shows a pointer.
+- 3bcb008: Recording a payment, from Settle up or Venmo's "Yes, record it", now offers Undo in its toast, which deletes the payment again.
+- 3c14662: Repeating bills are one card each instead of boxes inside a card, so Edit, Pause and Delete fit on one line on narrow phones.
+- 9148c51: Save name turns on only once your name changes, and a blank name says why.
+- fb9fd99: The receipt scan note goes away once an item amount, tax, tip or discount is changed, so it never describes amounts that are no longer there.
+- 76f919c: On wide screens Settle up's Record payment bar lines up with the form above it.
+- e785827: Sharing to divvy without a photo explains what happened and that you can still add the expense by hand.
+- 1d24f6c: A group with only you in it offers "Add someone" instead of Settle up.
+- b6b50a4: A failed save takes down the previous "Saved" toast, and removing a Venmo username that fails now shows why.
+- 549529f: Time away shows on the Chores tab once the group has a chore.
+- 91f806e: The Venmo check card asks "Is this you?" only for a username Venmo found; otherwise it says "Not found on Venmo" or "Couldn't check Venmo" and offers Edit.
+- 5bc91b0: Removing your Venmo username shows a toast with Undo, which brings it back with its photo without checking Venmo again.
+
 ## 0.5.0
 
 ### Minor Changes
