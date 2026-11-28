@@ -4,6 +4,7 @@ import type { ActivityItem } from "../services/activity.ts";
 import Avatar from "./Avatar.tsx";
 import Icon from "./Icon.astro";
 import RestoreButton from "./RestoreButton.tsx";
+import UndoEditButton from "./UndoEditButton.tsx";
 import RichText from "./RichText.astro";
 import type { PersonRef } from "../client/colorize.ts";
 
@@ -17,6 +18,8 @@ interface Props {
   viewerId?: number;
   /** Offer Restore under deletes the viewer may still undo. */
   restore?: boolean;
+  /** Offer "Undo this edit" under expense edits the viewer may still undo. */
+  undo?: boolean;
   /** Shown when there are no items. */
   empty?: string;
 }
@@ -26,6 +29,7 @@ const {
   people = [],
   viewerId,
   restore = false,
+  undo = false,
   empty = "Nothing has happened yet.",
 } = Astro.props;
 ---
@@ -89,6 +93,15 @@ const {
               ) : (
                 `Only whoever could delete this ${a.entity} can restore it`
               )}
+            </div>
+          )}
+          {undo && a.undoable && (
+            <div class="px-4 pb-3 pl-16">
+              <UndoEditButton
+                client:load
+                auditId={a.id}
+                label={`Undo this edit: ${a.sentence}`}
+              />
             </div>
           )}
         </li>

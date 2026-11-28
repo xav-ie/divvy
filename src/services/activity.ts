@@ -1,11 +1,27 @@
-import { deletedAtOf, listAudit, type AuditEntry } from "../db/audit.ts";
+import {
+  deletedAtOf,
+  getAudit,
+  insertAudit,
+  listAudit,
+  type AuditEntry,
+} from "../db/audit.ts";
 import { groupsForMember } from "../db/groups.ts";
-import { getExpense } from "../db/expenses.ts";
+import {
+  getExpense,
+  updateExpense,
+  type ExpenseWrite,
+} from "../db/expenses.ts";
 import { getMembers } from "../db/members.ts";
 import { getPayment } from "../db/payments.ts";
+import { transaction } from "../db/transaction.ts";
 import { formatCents } from "../domain/money.ts";
 import { requireGroup, restoreDeadline, type Ctx } from "./context.ts";
-import { mayEdit as mayEditExpense } from "./expenses.ts";
+import { conflict, forbidden, notFound } from "./errors.ts";
+import {
+  getExpense as expenseView,
+  mayEdit as mayEditExpense,
+  type ExpenseView,
+} from "./expenses.ts";
 import { mayEdit as mayEditPayment } from "./payments.ts";
 import { parse } from "./parse.ts";
 import { id } from "./schemas.ts";
@@ -21,6 +37,8 @@ export interface ActivityItem extends AuditEntry {
   restoreUntil: string | null;
   /** The viewer may restore it now, through `/api/{expenses,payments}/[id]/restore`. */
   restorable: boolean;
+  /** An expense edit the viewer may undo now, through `/api/audit/[id]/undo`. */
+  undoable: boolean;
 }
 
 /** Which page an entry opens: attachments live on their expense. */
@@ -30,8 +48,8 @@ function targetOf(a: AuditEntry): "expense" | "payment" | null {
   return null;
 }
 
-/** Whoever could delete it may restore it. */
-function mayRestore(ctx: Ctx, target: "expense" | "payment", id: number) {
+/** Whoever could edit or delete it may restore it or undo its edits. */
+function mayChange(ctx: Ctx, target: "expense" | "payment", id: number) {
   if (target === "expense") {
     const e = getExpense(ctx.db, id, true);
     return e !== undefined && mayEditExpense(ctx, e);
@@ -94,7 +112,9 @@ export function listActivity(
     const restorable =
       until !== null &&
       Date.now() <= until &&
-      mayRestore(ctx, target!, a.entityId);
+      mayChange(ctx, target!, a.entityId);
+    const undoable =
+      editUndoable(a) && live && mayChange(ctx, "expense", a.entityId);
     const actorIsYou = a.userId === ctx.user.id;
     const actor = actorIsYou ? "You" : a.userName;
     const d = a.data;
@@ -112,8 +132,57 @@ export function listActivity(
       else
         sentence = `${actor} recorded ${who(d.fromMember, false)} paying ${who(d.toMember, false)} ${amount}`;
     }
-    return { ...a, actorIsYou, sentence, href, restoreUntil, restorable };
+    return {
+      ...a,
+      actorIsYou,
+      sentence,
+      href,
+      restoreUntil,
+      restorable,
+      undoable,
+    };
   });
+}
+
+/** An expense edit that kept what it replaced, with nothing about the expense since. */
+const editUndoable = (a: AuditEntry) =>
+  a.action === "update" && a.entity === "expense" && a.hasPrevious && a.latest;
+
+/**
+ * Undo an expense edit from the activity: write back the fields it
+ * replaced and record an `undo` entry, in one transaction. Only the latest
+ * change to the expense can be undone (409 once anything happened to it
+ * since, an undo included), and only by whoever may edit it now (403).
+ */
+export function undoAudit(ctx: Ctx, auditId: number): ExpenseView {
+  const a = getAudit(ctx.db, parse(id, auditId));
+  if (!a) throw notFound("Activity entry");
+  requireGroup(ctx, a.groupId);
+  if (a.action !== "update" || a.entity !== "expense" || !a.hasPrevious)
+    throw conflict("Only an edit to an expense can be undone");
+  transaction(ctx.db, () => {
+    const now = getExpense(ctx.db, a.entityId);
+    if (!now) throw conflict("That expense was deleted since");
+    if (!mayEditExpense(ctx, now))
+      throw forbidden(
+        "Only the person who added this expense or someone who paid it can undo its edits",
+      );
+    if (!a.latest)
+      throw conflict(
+        "That expense changed again since; only its latest edit can be undone",
+      );
+    const before = a.previous as ExpenseWrite;
+    updateExpense(ctx.db, now.id, before);
+    insertAudit(ctx.db, {
+      groupId: now.groupId,
+      userId: ctx.user.id,
+      action: "undo",
+      entity: "expense",
+      entityId: now.id,
+      summary: `undid an edit to "${before.title}" (${formatCents(before.totalCents)})`,
+    });
+  });
+  return expenseView(ctx, a.entityId);
 }
 
 const idsOf = (entries: AuditEntry[], target: "expense" | "payment") => [

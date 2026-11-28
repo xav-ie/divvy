@@ -245,3 +245,56 @@ describe("permissions and validation", () => {
     });
   });
 });
+
+describe("undoing an edit", () => {
+  it("POST /api/audit/[id]/undo puts the expense back, once", async () => {
+    const me = (await call("GET", "/api/me", { as: ANA })).body.memberId;
+    const g = (
+      await call("POST", "/api/groups", { as: ANA, body: { name: "Undo" } })
+    ).body.id;
+    const expense = (title: string, cents: number) => ({
+      title,
+      date: "2026-01-01",
+      items: [
+        {
+          name: title,
+          unitCents: cents,
+          splitType: "equal",
+          split: { [me]: 1 },
+        },
+      ],
+      payers: { [me]: cents },
+    });
+    const e = (
+      await call("POST", `/api/groups/${g}/expenses`, {
+        as: ANA,
+        body: expense("Lunch", 1200),
+      })
+    ).body;
+    await call("PUT", `/api/expenses/${e.id}`, {
+      as: ANA,
+      body: expense("Brunch", 1800),
+    });
+    const [edit] = (await call("GET", `/api/groups/${g}/activity`, { as: ANA }))
+      .body;
+    expect(edit).toMatchObject({ action: "update", undoable: true });
+    expect(
+      (await call("POST", `/api/audit/${edit.id}/undo`, { as: EVE })).status,
+    ).toBe(404);
+    expect(
+      await call("POST", `/api/audit/${edit.id}/undo`, { as: ANA }),
+    ).toMatchObject({
+      status: 200,
+      body: { id: e.id, title: "Lunch", totalCents: 1200 },
+    });
+    expect(
+      await call("POST", `/api/audit/${edit.id}/undo`, { as: ANA }),
+    ).toEqual({
+      status: 409,
+      body: {
+        error:
+          "That expense changed again since; only its latest edit can be undone",
+      },
+    });
+  });
+});

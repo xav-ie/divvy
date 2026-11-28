@@ -114,8 +114,9 @@ flake.nix        devShells.default
   payer_member, starts_month (first month that can be due), reminded_month
   (latest due month pushed to the payer), paused, created_by.
   recurring_skips: recurring_id, month, skipped_by, created.
-- audit: who changed what, when (expense/payment create/update/delete), shown
-  in a group activity feed.
+- audit: who changed what, when (expense/payment create/update/delete,
+  restore, undo), shown in a group activity feed. An expense `update` keeps
+  the fields it replaced as JSON (`previous`) so it can be undone.
 
 ## Permissions
 
@@ -199,7 +200,10 @@ flake.nix        devShells.default
   "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
   "Recently deleted" (`?deleted=1`), the deletes of expenses and payments
   that are still deleted, each with Restore while inside the 7 day window
-  for whoever could delete it. Rows link like Home's. On top, "Find an
+  for whoever could delete it. An expense edit that is still the latest
+  change to its expense shows "Undo this edit" to whoever may edit it, which
+  puts the fields back as they were before it (`POST /api/audit/[id]/undo`)
+  and logs "undid an edit". Rows link like Home's. On top, "Find an
   expense" searches titles across your groups (`?q=`, also
   `GET /api/expenses/search?q=`) and lists matches as links. From 600px up,
   "/" or Ctrl+K on any page opens a quick find dialog that matches as you
@@ -283,7 +287,8 @@ with a 4xx on validation/permission errors. Zod for request validation.
 `POST /mcp` serves MCP to a personal access token, acting as its owner.
 Tools: list_groups, list_members,
 add_placeholder, add_expense (with dry_run preview, itemized or simple),
-get_expense, list_expenses, delete_expense, record_payment, balances (per
+get_expense, list_expenses, delete_expense, restore_expense,
+undo_expense_edit (its latest edit), record_payment, balances (per
 person and per group, with the drill-down), list_recurring, add_recurring,
 list_due_bills, add_due_bill (optional amount override; the user asking for it
 is the confirmation), skip_due_bill. Tool
