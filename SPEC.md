@@ -193,7 +193,8 @@ flake.nix        devShells.default
 - **Balance drill-down**: for a person (or person within a group), every bill
   and payment that contributes, newest first, each with its signed effect in
   words ("Dinner: you paid $60, Ana's share $20, so Ana owes you $20") and a
-  running total that ends at the headline number.
+  running total that ends at the headline number. Each line opens its
+  expense or payment; a group's Simplify line opens that group's Balances.
 - **Add/edit expense**: one full-screen form. "Scan receipt" first (when
   scanning is on), a button that fills items from a photo. Title, amount or
   items (toggle "Itemize"), date, who paid (one tap = single payer of the full
