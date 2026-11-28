@@ -22,6 +22,25 @@ test("create a group, add a placeholder and invite them, add a roommate by email
     "🏠 Maple St",
   );
   await expect(page.getByRole("status")).toHaveText("Created Maple St");
+  // Export CSV and the group's activity sit in the More menu, not on the page.
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const menu = page.getByRole("list", { name: "Group actions" });
+  await expect(menu).toBeHidden();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(menu.getByRole("link")).toHaveText([
+    "Group settings",
+    "Export CSV",
+    "Activity",
+  ]);
+  await expect(menu.getByRole("link", { name: "Export CSV" })).toHaveAttribute(
+    "href",
+    /\/api\/groups\/\d+\/export$/,
+  );
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(more).toBeFocused();
 
   await page.getByRole("link", { name: "Members" }).click();
   await hydrated(page);
@@ -62,7 +81,9 @@ test("create a group, add a placeholder and invite them, add a roommate by email
   const dee = await as("Dee");
   const deePage = await dee.page();
   await deePage.goto("/groups");
-  await expect(deePage.getByRole("link", { name: /Maple St/ })).toBeVisible();
+  await expect(
+    deePage.getByRole("main").getByRole("link", { name: /Maple St/ }),
+  ).toBeVisible();
 });
 
 test("only the creator can rename, remove members or delete the group", async ({
@@ -94,13 +115,22 @@ test("only the creator can rename, remove members or delete the group", async ({
   await expect(
     benPage.getByRole("button", { name: /^More actions for/ }),
   ).toHaveCount(0);
+  // Settings are the creator's: the group menu has no entry for anyone else.
+  await benPage.getByRole("button", { name: "More", exact: true }).click();
+  await expect(
+    benPage.getByRole("list", { name: "Group actions" }).getByRole("link"),
+  ).toHaveText(["Export CSV", "Activity"]);
 
   const page = await ana.page();
   await page.goto(`/groups/${id}/members`);
   await hydrated(page);
   // Remove hides behind "More"; no red button on every row.
   await expect(page.getByRole("button", { name: "Remove Cy" })).toHaveCount(0);
-  await page.getByRole("button", { name: "More actions for Cy" }).click();
+  // One overflow affordance: an outlined "More" button, not a bare glyph.
+  const more = page.getByRole("button", { name: "More actions for Cy" });
+  await expect(more).toHaveText("More");
+  await expect(more).toHaveClass(/\bbtn-secondary\b/);
+  await more.click();
   await page.getByRole("button", { name: "Remove Cy" }).click();
   await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Removed Cy");
@@ -108,11 +138,30 @@ test("only the creator can rename, remove members or delete the group", async ({
     "Cy",
   );
 
+  // Rename and delete live on their own page, reached from the group menu.
+  await expect(page.getByRole("form", { name: "Group settings" })).toHaveCount(
+    0,
+  );
+  const openSettings = async () => {
+    await page.getByRole("button", { name: "More", exact: true }).click();
+    await page
+      .getByRole("list", { name: "Group actions" })
+      .getByRole("link", { name: "Group settings" })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/groups/${id}/settings$`));
+    await hydrated(page);
+  };
+  await openSettings();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Group settings",
+  );
   await page.getByLabel("Group name").fill("Cabin");
   await page.getByRole("button", { name: "Save group" }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${id}$`));
   await expect(page.getByRole("status")).toHaveText("Group saved");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cabin");
 
+  await openSettings();
   await page.getByRole("button", { name: "Delete group" }).click();
   await page
     .getByRole("group", { name: /Delete Cabin/ })
@@ -148,7 +197,9 @@ test("with groups, New group opens the form on demand and Cancel closes it", asy
   const page = await ana.page();
   await page.goto("/groups");
   await hydrated(page);
-  await expect(page.getByRole("link", { name: /Maple St/ })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /Maple St/ }),
+  ).toBeVisible();
   await expect(page.getByRole("form", { name: "New group" })).toHaveCount(0);
   await page.getByRole("button", { name: "New group" }).click();
   const form = page.getByRole("form", { name: "New group" });

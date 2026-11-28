@@ -34,11 +34,14 @@ test("add a simple expense split equally", async ({ as }) => {
   const page = await ana.page();
 
   await page.goto(`/groups/${groupId}`);
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await hydrated(page);
 
   // Inline validation before anything is filled in.
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByText("Give the expense a title")).toBeVisible();
   await expect(page.getByText("Enter an amount above $0.00")).toBeVisible();
 
@@ -56,7 +59,7 @@ test("add a simple expense split equally", async ({ as }) => {
     .locator("span.font-medium")
     .textContent())!;
   await expect(page.getByTestId("total")).toHaveText("$10.00");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
   await expect(page.getByRole("status")).toHaveText("Added Pizza");
@@ -104,7 +107,7 @@ test("itemized dinner with tax and tip splits to 40.96 / 33.28 / 21.76 / 37.12",
   await expect(share(summary, "Ben")).toContainText("$33.28");
   await expect(share(summary, "Cy")).toContainText("$21.76");
   await expect(share(summary, "Dee")).toContainText("$37.12");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Added Dinner");
 
   await page.getByRole("link", { name: /Dinner/ }).click();
@@ -127,14 +130,19 @@ test("several people paid", async ({ as }) => {
   await hydrated(page);
   await page.getByLabel("Title").fill("Groceries");
   await page.getByLabel("Amount").fill("90");
-  await page.getByRole("button", { name: "Several people paid" }).click();
+  const several = page.getByRole("button", { name: "Several people paid" });
+  await expect(several).toHaveClass(/\bbtn-secondary\b/);
+  await several.click();
+  await expect(
+    page.getByRole("button", { name: "One person paid" }),
+  ).toHaveClass(/\bbtn-secondary\b/);
   await expect(page.getByLabel("You paid")).toHaveValue("90.00");
   await page.getByLabel("You paid").fill("60");
   await expect(page.getByTestId("remaining")).toHaveText(
     "$30.00 left to assign",
   );
 
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Paid amounts add up to $60.00 but the total is $90.00",
   );
@@ -143,7 +151,7 @@ test("several people paid", async ({ as }) => {
   await expect(page.getByTestId("remaining")).toHaveText(
     "Paid amounts match the total.",
   );
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Added Groceries");
   await page.getByRole("link", { name: /Groceries/ }).click();
   await expect(page.getByText("You paid $60.00")).toBeVisible();
@@ -184,7 +192,7 @@ test("only whoever added or paid an expense can change it", async ({ as }) => {
   await expect(page.getByLabel("Title")).toHaveValue("Internet");
   await page.getByLabel("Title").fill("Fiber internet");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved Fiber internet");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Fiber internet",
@@ -213,7 +221,35 @@ test("a payer can edit an expense someone else added", async ({ as }) => {
   await page.getByRole("link", { name: "Edit expense" }).click();
   await hydrated(page);
   await page.getByLabel("Amount").fill("70");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Gas");
   await expect(page.getByText("Ana owes you $35.00")).toBeVisible();
+});
+
+test("Add expense from Home and Groups asks for the group", async ({ as }) => {
+  const ana = await as("Ana");
+  const flat = await seedGroup(ana, [], "Flat");
+  const page = await ana.page();
+
+  // One group: Add expense goes straight to its form.
+  await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Add expense" })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${flat}/expenses/new$`));
+
+  await seedGroup(ana, [], "Trip");
+  for (const start of ["/", "/groups"]) {
+    await page.goto(start);
+    const add = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Add expense" });
+    await add.click();
+    await expect(page).toHaveURL(/\/expenses\/new$/);
+    await expect(page.getByText("Add it to which group?")).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "Your groups" }).getByRole("link"),
+    ).toHaveCount(2);
+  }
 });

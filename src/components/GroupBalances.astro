@@ -1,0 +1,146 @@
+---
+import Avatar from "./Avatar.tsx";
+import Chevron from "./Chevron.astro";
+import RichText from "./RichText.astro";
+import SimplifySwitch from "./SimplifySwitch.tsx";
+import VenmoPay from "./VenmoPay.tsx";
+import type { GroupBalances, BalanceRow } from "../services/balances.ts";
+import type { GroupDetail } from "../services/groups.ts";
+import { venmoPlan } from "../services/venmo.ts";
+
+interface Props {
+  group: GroupDetail;
+  balances: GroupBalances;
+}
+
+/**
+ * A group's balances: who owes whom (or the simplified payments, per the
+ * group's switch) with Settle up per row, then each person's total.
+ */
+const { group, balances } = Astro.props;
+const { ctx } = Astro.locals;
+const me = ctx.user.memberId;
+// The cast for the sentence colorizer: ids make hues stable across renames.
+const people = group.members.map((m) => ({ id: m.id, name: m.name }));
+const viewer = { id: me };
+// A Venmo pay link on the rows you owe, in the list the group's setting uses.
+const payFor = (d: BalanceRow, cls: string) => {
+  if (d.from !== me || cls !== (balances.simplify ? "simplified" : "pairs"))
+    return null;
+  const pay = venmoPlan(ctx, d.to, group.id)?.pays[0];
+  return pay?.cents === d.cents ? pay : null;
+};
+const settleHref = (d: BalanceRow) =>
+  `/settle?groupId=${group.id}&from=${d.from}&to=${d.to}&cents=${d.cents}`;
+const key = (rows: BalanceRow[]) =>
+  rows
+    .map((d) => `${d.from}>${d.to}:${d.cents}`)
+    .sort()
+    .join();
+const sameRows = (a: BalanceRow[], b: BalanceRow[]) => key(a) === key(b);
+const otherOf = (d: BalanceRow) => (d.from === me ? d.to : d.from);
+const placeholder = new Set(
+  group.members.filter((m) => m.placeholder).map((m) => m.id),
+);
+/** Whose face a balance row shows: the other person, or the one who owes. */
+const faceOf = (d: BalanceRow) => {
+  const id = d.involvesYou ? otherOf(d) : d.from;
+  return { id, name: id === d.from ? d.fromName : d.toName };
+};
+---
+
+<div class="space-y-4">
+  <div class="simplify flex flex-col gap-3">
+    <SimplifySwitch
+      client:load
+      groupId={group.id}
+      on={balances.simplify}
+      noChange={sameRows(balances.pairs, balances.simplified)}
+    />
+    {[
+      { rows: balances.pairs, cls: "pairs", label: "Who owes whom" },
+      {
+        rows: balances.simplified,
+        cls: "simplified",
+        label: "Simplified payments",
+      },
+    ].map(({ rows, cls, label }) => (
+      <div class={cls}>
+        {rows.length === 0 ? (
+          <p class="card p-4">Everyone is settled up.</p>
+        ) : (
+          <ul
+            class="card divide-y divide-line overflow-hidden"
+            aria-label={label}
+          >
+            {rows.map((d) => (
+              <li class="flex flex-wrap items-center gap-2 px-4 py-3">
+                <Avatar
+                  name={faceOf(d).name}
+                  id={faceOf(d).id}
+                  placeholder={placeholder.has(faceOf(d).id)}
+                />
+                {d.involvesYou ? (
+                  <a
+                    href={`/people/${otherOf(d)}?groupId=${group.id}`}
+                    class="flex min-h-11 min-w-0 flex-1 items-center gap-2 hover:underline"
+                  >
+                    <span class="flex-1">
+                      <RichText
+                        text={d.sentence}
+                        people={people}
+                        viewer={viewer}
+                      />
+                    </span>
+                    <Chevron />
+                  </a>
+                ) : (
+                  <span class="flex min-h-11 min-w-0 flex-1 items-center">
+                    <span>
+                      <RichText
+                        text={d.sentence}
+                        people={people}
+                        viewer={viewer}
+                      />
+                    </span>
+                  </span>
+                )}
+                <a
+                  href={settleHref(d)}
+                  class="btn btn-secondary text-sm"
+                  aria-label={`Settle up: ${d.sentence}`}
+                >
+                  Settle up
+                </a>
+                {payFor(d, cls) && (
+                  <div class="w-full">
+                    <VenmoPay client:load {...payFor(d, cls)!} />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    ))}
+  </div>
+  <div>
+    <h2 class="mb-2 text-sm font-semibold tracking-wide text-muted uppercase">
+      In total
+    </h2>
+    <ul class="card divide-y divide-line" aria-label="Totals per person">
+      {balances.members.map((m) => (
+        <li class="flex items-center gap-3 px-4 py-3">
+          <Avatar
+            name={m.name}
+            id={m.memberId}
+            placeholder={placeholder.has(m.memberId)}
+          />
+          <span class="min-w-0 flex-1">
+            <RichText text={m.sentence} people={people} viewer={viewer} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>

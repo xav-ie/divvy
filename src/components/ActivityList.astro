@@ -2,6 +2,8 @@
 import { formatTime } from "../client/format.ts";
 import type { ActivityItem } from "../services/activity.ts";
 import Avatar from "./Avatar.tsx";
+import Chevron from "./Chevron.astro";
+import RestoreButton from "./RestoreButton.tsx";
 import RichText from "./RichText.astro";
 import type { PersonRef } from "../client/colorize.ts";
 
@@ -13,31 +15,81 @@ interface Props {
   people?: PersonRef[];
   /** The viewer's member id, so "you" is colored too. */
   viewerId?: number;
+  /** Offer Restore under deletes the viewer may still undo. */
+  restore?: boolean;
+  /** Shown when there are no items. */
+  empty?: string;
 }
-const { items, groups, people = [], viewerId } = Astro.props;
+const {
+  items,
+  groups,
+  people = [],
+  viewerId,
+  restore = false,
+  empty = "Nothing has happened yet.",
+} = Astro.props;
 ---
 
 {items.length === 0 ? (
-  <p class="card p-4 text-muted">Nothing has happened yet.</p>
+  <p class="card p-4 text-muted">{empty}</p>
 ) : (
-  <ul class="card divide-y divide-line" aria-label="Activity">
-    {items.map((a) => (
-      <li class="flex gap-3 px-4 py-3">
-        <Avatar name={a.userName} id={a.actorMemberId ?? undefined} />
-        <div class="min-w-0 flex-1">
-          <p>
-            <RichText
-              text={a.sentence}
-              people={people}
-              viewer={viewerId !== undefined ? { id: viewerId } : undefined}
-            />
-          </p>
-          <p class="text-sm text-muted">
-            {formatTime(a.created)}
-            {groups?.get(a.groupId) && <> · {groups.get(a.groupId)}</>}
-          </p>
-        </div>
-      </li>
-    ))}
+  <ul class="card divide-y divide-line overflow-hidden" aria-label="Activity">
+    {items.map((a) => {
+      const body = (
+        <>
+          <Avatar name={a.userName} id={a.actorMemberId ?? undefined} />
+          <div class="min-w-0 flex-1">
+            <p>
+              <RichText
+                text={a.sentence}
+                people={people}
+                viewer={viewerId !== undefined ? { id: viewerId } : undefined}
+              />
+            </p>
+            <p class="text-sm text-muted">
+              {formatTime(a.created)}
+              {groups?.get(a.groupId) && <> · {groups.get(a.groupId)}</>}
+            </p>
+          </div>
+        </>
+      );
+      return (
+        <li>
+          {a.href ? (
+            <a href={a.href} class="row-link">
+              {body}
+              <Chevron />
+            </a>
+          ) : (
+            <div class="flex gap-3 px-4 py-3">{body}</div>
+          )}
+          {restore && a.restoreUntil && (
+            <div class="px-4 pb-3 pl-16 text-sm text-muted">
+              {a.restorable ? (
+                <>
+                  <RestoreButton
+                    client:load
+                    url={`/api/${a.entity}s/${a.entityId}/restore`}
+                    label={`Restore: ${a.sentence}`}
+                    done={
+                      a.entity === "payment"
+                        ? "Payment restored"
+                        : "Expense restored"
+                    }
+                  />
+                  <p class="mt-1">
+                    Can be restored until {formatTime(a.restoreUntil)}
+                  </p>
+                </>
+              ) : Date.parse(a.restoreUntil) < Date.now() ? (
+                "Deleted too long ago to restore"
+              ) : (
+                `Only whoever could delete this ${a.entity} can restore it`
+              )}
+            </div>
+          )}
+        </li>
+      );
+    })}
   </ul>
 )}

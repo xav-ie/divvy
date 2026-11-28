@@ -49,13 +49,13 @@ export default function AssistantAccess({
   const live = tokens?.filter((t) => !t.revoked) ?? [];
 
   return (
-    <section className="mt-8" aria-labelledby="assistant-access">
-      <h2
+    <section aria-labelledby="assistant-access">
+      <h3
         id="assistant-access"
         className="mb-2 text-sm font-semibold tracking-wide text-muted uppercase"
       >
         Assistant access
-      </h2>
+      </h3>
       <div className="card space-y-4 p-4">
         <div>
           <p className="text-sm text-muted">

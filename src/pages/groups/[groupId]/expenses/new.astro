@@ -4,6 +4,7 @@ import Skeleton from "../../../../components/Skeleton.astro";
 import Layout from "../../../../layouts/Layout.astro";
 import { ServiceError } from "../../../../services/errors.ts";
 import { getGroup } from "../../../../services/groups.ts";
+import { duePrefill } from "../../../../services/recurring.ts";
 
 const { ctx } = Astro.locals;
 let group;
@@ -15,6 +16,24 @@ try {
 }
 // A photo shared to divvy (src/pages/share.ts), read once the form opens.
 const receipt = Number(Astro.url.searchParams.get("receipt")) || undefined;
+// "Add it" on a due repeating bill: `?recurring=<id>&month=YYYY-MM`.
+const recurringId = Astro.url.searchParams.get("recurring");
+let repeating;
+let notDue = "";
+if (recurringId) {
+  try {
+    repeating = duePrefill(
+      ctx,
+      Number(recurringId),
+      Astro.url.searchParams.get("month"),
+    );
+    if (repeating.groupId !== group.id) return Astro.rewrite("/404");
+  } catch (err) {
+    if (!(err instanceof ServiceError)) throw err;
+    if (err.status === 404) return Astro.rewrite("/404");
+    notDue = err.message;
+  }
+}
 ---
 
 <Layout
@@ -29,18 +48,28 @@ const receipt = Number(Astro.url.searchParams.get("receipt")) || undefined;
   ]}
   form
 >
-  <ExpenseEditor
-    client:only="react"
-    groupId={group.id}
-    me={ctx.user.memberId}
-    sharedReceiptId={receipt}
-    members={group.members.map((m) => ({
-      id: m.id,
-      name: m.name,
-      isYou: m.isYou,
-      placeholder: m.placeholder,
-    }))}
-  >
-    <Skeleton slot="fallback" rows={5} />
-  </ExpenseEditor>
+  {notDue ? (
+    <div class="card p-4" role="status">
+      <p>{notDue}.</p>
+      <a href={`/groups/${group.id}`} class="btn btn-secondary mt-3 w-full">
+        Back to {group.name}
+      </a>
+    </div>
+  ) : (
+    <ExpenseEditor
+      client:only="react"
+      groupId={group.id}
+      me={ctx.user.memberId}
+      sharedReceiptId={receipt}
+      repeating={repeating}
+      members={group.members.map((m) => ({
+        id: m.id,
+        name: m.name,
+        isYou: m.isYou,
+        placeholder: m.placeholder,
+      }))}
+    >
+      <Skeleton slot="fallback" rows={5} />
+    </ExpenseEditor>
+  )}
 </Layout>

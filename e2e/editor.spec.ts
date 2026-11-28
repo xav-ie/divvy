@@ -25,6 +25,9 @@ test("itemize off and on keeps the items and carries the total", async ({
   await second.getByLabel("Item 2", { exact: true }).fill("Bread");
   await second.getByLabel("Price each").fill("4");
   await expect(page.getByTestId("total")).toHaveText("$24.00");
+  await expect(
+    second.getByRole("button", { name: "Remove Bread" }),
+  ).toHaveClass(/\bbtn-secondary\b/);
 
   // Off carries the items' total into Amount.
   await itemize.click();
@@ -78,7 +81,7 @@ test("an empty form shows one message per empty field", async ({ as }) => {
   const page = await ana.page();
   await page.goto(`/groups/${groupId}/expenses/new`);
   await hydrated(page);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByText("Give the expense a title")).toHaveCount(1);
   await expect(page.getByText("Enter an amount above $0.00")).toHaveCount(1);
   await expect(
@@ -92,6 +95,7 @@ test("leaving a half-filled form asks first", async ({ as }) => {
   const page = await ana.page();
   // Back to the group: the back button on phones, the breadcrumb on desktop.
   const toGroup = page
+    .getByRole("banner")
     .getByRole("link", { name: /Flat/ })
     .filter({ visible: true });
   await page.goto(`/groups/${groupId}/expenses/new`);
@@ -100,7 +104,10 @@ test("leaving a half-filled form asks first", async ({ as }) => {
   // Untouched forms leave without asking.
   await toGroup.click();
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await hydrated(page);
 
   await page.getByLabel("Title").fill("Half done");
@@ -126,11 +133,14 @@ test("leaving a half-filled form asks first", async ({ as }) => {
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
 
   // Saving never asks.
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await hydrated(page);
   await page.getByLabel("Title").fill("Snacks");
   await page.getByLabel("Amount").fill("5");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Added Snacks");
 });
 
@@ -156,6 +166,7 @@ test("deleting an expense or payment can be undone from the toast", async ({
   // The same expense comes back, not a copy.
   await expect(row).toHaveAttribute("href", `/expenses/${id}`);
   await row.click();
+  await expect(page).toHaveURL(new RegExp(`/expenses/${id}$`));
   await expect(page.getByText("Ben owes you $20.00")).toBeVisible();
 
   const pay = await ben.api.post(`/api/groups/${groupId}/payments`, {
@@ -168,7 +179,7 @@ test("deleting an expense or payment can be undone from the toast", async ({
   });
   expect(pay.ok()).toBe(true);
   await page.goto(`/groups/${groupId}`);
-  await page.getByText("Ben paid you $20.00").click();
+  await page.getByRole("link", { name: /Ben paid you.*\$20\.00/ }).click();
   await page.getByRole("button", { name: "Delete payment" }).click();
   await page
     .getByRole("group", { name: /Delete the payment/ })
@@ -177,7 +188,9 @@ test("deleting an expense or payment can be undone from the toast", async ({
   await expect(page.getByRole("status")).toContainText("Payment deleted");
   await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status")).toContainText("Payment restored");
-  await expect(page.getByText("Ben paid you $20.00")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Ben paid you.*\$20\.00/ }),
+  ).toBeVisible();
 });
 
 test("editing keeps the category; one-person items read 'Only you'", async ({
@@ -210,7 +223,7 @@ test("editing keeps the category; one-person items read 'Only you'", async ({
   await page.getByRole("link", { name: "Edit expense" }).click();
   await hydrated(page);
   await page.getByLabel("Title").fill("Coffee beans");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Coffee beans");
   const saved = await (await ana.api.get(`/api/expenses/${id}`)).json();
   expect(saved.category).toBe("food");
@@ -236,7 +249,7 @@ test("an expired sign-in says so and offers a reload", async ({ as }) => {
   );
   await page.getByLabel("Title").fill("Milk");
   await page.getByLabel("Amount").fill("3");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("alert")).toContainText("Your sign-in expired.");
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
 });
@@ -309,7 +322,7 @@ test("editing keeps a percent tax as a percent and recomputes it", async ({
     .getByLabel("Price each")
     .fill("30");
   await expect(page.getByTestId("total")).toHaveText("$43.20");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Lunch");
   await expect(page.getByText("$43.20", { exact: true })).toBeVisible();
   await expect(page.getByText("Tax (8%)")).toBeVisible();

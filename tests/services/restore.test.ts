@@ -18,10 +18,9 @@ import {
   restorePayment,
 } from "../../src/services/payments.ts";
 import {
-  billDue,
-  billRecurring,
+  addDue,
   createRecurring,
-  listRecurring,
+  listDue,
 } from "../../src/services/recurring.ts";
 import { setup, simpleExpense, type Setup } from "../helpers.ts";
 import { run } from "../../src/db/rows.ts";
@@ -112,9 +111,9 @@ describe("soft delete and restore", () => {
       );
     }));
 
-  it("takes a recurring month back, or 409s if it was billed again", () =>
+  it("takes a repeating bill's month back, or 409s if it was added again", () =>
     setup(async (fx) => {
-      const { db, ana, g, a } = house(fx);
+      const { ana, g, a } = house(fx);
       const t = createRecurring(
         ana,
         g.id,
@@ -127,16 +126,30 @@ describe("soft delete and restore", () => {
         },
         "2026-02-01",
       );
-      const { expenseId } = billDue(db, "2026-03-02").billed[0]!;
+      const expenseId = addDue(
+        ana,
+        t.id,
+        { month: "2026-03" },
+        undefined,
+        "2026-03-02",
+      ).id;
       deleteExpense(ana, expenseId);
       restoreExpense(ana, expenseId);
-      expect(listRecurring(ana, g.id, "2026-03-02")[0]).toMatchObject({
-        status: "billed",
-        lastMonth: "2026-03",
-      });
+      // February is still due; March is handled again.
+      expect(listDue(ana, g.id, "2026-03-02").map((d) => d.month)).toEqual([
+        "2026-02",
+      ]);
 
       deleteExpense(ana, expenseId);
-      const again = billRecurring(ana, t.id, {}, "2026-03-02");
+      const again = {
+        expenseId: addDue(
+          ana,
+          t.id,
+          { month: "2026-03" },
+          undefined,
+          "2026-03-02",
+        ).id,
+      };
       let err: unknown;
       try {
         restoreExpense(ana, expenseId);

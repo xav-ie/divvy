@@ -1,6 +1,8 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
 import Chevron from "../components/Chevron.astro";
+import DueBills from "../components/DueBills.tsx";
+import GroupList from "../components/GroupList.astro";
 import Piggy from "../components/Piggy.astro";
 import RichText from "../components/RichText.astro";
 import Avatar from "../components/Avatar.tsx";
@@ -12,8 +14,9 @@ import { listActivity } from "../services/activity.ts";
 import { myTurns } from "../services/chores.ts";
 import { day } from "../client/format.ts";
 import { todayLocal } from "../domain/recurring.ts";
-import { homeSummary } from "../services/balances.ts";
+import { groupSummaries, homeSummary } from "../services/balances.ts";
 import { listGroups } from "../services/groups.ts";
+import { listDue } from "../services/recurring.ts";
 import { singleGroupPay, venmoPlan } from "../services/venmo.ts";
 
 const { ctx } = Astro.locals;
@@ -37,133 +40,167 @@ const plans = new Map(
     .filter((p) => p.cents < 0)
     .map((p) => [p.memberId, venmoPlan(ctx, p.memberId)]),
 );
+// Nothing owed: show where to start instead, with every group and where you stand.
+const settledGroups =
+  groups.length > 0 && summary.people.length === 0 ? groupSummaries(ctx) : [];
 const today = todayLocal();
 const turns = myTurns(ctx, groups, today);
 const groupNames = new Map(
   groups.map((g) => [g.id, `${g.emoji} ${g.name}`.trim()]),
 );
+// Repeating bills waiting for someone, across every group.
+const due = listDue(ctx).map((d) => ({
+  ...d,
+  groupName: groups.length > 1 ? groupNames.get(d.groupId) : undefined,
+}));
 ---
 
 <Layout title="Home">
-  <p class="display" data-testid="overall">
-    {summary.sentence}
-  </p>
-  <InstallBanner client:only="react" />
-
-  {groups.length === 0 ? (
-    <div class="card mt-6 p-4">
-      <Piggy class="mx-auto h-16 w-16" />
-      <p class="mt-3 text-center">
-        Start by creating a group for your household.
+  {/* From 1200px two columns: balances on the left, activity on the right. */}
+  <div class="expanded:grid expanded:grid-cols-2 expanded:items-start expanded:gap-8">
+    <div class="min-w-0">
+      <DueBills client:load bills={due} />
+      <p class="display" data-testid="overall">
+        {summary.sentence}
       </p>
-      <a href="/groups" class="btn btn-primary mt-3 w-full">
-        Create a group
-      </a>
-    </div>
-  ) : summary.people.length > 0 ? (
-    <section class="mt-6" aria-labelledby="people-h">
-      <h2
-        id="people-h"
-        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
-      >
-        Balances
-      </h2>
-      <ul class="card divide-y divide-line overflow-hidden">
-        {summary.people.map((p) => (
-          <li>
-            <a href={`/people/${p.memberId}`} class="row-link">
-              <Avatar
-                name={p.name}
-                id={p.memberId}
-                placeholder={placeholders.has(p.memberId)}
-              />
-              <span class="flex-1">
-                <RichText
-                  text={p.sentence}
-                  people={people}
-                  viewer={{ id: me }}
-                />
-              </span>
-              <Chevron />
-            </a>
-            {plans.get(p.memberId) &&
-              (singleGroupPay(plans.get(p.memberId)!) ? (
-                <div class="px-4 pb-3">
-                  <VenmoPay
-                    client:load
-                    {...singleGroupPay(plans.get(p.memberId)!)!}
-                  />
-                </div>
-              ) : plans.get(p.memberId)!.pays.length > 0 ? (
-                <div class="px-4 pb-3">
-                  <a
-                    href={`/people/${p.memberId}`}
-                    class="btn btn-secondary w-full"
-                  >
-                    Pay per group on Venmo
-                  </a>
-                </div>
-              ) : null)}
-          </li>
-        ))}
-      </ul>
-    </section>
-  ) : null}
+      <InstallBanner client:only="react" />
 
-  {turns.length > 0 && (
-    <section class="mt-6" aria-labelledby="chores-h">
-      <h2
-        id="chores-h"
-        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
-      >
-        Your chores
-      </h2>
-      <ul class="card divide-y divide-line overflow-hidden">
-        {turns.map((t) => (
-          <li>
-            <a href={`/groups/${t.groupId}?tab=chores`} class="row-link">
-              <span class="min-w-0 flex-1">
-                <span
-                  class:list={[
-                    "block font-medium",
-                    t.turn.start <= today && "text-accent",
-                  ]}
-                >
-                  <RichText
-                    text={
-                      t.turn.start <= today
-                        ? `${t.chore}: you're up until ${day(t.turn.end)}`
-                        : `${t.chore}: your next turn starts ${day(t.turn.start)}`
-                    }
-                    viewer={{ id: me }}
+      {groups.length === 0 ? (
+        <div class="card mt-6 p-4">
+          <Piggy class="mx-auto h-16 w-16" />
+          <p class="mt-3 text-center">
+            Start by creating a group for your household.
+          </p>
+          <a href="/groups" class="btn btn-primary mt-3 w-full">
+            Create a group
+          </a>
+        </div>
+      ) : summary.people.length > 0 ? (
+        <section class="mt-6" aria-labelledby="people-h">
+          <h2
+            id="people-h"
+            class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+          >
+            Balances
+          </h2>
+          <ul class="card divide-y divide-line overflow-hidden">
+            {summary.people.map((p) => (
+              <li>
+                <a href={`/people/${p.memberId}`} class="row-link">
+                  <Avatar
+                    name={p.name}
+                    id={p.memberId}
+                    placeholder={placeholders.has(p.memberId)}
                   />
-                </span>
-                {groups.length > 1 && (
-                  <span class="block text-sm text-muted">
-                    {groupNames.get(t.groupId)}
+                  <span class="flex-1">
+                    <RichText
+                      text={p.sentence}
+                      people={people}
+                      viewer={{ id: me }}
+                    />
                   </span>
-                )}
-              </span>
-              <Chevron />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
+                  <Chevron />
+                </a>
+                {plans.get(p.memberId) &&
+                  (singleGroupPay(plans.get(p.memberId)!) ? (
+                    <div class="px-4 pb-3">
+                      <VenmoPay
+                        client:load
+                        {...singleGroupPay(plans.get(p.memberId)!)!}
+                      />
+                    </div>
+                  ) : plans.get(p.memberId)!.pays.length > 0 ? (
+                    <div class="px-4 pb-3">
+                      <a
+                        href={`/people/${p.memberId}`}
+                        class="btn btn-secondary w-full"
+                      >
+                        Pay per group on Venmo
+                      </a>
+                    </div>
+                  ) : null)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <>
+          <div class="card mt-6 p-4">
+            <p class="text-center">
+              Nobody owes anything right now. Add an expense when someone pays
+              for something you share.
+            </p>
+          </div>
+          <section class="mt-6" aria-labelledby="groups-h">
+            <h2
+              id="groups-h"
+              class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+            >
+              Your groups
+            </h2>
+            <GroupList groups={settledGroups} />
+          </section>
+        </>
+      )}
 
-  <section class="mt-8" aria-labelledby="activity-h">
-    <h2
-      id="activity-h"
-      class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
-    >
-      Recent activity
-    </h2>
-    <ActivityList
-      items={activity}
-      groups={groupNames}
-      people={people}
-      viewerId={me}
-    />
-  </section>
+      {turns.length > 0 && (
+        <section class="mt-6" aria-labelledby="chores-h">
+          <h2
+            id="chores-h"
+            class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+          >
+            Your chores
+          </h2>
+          <ul class="card divide-y divide-line overflow-hidden">
+            {turns.map((t) => (
+              <li>
+                <a href={`/groups/${t.groupId}?tab=chores`} class="row-link">
+                  <span class="min-w-0 flex-1">
+                    <span
+                      class:list={[
+                        "block font-medium",
+                        t.turn.start <= today && "text-accent",
+                      ]}
+                    >
+                      <RichText
+                        text={
+                          t.turn.start <= today
+                            ? `${t.chore}: you're up until ${day(t.turn.end)}`
+                            : `${t.chore}: your next turn starts ${day(t.turn.start)}`
+                        }
+                        viewer={{ id: me }}
+                      />
+                    </span>
+                    {groups.length > 1 && (
+                      <span class="block text-sm text-muted">
+                        {groupNames.get(t.groupId)}
+                      </span>
+                    )}
+                  </span>
+                  <Chevron />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+    <section class="mt-8 min-w-0 expanded:mt-0" aria-labelledby="activity-h">
+      <h2
+        id="activity-h"
+        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+      >
+        Recent activity
+      </h2>
+      <ActivityList
+        items={activity}
+        groups={groupNames}
+        people={people}
+        viewerId={me}
+      />
+      <a href="/activity" class="btn btn-secondary mt-3 w-full md:w-auto">
+        See all activity
+      </a>
+    </section>
+  </div>
 </Layout>

@@ -183,7 +183,7 @@ export function removeMember(
   );
   if (templates.length)
     throw conflict(
-      `${member.name} is on recurring ${templates.length === 1 ? "bill" : "bills"} ${templates.map((t) => `"${t.title}"`).join(", ")}; edit or delete ${templates.length === 1 ? "it" : "them"} first`,
+      `${member.name} is on repeating ${templates.length === 1 ? "bill" : "bills"} ${templates.map((t) => `"${t.title}"`).join(", ")}; edit or delete ${templates.length === 1 ? "it" : "them"} first`,
     );
   removeGroupMember(ctx.db, group.id, member.id);
 }

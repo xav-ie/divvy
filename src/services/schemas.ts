@@ -120,10 +120,11 @@ export const ExpenseInput = z.object({
   notes: text(5000).default(""),
   /** Set by receipt scanning; the HTTP API strips it. Omit on update to keep the current value. */
   receiptPath: z.string().nullable().optional(),
-  /** Who takes leftover rounding cents (recurring: the template's creator); the HTTP API strips it. */
+  /** Who takes leftover rounding cents (repeating bills: the template's creator); the HTTP API strips it. */
   oddCentsTo: z.number().int().positive().optional(),
-  /** Set by recurring billing; the HTTP API strips it. Omit on update to keep the current value. */
+  /** Set when a repeating bill is added; the HTTP API strips both. Omit on update to keep the current values. */
   recurringId: z.number().int().positive().nullable().optional(),
+  recurringMonth: z.string().nullable().optional(),
 });
 
 export const PaymentInput = z.object({

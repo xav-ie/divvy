@@ -1,6 +1,7 @@
 import { insertAudit } from "../db/audit.ts";
 import { isGroupMember } from "../db/groups.ts";
 import { getMembers } from "../db/members.ts";
+import { getUser } from "../db/users.ts";
 import * as repo from "../db/payments.ts";
 import { transaction } from "../db/transaction.ts";
 import { formatCents } from "../domain/money.ts";
@@ -17,7 +18,7 @@ export interface PaymentView extends repo.Payment {
 }
 
 /** Whoever recorded a payment, paid it or received it may delete it. */
-function mayEdit(ctx: Ctx, p: repo.Payment): boolean {
+export function mayEdit(ctx: Ctx, p: repo.Payment): boolean {
   const me = ctx.user.memberId;
   return (
     p.createdBy === ctx.user.id || p.fromMember === me || p.toMember === me
@@ -125,6 +126,22 @@ export function restorePayment(ctx: Ctx, paymentId: number): PaymentView {
     });
     return view;
   });
+}
+
+export interface PaymentDetail extends PaymentView {
+  /** Name of the user who recorded it. */
+  recordedBy: string;
+}
+
+/** One live payment, if the acting user is in its group; 404 otherwise. */
+export function getPayment(ctx: Ctx, paymentId: number): PaymentDetail {
+  const p = repo.getPayment(ctx.db, parse(id, paymentId));
+  if (!p) throw notFound("Payment");
+  requireGroup(ctx, p.groupId);
+  return {
+    ...describe(ctx, p),
+    recordedBy: getUser(ctx.db, p.createdBy)?.name ?? "Someone",
+  };
 }
 
 /** A group's payments, newest first. */

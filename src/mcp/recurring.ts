@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { formatCents } from "../domain/money.ts";
+import { monthName } from "../domain/recurring.ts";
 import {
-  billRecurring,
+  addDue,
   createRecurring,
+  listDue,
   listRecurring,
+  skipDue,
   type RecurringView,
 } from "../services/recurring.ts";
 import type { Ctx } from "../services/context.ts";
@@ -23,8 +26,8 @@ function recurringOut(ctx: Ctx, t: RecurringView) {
     id: t.id,
     title: t.title,
     dayOfMonth: t.dayOfMonth,
-    amount: formatCents(t.amountCents),
-    amountCents: t.amountCents,
+    usualAmount: formatCents(t.amountCents),
+    usualAmountCents: t.amountCents,
     paidBy: p.names.get(t.payerMemberId) ?? "Someone",
     weights: Object.fromEntries(
       Object.entries(t.split).map(([id, w]) => [
@@ -33,19 +36,23 @@ function recurringOut(ctx: Ctx, t: RecurringView) {
       ]),
     ),
     status: t.status,
-    canBillNow: t.canBillNow,
-    lastMonth: t.lastMonth,
-    startsMonth: t.startsMonth,
+    dueMonths: t.due,
+    nextDue: t.nextDue,
     paused: t.paused,
   };
 }
+
+const monthArg = z
+  .string()
+  .describe("The due month, YYYY-MM, as listed by list_due_bills");
+
+const HOW = `A repeating bill never adds an expense by itself: from its day each month it is due until someone adds it as an expense or skips that month.`;
 
 export const registerRecurring: Register = (server, ctx) => {
   server.registerTool(
     "list_recurring",
     {
-      description:
-        'A group\'s recurring bills (fixed amounts, billed automatically on their day). status: "billed" this month, "due" (its day has come and it will bill automatically), or "upcoming".',
+      description: `A group's repeating bills (monthly templates: title, usual amount, split, payer, day). ${HOW} status: "due" (dueMonths lists the months waiting) or "upcoming" (nextDue is the next date).`,
       inputSchema: { group: groupArg },
       annotations: { readOnlyHint: true },
     },
@@ -60,19 +67,12 @@ export const registerRecurring: Register = (server, ctx) => {
   server.registerTool(
     "add_recurring",
     {
-      description:
-        "Add a monthly recurring bill with a fixed amount (rent, internet, subscriptions); it bills automatically on its day. Bills that change every month (electric, gas) are not recurring: add them as regular expenses with add_expense. Confirm the details with the user before calling.",
+      description: `Add a monthly repeating bill (rent, internet, electric) with its usual amount. ${HOW} Bills that vary fit too: the amount can change each time it is added. Confirm the details with the user before calling.`,
       inputSchema: {
         group: groupArg,
         title: z.string(),
         day_of_month: z.number().int().min(1).max(28),
-        bill_this_month: z
-          .boolean()
-          .optional()
-          .describe(
-            "Bill this month right away; otherwise a day that already passed starts next month",
-          ),
-        amount_cents: centsArg.positive().describe("The fixed monthly amount"),
+        amount_cents: centsArg.positive().describe("The usual monthly amount"),
         paid_by: personArg
           .optional()
           .describe("Who pays the bill; default you"),
@@ -106,25 +106,74 @@ export const registerRecurring: Register = (server, ctx) => {
           amountCents: a.amount_cents,
           split,
           payerMemberId: p.person(a.paid_by ?? "me").id,
-          billThisMonth: a.bill_this_month,
+        });
+        return { recurring: recurringOut(ctx, t) };
+      }),
+  );
+
+  server.registerTool(
+    "list_due_bills",
+    {
+      description: `Repeating bills waiting for someone to add or skip them, oldest first: in one group, or in all of the user's groups. ${HOW}`,
+      inputSchema: {
+        group: groupArg.optional().describe("Default: all your groups"),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    ({ group }) =>
+      handle(() => ({
+        due: listDue(
+          ctx,
+          group === undefined ? undefined : resolveGroup(ctx, group),
+        ).map((d) => ({
+          recurringId: d.recurringId,
+          groupId: d.groupId,
+          title: d.title,
+          month: d.month,
+          monthName: monthName(d.month),
+          date: d.date,
+          usualAmount: formatCents(d.amountCents),
+          usualAmountCents: d.amountCents,
+        })),
+      })),
+  );
+
+  server.registerTool(
+    "add_due_bill",
+    {
+      description:
+        "Add a due repeating bill as an expense for its month: its title, split and payer, dated its day, for the usual amount or amount_cents. Call it only when the user asks to add that bill; their request is the confirmation. The usual amount becomes what was added, so the next month starts from it.",
+      inputSchema: {
+        recurring_id: z.number().int(),
+        month: monthArg,
+        amount_cents: centsArg
+          .positive()
+          .optional()
+          .describe("This month's amount, when it differs from the usual one"),
+      },
+    },
+    (a) =>
+      handle(() => {
+        const e = addDue(ctx, a.recurring_id, {
+          month: a.month,
+          amountCents: a.amount_cents,
         });
         return {
-          recurring: recurringOut(ctx, t),
-          ...(t.expenseId ? { billedExpenseId: t.expenseId } : {}),
+          expenseId: e.id,
+          title: e.title,
+          date: e.date,
+          total: formatCents(e.totalCents),
         };
       }),
   );
 
   server.registerTool(
-    "bill_recurring",
+    "skip_due_bill",
     {
       description:
-        "Create this month's (or an earlier unbilled month's) expense from a recurring bill, for its fixed amount. Normally not needed (bills add themselves on their day); use it when a month's bill was deleted and should be added again. Confirm with the user first.",
-      inputSchema: {
-        recurring_id: z.number().int(),
-        month: z.string().optional().describe("YYYY-MM, default this month"),
-      },
+        "Skip a due repeating bill for one month: nothing is added and it stops being due. Logged in the group's activity. Confirm with the user first.",
+      inputSchema: { recurring_id: z.number().int(), month: monthArg },
     },
-    (a) => handle(() => billRecurring(ctx, a.recurring_id, { month: a.month })),
+    (a) => handle(() => skipDue(ctx, a.recurring_id, { month: a.month })),
   );
 };

@@ -83,17 +83,9 @@ export async function pushesSettled(): Promise<void> {
 /**
  * Push each user their message on every device that wants `kind`, in the
  * background: the change that caused it is already saved and answered.
- * Subscriptions the push service says are gone are forgotten.
+ * Subscriptions the push service says are gone are forgotten. `email` signs
+ * the pushes: the acting user's, or for the daily cron, whoever it is for.
  */
-function deliver(
-  ctx: Ctx,
-  kind: repo.NotifyKind,
-  messages: Map<number, PushMessage>,
-): void {
-  pushTo(ctx.db, ctx.user.email, kind, messages);
-}
-
-/** Like deliver, for pushes nobody's action caused (the daily cron); `email` signs them. */
 export function pushTo(
   db: Db,
   email: string,
@@ -139,7 +131,7 @@ const groupLabel = (ctx: Ctx, groupId: number) => {
   return g ? `${g.emoji} ${g.name}`.trim() : "";
 };
 
-/** Tell everyone else on a new expense what it means for them. Recurring bills stay quiet. */
+/** Tell everyone else on a new expense what it means for them. Repeating bills stay quiet. */
 export function notifyExpense(ctx: Ctx, e: Expense): void {
   if (e.recurringId) return;
   const ids = [...Object.keys(e.shares), ...Object.keys(e.payers)].map(Number);
@@ -159,7 +151,7 @@ export function notifyExpense(ctx: Ctx, e: Expense): void {
       url: `/expenses/${e.id}`,
     });
   }
-  deliver(ctx, "expenses", messages);
+  pushTo(ctx.db, ctx.user.email, "expenses", messages);
 }
 
 /** Tell the payer and payee (whoever didn't record it) about a new payment. */
@@ -180,5 +172,17 @@ export function notifyPayment(ctx: Ctx, p: Payment): void {
       }. ${group}`.trim(),
       url: `/groups/${p.groupId}`,
     });
-  deliver(ctx, "payments", messages);
+  pushTo(ctx.db, ctx.user.email, "payments", messages);
+}
+
+/**
+ * Remind a repeating bill's payer that a month is due. Sent under the New
+ * expenses switch, the push setting closest to bills.
+ */
+export function notifyDue(
+  db: Db,
+  user: { id: number; email: string },
+  message: PushMessage,
+): void {
+  pushTo(db, user.email, "expenses", new Map([[user.id, message]]));
 }

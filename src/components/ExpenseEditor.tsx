@@ -43,6 +43,8 @@ interface Props {
   expense?: SavedExpense & { id: number };
   /** A photo shared to divvy: attached, and read when scanning is on. */
   sharedReceiptId?: number;
+  /** "Add it" on a due repeating bill: the form starts from it, and saving handles that month. */
+  repeating?: { recurringId: number; month: string; expense: SavedExpense };
 }
 
 interface ScanResult {
@@ -72,11 +74,12 @@ export default function ExpenseEditor({
   me,
   expense,
   sharedReceiptId,
+  repeating,
 }: Props) {
   const everyone = members.map((m) => m.id);
   const [s, setS] = useState<EditorState>(() =>
-    expense
-      ? fromExpense(expense, me)
+    expense || repeating
+      ? fromExpense(expense ?? repeating!.expense, me)
       : {
           ...emptyState(everyone, me, todayLocal()),
           receiptId: sharedReceiptId ?? null,
@@ -206,7 +209,17 @@ export default function ExpenseEditor({
         await api("PUT", `/api/expenses/${expense.id}`, body);
         goWithToast(`/expenses/${expense.id}`, `Saved ${body.title}`);
       } else {
-        await api("POST", `/api/groups/${groupId}/expenses`, body);
+        await api("POST", `/api/groups/${groupId}/expenses`, {
+          ...body,
+          ...(repeating
+            ? {
+                recurring: {
+                  id: repeating.recurringId,
+                  month: repeating.month,
+                },
+              }
+            : {}),
+        });
         goWithToast(`/groups/${groupId}`, `Added ${body.title}`);
       }
     });
@@ -220,6 +233,45 @@ export default function ExpenseEditor({
       aria-label={expense ? "Edit expense" : "Add expense"}
     >
       <div className="space-y-5">
+        {scanOn && (
+          <label
+            className={`btn btn-secondary w-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${scan.busy ? "cursor-not-allowed opacity-60" : ""}`}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              aria-label="Scan receipt"
+              disabled={scan.busy}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void onScan(f);
+              }}
+            />
+            {scan.busy ? "Reading receipt…" : "Scan receipt"}
+          </label>
+        )}
+        {scan.busy && (
+          <div
+            aria-busy="true"
+            aria-label="Reading the receipt"
+            className="space-y-2"
+          >
+            <p className="text-sm text-muted">
+              Reading the receipt, this can take up to a minute…
+            </p>
+            <div className="skeleton h-10" />
+            <div className="skeleton h-10" />
+          </div>
+        )}
+        <ErrorText>{scan.error}</ErrorText>
+        {scanNote && (
+          <p className="card p-3 text-sm" role="status">
+            {scanNote}
+          </p>
+        )}
+
         <Field
           label="Title"
           value={s.title}
@@ -262,43 +314,7 @@ export default function ExpenseEditor({
             </span>
             Itemize
           </button>
-          {scanOn && (
-            <label className={`chip ${scan.busy ? "opacity-60" : ""}`}>
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                aria-label="Scan receipt"
-                disabled={scan.busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = "";
-                  if (f) void onScan(f);
-                }}
-              />
-              {scan.busy ? "Reading receipt…" : "Scan receipt"}
-            </label>
-          )}
         </div>
-        {scan.busy && (
-          <div
-            aria-busy="true"
-            aria-label="Reading the receipt"
-            className="space-y-2"
-          >
-            <p className="text-sm text-muted">
-              Reading the receipt, this can take up to a minute…
-            </p>
-            <div className="skeleton h-10" />
-            <div className="skeleton h-10" />
-          </div>
-        )}
-        <ErrorText>{scan.error}</ErrorText>
-        {scanNote && (
-          <p className="card p-3 text-sm" role="status">
-            {scanNote}
-          </p>
-        )}
 
         {s.itemize ? (
           <section aria-label="Items" className="space-y-3">
@@ -456,7 +472,7 @@ export default function ExpenseEditor({
             </span>
           </p>
           <button className="btn btn-primary flex-1" disabled={save.busy}>
-            {save.busy ? "Saving…" : "Save"}
+            {save.busy ? "Saving…" : "Save expense"}
           </button>
         </div>
         <div className="mx-auto max-w-3xl">
@@ -496,7 +512,7 @@ function ItemCard(props: {
         {props.canRemove && (
           <button
             type="button"
-            className="btn btn-ghost px-3"
+            className="btn btn-secondary px-3"
             aria-label={`Remove ${item.name || name}`}
             onClick={props.onRemove}
           >
@@ -730,7 +746,7 @@ function Payers(props: {
           </div>
           <button
             type="button"
-            className="btn btn-ghost px-0"
+            className="btn btn-secondary"
             onClick={() =>
               set({
                 several: true,
@@ -770,7 +786,7 @@ function Payers(props: {
           </p>
           <button
             type="button"
-            className="btn btn-ghost px-0"
+            className="btn btn-secondary"
             onClick={() => set({ several: false })}
           >
             One person paid

@@ -3,8 +3,6 @@ import type { LocalDate } from "./types.ts";
 /** `YYYY-MM`. */
 export type Month = string;
 
-export type RecurringStatus = "billed" | "due" | "upcoming";
-
 /** Today on the server's local calendar. */
 export function todayLocal(now = new Date()): LocalDate {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -13,45 +11,65 @@ export function todayLocal(now = new Date()): LocalDate {
 
 export const monthOf = (date: LocalDate): Month => date.slice(0, 7);
 
-/** The month before `month`. */
-export function prevMonth(month: Month): Month {
-  const [y, m] = month.split("-").map(Number) as [number, number];
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
-}
-
 /** The bill's date in `month`: its day of month (1..28 always exists). */
-export const billDate = (month: Month, dayOfMonth: number): LocalDate =>
+export const dueDate = (month: Month, dayOfMonth: number): LocalDate =>
   `${month}-${String(dayOfMonth).padStart(2, "0")}`;
 
-/** Months up to and including `lastMonth` count as billed. */
-export const isBilled = (lastMonth: Month | null, month: Month): boolean =>
-  lastMonth !== null && month <= lastMonth;
-
 /** The month after `month`. */
-export function nextMonth(month: Month): Month {
+function nextMonth(month: Month): Month {
   const [y, m] = month.split("-").map(Number) as [number, number];
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
 }
 
-/** It doesn't bill before its first month. */
-export const notStarted = (
-  startsMonth: Month | null | undefined,
-  month: Month,
-): boolean => startsMonth != null && month < startsMonth;
+/** "March 2026". */
+export const monthName = (month: Month) =>
+  new Date(
+    Number(month.slice(0, 4)),
+    Number(month.slice(5, 7)) - 1,
+    1,
+  ).toLocaleString("en-US", { month: "long", year: "numeric" });
 
-/** Where a template stands this month. */
-export function recurringStatus(
-  t: {
-    dayOfMonth: number;
-    lastMonth: Month | null;
-    startsMonth?: Month | null;
-    manualMonth?: Month | null;
-  },
+/** "Add it": the group's expense form, prefilled from the bill for `month`. */
+export const addDueHref = (b: {
+  groupId: number;
+  recurringId: number;
+  month: Month;
+}) =>
+  `/groups/${b.groupId}/expenses/new?recurring=${b.recurringId}&month=${b.month}`;
+
+interface Template {
+  dayOfMonth: number;
+  /** The first month that can be due; null means only the current one. */
+  startsMonth: Month | null;
+  paused: boolean;
+}
+
+/**
+ * The months a repeating bill is due on `today`, oldest first: every month
+ * from its first through today's whose day has come and that nobody handled
+ * (added as an expense or skipped). Due months never expire. Paused: none.
+ */
+export function dueMonths(
+  t: Template,
+  handled: ReadonlySet<Month>,
   today: LocalDate,
-): RecurringStatus {
-  if (notStarted(t.startsMonth, monthOf(today))) return "upcoming";
-  if (isBilled(t.lastMonth, monthOf(today))) return "billed";
-  // Its bill was deleted this month: offered again by hand.
-  if (t.manualMonth === monthOf(today)) return "due";
-  return Number(today.slice(8, 10)) >= t.dayOfMonth ? "due" : "upcoming";
+): Month[] {
+  if (t.paused) return [];
+  const out: Month[] = [];
+  const last = monthOf(today);
+  for (let m = t.startsMonth ?? last; m <= last; m = nextMonth(m))
+    if (dueDate(m, t.dayOfMonth) <= today && !handled.has(m)) out.push(m);
+  return out;
+}
+
+/** The next date after `today` it comes due: this month's day if still ahead and unhandled, else next month's. */
+export function nextDueDate(
+  t: Template,
+  handled: ReadonlySet<Month>,
+  today: LocalDate,
+): LocalDate {
+  let m = monthOf(today);
+  if (t.startsMonth && t.startsMonth > m) m = t.startsMonth;
+  while (dueDate(m, t.dayOfMonth) <= today || handled.has(m)) m = nextMonth(m);
+  return dueDate(m, t.dayOfMonth);
 }

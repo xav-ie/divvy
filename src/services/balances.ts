@@ -194,6 +194,30 @@ export function groupBalances(ctx: Ctx, groupId: number): GroupBalances {
   };
 }
 
+export interface GroupSummary extends Group {
+  /** Current members, the viewer included. */
+  memberCount: number;
+  /** The viewer's overall position in the group (positive = is owed). */
+  cents: Cents;
+  /** "You are owed $12.00 in total", "You are settled up". */
+  sentence: string;
+}
+
+/** The viewer's groups by name, each with the viewer's position in it. */
+export function groupSummaries(ctx: Ctx): GroupSummary[] {
+  const me = ctx.user.memberId;
+  return groupsForMember(ctx.db, me).map((g) => {
+    const { members } = groupBalances(ctx, g.id);
+    const you = members.find((m) => m.memberId === me)!;
+    return {
+      ...g,
+      memberCount: members.length,
+      cents: you.cents,
+      sentence: you.sentence,
+    };
+  });
+}
+
 /** Rows involving the viewer first, then largest amount first. */
 function youFirst(a: BalanceRow, b: BalanceRow): number {
   return Number(b.involvesYou) - Number(a.involvesYou) || b.cents - a.cents;

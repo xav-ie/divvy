@@ -22,6 +22,9 @@ async function unclickable(page: Page): Promise<string[]> {
   for (const h of handles) {
     await h.scrollIntoViewIfNeeded();
     const problem = await h.evaluate((el) => {
+      // An open popup menu covers what's under it on purpose; check only it.
+      const popup = document.querySelector("[data-menu] ul:not([hidden])");
+      if (popup && !el.closest("[data-menu]")) return null;
       // Center the element away from the sticky header and footer.
       el.scrollIntoView({ block: "center" });
       const r = el.getBoundingClientRect();
@@ -208,7 +211,7 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
   await ana.api.post(`/api/groups/${groupId}/members`, {
     data: { name: "Imogen Castella", email: "imogen.castella@example.com" },
   });
-  // Rows with actions on other screens: a recurring bill and an assistant token.
+  // Rows with actions on other screens: a repeating bill and an assistant token.
   await ana.api.post(`/api/groups/${groupId}/recurring`, {
     data: {
       title: "Internet (Comcast Xfinity) for the whole apartment",
@@ -260,7 +263,7 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     [ana, ben],
     "2026-10-02",
   );
-  await ben.api.post(`/api/groups/${groupId}/payments`, {
+  const pay = await ben.api.post(`/api/groups/${groupId}/payments`, {
     data: {
       fromMember: ben.memberId,
       toMember: ana.memberId,
@@ -269,6 +272,8 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
       note: "Venmo",
     },
   });
+  expect(pay.ok(), await pay.text()).toBe(true);
+  const paymentId = ((await pay.json()) as { id: number }).id;
 
   const screens: Array<[string, string, ((p: Page) => Promise<void>)?]> = [
     ["home", "/"],
@@ -280,9 +285,14 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ],
     ["group-expenses", `/groups/${groupId}`],
     ["group-balances", `/groups/${groupId}?tab=balances`],
-    ["group-recurring", `/groups/${groupId}?recurring=1`],
-    ["group-activity", `/groups/${groupId}?tab=activity`],
+    ["group-recurring", `/groups/${groupId}?tab=recurring`],
     ["members", `/groups/${groupId}?tab=members`],
+    [
+      "group-menu",
+      `/groups/${groupId}`,
+      (p) => p.getByRole("button", { name: "More", exact: true }).click(),
+    ],
+    ["group-settings", `/groups/${groupId}/settings`],
     ["expense-new", `/groups/${groupId}/expenses/new`],
     [
       "expense-new-itemized",
@@ -298,6 +308,9 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ],
     ["expense-detail", `/expenses/${expenseId}`],
     ["expense-edit", `/expenses/${expenseId}/edit`],
+    ["payment-detail", `/payments/${paymentId}`],
+    ["activity", "/activity"],
+    ["activity-deleted", "/activity?deleted=1"],
     ["drill-down", `/people/${ben.memberId}`],
     ["drill-down-group", `/people/${ben.memberId}?groupId=${groupId}`],
     [

@@ -1,0 +1,32 @@
+---
+import Chevron from "./Chevron.astro";
+import type { GroupSummary } from "../services/balances.ts";
+
+interface Props {
+  groups: GroupSummary[];
+}
+
+const { groups } = Astro.props;
+---
+
+<ul class="card divide-y divide-line overflow-hidden" aria-label="Your groups">
+  {groups.map((g) => (
+    <li>
+      <a href={`/groups/${g.id}`} class="row-link">
+        <span class="w-8 text-center text-2xl" aria-hidden="true">
+          {g.emoji || "👥"}
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-medium">{g.name}</span>
+          <span class="block text-sm" data-testid="group-balance">
+            {g.sentence}{" "}
+            <span class="whitespace-nowrap text-muted">
+              · {g.memberCount} {g.memberCount === 1 ? "member" : "members"}
+            </span>
+          </span>
+        </span>
+        <Chevron />
+      </a>
+    </li>
+  ))}
+</ul>

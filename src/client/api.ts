@@ -1,5 +1,5 @@
 /** A failed API call; `message` is the server's `error`, ready to show. */
-export class ApiError extends Error {
+class ApiError extends Error {
   readonly status: number;
   /** Extra fields of the error body, e.g. `existingExpenseId`. */
   readonly data: Record<string, unknown>;

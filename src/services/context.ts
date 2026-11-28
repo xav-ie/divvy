@@ -18,7 +18,11 @@ export function requireGroup(ctx: Ctx, groupId: number): Group {
 }
 
 /** How long a deleted expense or payment can be restored. */
-const RESTORE_DAYS = 7;
+export const RESTORE_DAYS = 7;
+
+/** The last moment something deleted at `deletedAt` can be restored. */
+export const restoreDeadline = (deletedAt: string): number =>
+  Date.parse(deletedAt) + RESTORE_DAYS * 86_400_000;
 
 /** Throws unless `deletedAt` is set and within the restore window. */
 export function requireRestorable(
@@ -27,7 +31,7 @@ export function requireRestorable(
   now = Date.now(),
 ): void {
   if (!deletedAt) throw invalid(`This ${what} isn't deleted`);
-  if (now - Date.parse(deletedAt) > RESTORE_DAYS * 86_400_000)
+  if (now > restoreDeadline(deletedAt))
     throw invalid(
       `This ${what} was deleted more than ${RESTORE_DAYS} days ago and can't be restored`,
     );

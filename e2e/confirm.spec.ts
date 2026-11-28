@@ -43,7 +43,7 @@ test("delete confirmations stay above the bottom bar", async ({ as }) => {
   });
   expect(pay.ok()).toBe(true);
   await page.goto(`/groups/${groupId}`);
-  await page.getByText("Ben paid you $5.00").click();
+  await page.getByRole("link", { name: /Ben paid you.*\$5\.00/ }).click();
   const delPay = page.getByRole("button", { name: "Delete payment" });
   await delPay.evaluate((el) => el.scrollIntoView({ block: "end" }));
   await delPay.click();

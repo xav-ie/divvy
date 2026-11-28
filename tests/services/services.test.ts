@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listActivity } from "../../src/services/activity.ts";
 import {
   groupBalances,
+  groupSummaries,
   homeSummary,
   personDrillDown,
 } from "../../src/services/balances.ts";
@@ -239,6 +240,24 @@ describe("expenses", () => {
 });
 
 describe("balances", () => {
+  it("sums up each of the viewer's groups with their position and member count", () =>
+    setup(async (fx) => {
+      const { ana, ben, cy, group } = house(fx);
+      const [a, b, c] = [ana.user.memberId, ben.user.memberId, cy.id];
+      const trip = createGroup(ben, { name: "Trip", emoji: "🏕️" });
+      addMember(ben, trip.id, { email: "ana@example.com" });
+      createExpense(ana, group.id, simpleExpense("Rent", 9000, a, [a, b, c]));
+      createExpense(ben, trip.id, simpleExpense("Cabin", 3000, b, [a, b]));
+
+      expect(
+        groupSummaries(ana).map((g) => [g.name, g.memberCount, g.sentence]),
+      ).toEqual([
+        ["House", 3, "You are owed $60.00 in total"],
+        ["Trip", 2, "You owe $15.00 in total"],
+      ]);
+      expect(groupSummaries(ben).map((g) => g.cents)).toEqual([-3000, 1500]);
+    }));
+
   it("summarises, simplifies and drills down so running totals reach the headline", () =>
     setup(async (fx) => {
       const { ana, ben, cy, group } = house(fx);

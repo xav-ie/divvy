@@ -16,6 +16,7 @@ test("group and expense pages don't leak to non-members", async ({ as }) => {
 
   const paths = [
     `/groups/${gid}`,
+    `/groups/${gid}/settings`,
     `/groups/${gid}/expenses/new`,
     `/groups/${gid}/recurring/new`,
     `/expenses/${expenseId}`,
@@ -55,12 +56,32 @@ test("/who redirects somewhere useful outside picker mode", async ({
   expect(res.headers()["location"]).toBe("/");
 });
 
-test("the members shim redirects to the members tab", async ({ as }) => {
+test("old group links redirect to where their screens live now", async ({
+  as,
+}) => {
   const ana = await as("Ana");
   const gid = await seedGroup(ana, [], "Flat");
-  const res = await ana.api.get(`/groups/${gid}/members`, { maxRedirects: 0 });
-  expect(res.status()).toBe(302);
-  expect(res.headers()["location"]).toContain(`groups/${gid}?tab=members`);
+  for (const [path, to] of [
+    [`/groups/${gid}/members`, `/groups/${gid}?tab=members`],
+    [`/groups/${gid}?tab=activity`, `/activity?group=${gid}`],
+    [`/groups/${gid}?recurring=1`, `/groups/${gid}?tab=recurring`],
+  ] as const) {
+    const res = await ana.api.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(302);
+    const at = new URL(res.headers()["location"]!, "http://divvy.test");
+    expect(at.pathname + at.search, path).toBe(to);
+  }
+});
+
+test("group settings are the creator's alone", async ({ as }) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const gid = await seedGroup(ana, [ben], "Flat");
+  const mine = await ana.api.get(`/groups/${gid}/settings`);
+  expect(mine.status()).toBe(200);
+  expect(await mine.text()).toContain("Group settings");
+  const theirs = await ben.api.get(`/groups/${gid}/settings`);
+  expect(theirs.status()).toBe(404);
+  expect(await theirs.text()).toContain(NOT_FOUND);
 });
 
 test("healthz stays open", async ({ request }) => {

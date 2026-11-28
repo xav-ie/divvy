@@ -17,8 +17,6 @@ interface Member {
 
 interface Props {
   groupId: number;
-  name: string;
-  emoji: string;
   isCreator: boolean;
   createdBy: number;
   members: Member[];
@@ -188,61 +186,6 @@ function AddPerson({ groupId }: { groupId: number }) {
   );
 }
 
-function Settings(props: Props) {
-  const [name, setName] = useState(props.name);
-  const [emoji, setEmoji] = useState(props.emoji);
-  const { busy, error, run } = useAction();
-  return (
-    <div className="space-y-4">
-      <form
-        className="card space-y-3 p-4"
-        aria-label="Group settings"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(async () => {
-            await api("PATCH", `/api/groups/${props.groupId}`, {
-              name,
-              emoji,
-            });
-            reload("Group saved");
-          });
-        }}
-      >
-        <div className="flex gap-2">
-          <Field
-            label="Emoji"
-            className="w-20 shrink-0"
-            value={emoji}
-            maxLength={16}
-            onChange={(e) => setEmoji(e.target.value)}
-          />
-          <Field
-            label="Group name"
-            maxLength={NAME_MAX}
-            className="flex-1"
-            value={name}
-            required
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <button className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "Saving…" : "Save group"}
-        </button>
-        <ErrorText>{error}</ErrorText>
-      </form>
-      <ConfirmButton
-        label="Delete group"
-        question={`Delete ${props.name} with all its expenses and payments? This can't be undone.`}
-        confirmLabel="Delete group"
-        onConfirm={async () => {
-          await api("DELETE", `/api/groups/${props.groupId}`);
-          goWithToast("/groups", `Deleted ${props.name}`);
-        }}
-      />
-    </div>
-  );
-}
-
 /**
  * One member: avatar and text get the full width; actions sit below on narrow
  * cards and to the right on wide ones. Remove is rare and destructive, so it
@@ -314,13 +257,12 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
             {canRemove && (
               <button
                 type="button"
-                className="btn btn-ghost px-3 text-xl leading-none"
+                className="btn btn-secondary px-3 text-sm"
                 aria-expanded={panel === "more"}
                 aria-label={`More actions for ${m.name}`}
-                title="More actions"
                 onClick={() => toggle("more")}
               >
-                ⋯
+                More
               </button>
             )}
           </div>
@@ -378,7 +320,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
   );
 }
 
-/** Members list with add, rename, invite and remove; group settings for its creator. */
+/** Members list with add, rename, invite and remove. */
 export default function MembersPanel(props: Props) {
   return (
     <div className="space-y-6">
@@ -393,14 +335,6 @@ export default function MembersPanel(props: Props) {
         </h2>
         <AddPerson groupId={props.groupId} />
       </section>
-      {props.isCreator && (
-        <section>
-          <h2 className="mb-2 text-sm font-semibold tracking-wide text-muted uppercase">
-            Settings
-          </h2>
-          <Settings {...props} />
-        </section>
-      )}
     </div>
   );
 }

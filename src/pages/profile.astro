@@ -18,36 +18,59 @@ const { expenses, payments, chores } = await getPushSettings(Astro.locals.ctx);
 ---
 
 <Layout title="Profile">
-  <p class="mb-4 text-muted">
-    Signed in as{" "}
-    <span class="font-medium text-fg" data-testid="user-email">
-      {user.email}
-    </span>
+  {/* The layout's h1 is for screen readers on tab pages; this is the one you see. */}
+  <p class="display" aria-hidden="true">
+    Profile
   </p>
-  <ProfileForm client:only="react" name={user.name}>
-    <Skeleton slot="fallback" rows={2} />
-  </ProfileForm>
-  <VenmoUsername client:only="react" me={user}>
-    <Skeleton slot="fallback" rows={2} />
-  </VenmoUsername>
-  <SignInEmails
-    client:only="react"
-    initial={listEmails(Astro.locals.ctx, Astro.locals.auth.mode)}
-  >
-    <Skeleton slot="fallback" rows={2} />
-  </SignInEmails>
-  <AppSettings
-    client:only="react"
-    initial={{ expenses, payments, chores }}
-    version={VERSION}
-  >
-    <Skeleton slot="fallback" rows={3} />
-  </AppSettings>
-  <AssistantAccess client:only="react" initial={listTokens(Astro.locals.ctx)}>
-    <Skeleton slot="fallback" rows={3} />
-  </AssistantAccess>
+
+  <section aria-labelledby="account">
+    <h2 id="account" class="mt-6 mb-3 text-xl font-bold">
+      Account
+    </h2>
+    <p class="mb-4 text-muted">
+      Signed in as{" "}
+      <span class="font-medium text-fg" data-testid="user-email">
+        {user.email}
+      </span>
+    </p>
+    <ProfileForm client:only="react" name={user.name}>
+      <Skeleton slot="fallback" rows={2} />
+    </ProfileForm>
+    <VenmoUsername client:only="react" me={user}>
+      <Skeleton slot="fallback" rows={2} />
+    </VenmoUsername>
+    <SignInEmails
+      client:only="react"
+      initial={listEmails(Astro.locals.ctx, Astro.locals.auth.mode)}
+    >
+      <Skeleton slot="fallback" rows={2} />
+    </SignInEmails>
+  </section>
+
+  <section aria-labelledby="this-device">
+    <h2 id="this-device" class="mt-10 mb-3 text-xl font-bold">
+      This device
+    </h2>
+    <AppSettings
+      client:only="react"
+      initial={{ expenses, payments, chores }}
+      version={VERSION}
+    >
+      <Skeleton slot="fallback" rows={3} />
+    </AppSettings>
+  </section>
+
+  <section aria-labelledby="advanced">
+    <h2 id="advanced" class="mt-10 mb-3 text-xl font-bold">
+      Advanced
+    </h2>
+    <AssistantAccess client:only="react" initial={listTokens(Astro.locals.ctx)}>
+      <Skeleton slot="fallback" rows={3} />
+    </AssistantAccess>
+  </section>
+
   {picker ? (
-    <div class="mt-6">
+    <div class="mt-10">
       <SwitchPerson client:only="react" label="Switch person">
         <Skeleton slot="fallback" rows={1} />
       </SwitchPerson>
@@ -57,7 +80,7 @@ const { expenses, payments, chores } = await getPushSettings(Astro.locals.ctx);
     </div>
   ) : (
     <a
-      class="btn btn-secondary mt-6 w-full"
+      class="btn btn-secondary mt-10 w-full"
       href="/cdn-cgi/access/logout"
       data-astro-reload
       data-astro-prefetch="false"

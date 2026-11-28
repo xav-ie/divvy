@@ -20,11 +20,11 @@ try {
 ---
 
 <Layout
-  title={recurringId ? "Edit recurring bill" : "New recurring bill"}
+  title={recurringId ? "Edit repeating bill" : "New repeating bill"}
   crumbs={[
     { href: "/groups", label: "Groups" },
     {
-      href: `/groups/${group.id}?recurring=1#recurring`,
+      href: `/groups/${group.id}?tab=recurring`,
       label: `${group.emoji} ${group.name}`.trim(),
     },
   ]}

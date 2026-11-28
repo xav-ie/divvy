@@ -36,6 +36,12 @@ test("scanning a receipt fills the items, tax and tip", async ({ as }) => {
 
   await page.goto(`/groups/${groupId}/expenses/new`);
   await hydrated(page);
+  // Scan receipt is an outlined button, not a filter chip, and leads the form.
+  const scan = page.getByLabel("Scan receipt").locator("xpath=..");
+  await expect(scan).toHaveClass(/\bbtn-secondary\b/);
+  expect((await scan.boundingBox())!.y).toBeLessThan(
+    (await page.getByLabel("Title").boundingBox())!.y,
+  );
   await page
     .getByLabel("Scan receipt")
     .setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: PNG });
@@ -86,7 +92,7 @@ test("scanning a receipt fills the items, tax and tip", async ({ as }) => {
     delete body.receiptId;
     await r.continue({ postData: JSON.stringify(body) });
   });
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await posted;
   await expect(page.getByRole("status")).toHaveText("Added Corner Bistro");
 });

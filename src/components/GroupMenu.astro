@@ -1,0 +1,82 @@
+---
+interface Props {
+  groupId: number;
+  /** Group settings is the creator's, so only they get the link. */
+  isCreator: boolean;
+}
+
+/**
+ * The group's overflow menu: a "More" disclosure button that shows a short
+ * list of links (settings, CSV export, the group's activity). Escape, a click
+ * outside or picking an item closes it.
+ */
+const { groupId, isCreator } = Astro.props;
+const id = `group-menu-${groupId}`;
+const item =
+  "flex min-h-11 items-center rounded-lg px-3 text-fg hover:bg-line/50";
+---
+
+<div class="relative shrink-0" data-menu>
+  <button
+    type="button"
+    class="btn btn-secondary px-3 text-sm"
+    aria-expanded="false"
+    aria-controls={id}
+    data-menu-button
+  >
+    More
+  </button>
+  <ul
+    id={id}
+    class="card absolute top-full right-0 z-10 mt-1 w-52 p-1 shadow-lg"
+    aria-label="Group actions"
+    hidden
+  >
+    {isCreator && (
+      <li>
+        <a href={`/groups/${groupId}/settings`} class={item}>
+          Group settings
+        </a>
+      </li>
+    )}
+    <li>
+      <a href={`/api/groups/${groupId}/export`} download class={item}>
+        Export CSV
+      </a>
+    </li>
+    <li>
+      <a href={`/activity?group=${groupId}`} class={item}>
+        Activity
+      </a>
+    </li>
+  </ul>
+</div>
+
+<script>
+  // One listener for every menu on every page: modules run once per document.
+  const buttons = () =>
+    document.querySelectorAll<HTMLButtonElement>(
+      '[data-menu-button][aria-expanded="true"]',
+    );
+  const set = (button: HTMLButtonElement, open: boolean) => {
+    button.setAttribute("aria-expanded", String(open));
+    const list = document.getElementById(button.getAttribute("aria-controls")!);
+    if (list) list.hidden = !open;
+  };
+  document.addEventListener("click", (e) => {
+    const target = e.target as Element;
+    const button = target.closest<HTMLButtonElement>("[data-menu-button]");
+    const picked = target.closest("[data-menu] a");
+    for (const open of buttons())
+      if (open !== button && (picked || !open.parentElement!.contains(target)))
+        set(open, false);
+    if (button) set(button, button.getAttribute("aria-expanded") !== "true");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    for (const open of buttons()) {
+      set(open, false);
+      open.focus();
+    }
+  });
+</script>
