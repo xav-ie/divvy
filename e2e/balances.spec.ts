@@ -315,3 +315,34 @@ test("record payment starts from the biggest debt you owe in the group", async (
   );
   await expect(page.getByLabel("Amount")).toHaveValue("");
 });
+
+test("Groups and a settled Home show where you stand in each group", async ({
+  as,
+}) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const house = await seedGroup(ana, [ben], "House");
+  const trip = await seedGroup(ben, [ana], "Trip");
+  // Even across groups, so Home has nobody to list under Balances.
+  await seedExpense(ana, house, "Rent", 4000, ana, [ana, ben]);
+  await seedExpense(ben, trip, "Cabin", 4000, ben, [ana, ben]);
+  const rows = [
+    "You are owed $20.00 in total · 2 members",
+    "You owe $20.00 in total · 2 members",
+  ];
+  const page = await ana.page();
+
+  await page.goto("/groups");
+  const list = page.getByRole("list", { name: "Your groups" });
+  await expect(list.getByRole("link")).toHaveCount(2);
+  await expect(list.getByTestId("group-balance")).toHaveText(rows);
+
+  await page.goto("/");
+  await expect(page.getByTestId("overall")).toHaveText("You're all settled up");
+  const main = page.getByRole("main");
+  await expect(main.getByText("Nobody owes anything right now.")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Add expense" })).toHaveCount(1);
+  const home = main.getByRole("list", { name: "Your groups" });
+  await expect(home.getByTestId("group-balance")).toHaveText(rows);
+  await home.getByRole("link", { name: /Trip/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/groups/${trip}$`));
+});

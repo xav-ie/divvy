@@ -1,6 +1,7 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
 import Chevron from "../components/Chevron.astro";
+import GroupList from "../components/GroupList.astro";
 import Piggy from "../components/Piggy.astro";
 import RichText from "../components/RichText.astro";
 import Avatar from "../components/Avatar.tsx";
@@ -9,7 +10,7 @@ import VenmoPay from "../components/VenmoPay.tsx";
 import Layout from "../layouts/Layout.astro";
 import { getMembers } from "../db/members.ts";
 import { listActivity } from "../services/activity.ts";
-import { homeSummary } from "../services/balances.ts";
+import { groupSummaries, homeSummary } from "../services/balances.ts";
 import { listGroups } from "../services/groups.ts";
 import { singleGroupPay, venmoPlan } from "../services/venmo.ts";
 
@@ -34,6 +35,9 @@ const plans = new Map(
     .filter((p) => p.cents < 0)
     .map((p) => [p.memberId, venmoPlan(ctx, p.memberId)]),
 );
+// Nothing owed: show where to start instead, with every group and where you stand.
+const settledGroups =
+  groups.length > 0 && summary.people.length === 0 ? groupSummaries(ctx) : [];
 const groupNames = new Map(
   groups.map((g) => [g.id, `${g.emoji} ${g.name}`.trim()]),
 );
@@ -43,7 +47,7 @@ const groupNames = new Map(
   <p class="display" data-testid="overall">
     {summary.sentence}
   </p>
-  {groups.length > 0 && (
+  {summary.people.length > 0 && (
     <a href="/expenses/new" class="btn btn-primary mt-4 w-full">
       Add expense
     </a>
@@ -108,7 +112,28 @@ const groupNames = new Map(
         ))}
       </ul>
     </section>
-  ) : null}
+  ) : (
+    <>
+      <div class="card mt-6 p-4">
+        <p class="text-center">
+          Nobody owes anything right now. Add an expense when someone pays for
+          something you share.
+        </p>
+        <a href="/expenses/new" class="btn btn-primary mt-3 w-full">
+          Add expense
+        </a>
+      </div>
+      <section class="mt-6" aria-labelledby="groups-h">
+        <h2
+          id="groups-h"
+          class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+        >
+          Your groups
+        </h2>
+        <GroupList groups={settledGroups} />
+      </section>
+    </>
+  )}
 
   <section class="mt-8" aria-labelledby="activity-h">
     <h2

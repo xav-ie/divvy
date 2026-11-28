@@ -132,12 +132,14 @@ flake.nix        devShells.default
 - **Home**: one sentence summary ("Overall, you're owed $120.40"), an "Add
   expense" button (with at least one group), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
-  with a chevron into the drill-down. Recent activity. In a browser tab that can
-  install divvy, a dismissible "Install divvy" card (iPhone/iPad: Share > Add to
-  Home Screen steps); in the installed app, a dismissible offer to turn on
-  notifications. Each dismissal is per device.
-- **Groups**: "Add expense" button (with at least one group), then the list;
-  group page with tabs Expenses / Balances / Members / Activity. Recurring bills
+  with a chevron into the drill-down. With groups but nobody to list, a prompt
+  to add an expense and the group list as on Groups instead. Recent activity. In
+  a browser tab that can install divvy, a dismissible "Install divvy" card
+  (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
+  dismissible offer to turn on notifications. Each dismissal is per device.
+- **Groups**: "Add expense" button (with at least one group), then the list,
+  each group with where you stand in it ("You owe $12.00 in total") and its
+  member count; group page with tabs Expenses / Balances / Members / Activity. Recurring bills
   are a collapsible section at the bottom of Expenses. Balances tab: each member
   pair as a sentence; "Simplify" toggle explained in one line; "Settle up" per
   row prefilled with the amount.
