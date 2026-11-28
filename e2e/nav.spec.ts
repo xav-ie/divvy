@@ -427,5 +427,8 @@ test("page swaps are instant: no fade and no size morph of the content", async (
     return { widths: w.widths, anims: w.anims };
   });
   expect(anims).toEqual([]);
-  expect(new Set(widths).size).toBe(1);
+  // Home is wide and Groups is not, so the width may change, but in one
+  // step: no frames in between.
+  const changes = widths.filter((w, i) => i > 0 && w !== widths[i - 1]);
+  expect(changes.length).toBeLessThanOrEqual(1);
 });

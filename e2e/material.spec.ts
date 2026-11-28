@@ -135,7 +135,7 @@ test("one M3 switch: 52x32 track, the handle grows and shows a check when on", a
   const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
   const groupId = await seedGroup(ana, [ben]);
   await seedExpense(ana, groupId, "Lamp", 4000, ana, [ana, ben]);
-  const page = await ana.page();
+  let page = await ana.page();
   await page.goto(`/groups/${groupId}/expenses/new`);
   await hydrated(page);
   const itemize = page.getByRole("switch", { name: "Itemize" });
@@ -155,6 +155,9 @@ test("one M3 switch: 52x32 track, the handle grows and shows a check when on", a
   );
 
   // Profile's notification switches and the group's Simplify are the same.
+  // A fresh page: the form above has changes, so leaving it would ask.
+  await page.close();
+  page = await ana.page();
   await page.goto("/profile");
   await expect(
     page.locator(".switch").filter({
@@ -318,7 +321,8 @@ test("a group's sections are M3 primary tabs with an indicator under the current
   };
   const on = await current.evaluate(indicator);
   expect(on).toMatchObject({ content: '""', height: "3px", onBottom: true });
-  expect(on.width).toBe(on.labelWidth);
+  // Sub-pixel widths round differently in the two readings.
+  expect(parseFloat(on.width)).toBeCloseTo(parseFloat(on.labelWidth), 1);
   const other = tabs.getByRole("link", { name: "Expenses", exact: true });
   expect((await other.evaluate(indicator)).content).toBe("none");
   expect((await other.boundingBox())!.height).toBeGreaterThanOrEqual(48);

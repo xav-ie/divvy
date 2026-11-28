@@ -1,4 +1,6 @@
 ---
+import ChoresSwitch from "../../../components/ChoresSwitch.tsx";
+import ChoresTab from "../../../components/ChoresTab.tsx";
 import Icon from "../../../components/Icon.astro";
 import DueBills from "../../../components/DueBills.tsx";
 import GroupBalances from "../../../components/GroupBalances.astro";
@@ -11,6 +13,7 @@ import Layout from "../../../layouts/Layout.astro";
 import { formatDate } from "../../../client/format.ts";
 import { formatCents } from "../../../domain/money.ts";
 import { groupBalances } from "../../../services/balances.ts";
+import { listChores } from "../../../services/chores.ts";
 import { ServiceError } from "../../../services/errors.ts";
 import { listExpenses } from "../../../services/expenses.ts";
 import { getGroup } from "../../../services/groups.ts";
@@ -38,6 +41,7 @@ const tabs = [
   { id: "expenses", label: "Expenses" },
   { id: "balances", label: "Balances" },
   { id: "recurring", label: "Repeating" },
+  ...(group.chores ? [{ id: "chores", label: "Chores" } as const] : []),
   { id: "members", label: "Members" },
 ] as const;
 const tab = tabs.find((t) => t.id === asked)?.id ?? "expenses";
@@ -105,6 +109,7 @@ const recurringMembers = group.members.map((m) => ({
   id: m.id,
   name: m.isYou ? "You" : m.name,
 }));
+const chores = tab === "chores" ? listChores(ctx, group.id) : null;
 const title = `${group.emoji} ${group.name}`.trim();
 ---
 
@@ -245,7 +250,7 @@ const title = `${group.emoji} ${group.name}`.trim();
   )}
 
   {balances && tab === "members" && (
-    <section class="mt-4" aria-label="Members">
+    <section class="mt-4 space-y-4" aria-label="Members">
       <MembersPanel
         client:only="react"
         groupId={group.id}
@@ -261,6 +266,27 @@ const title = `${group.emoji} ${group.name}`.trim();
       >
         <Skeleton slot="fallback" rows={4} />
       </MembersPanel>
+      <ChoresSwitch client:load groupId={group.id} on={group.chores} />
+    </section>
+  )}
+
+  {chores && (
+    <section class="mt-4" aria-label="Chores">
+      <ChoresTab
+        client:only="react"
+        groupId={group.id}
+        me={me}
+        isCreator={group.isCreator}
+        initial={chores}
+        members={group.members.map((m) => ({
+          id: m.id,
+          name: m.name,
+          isYou: m.isYou,
+          placeholder: m.placeholder,
+        }))}
+      >
+        <Skeleton slot="fallback" rows={3} />
+      </ChoresTab>
     </section>
   )}
 </Layout>
