@@ -218,7 +218,10 @@ flake.nix        devShells.default
   puts the fields back as they were before it (`POST /api/audit/[id]/undo`)
   and logs "undid an edit". Rows link like Home's. On top, "Find an
   expense" searches titles across your groups (`?q=`, also
-  `GET /api/expenses/search?q=`) and lists matches as links. From 600px up,
+  `GET /api/expenses/search?q=`). A search shows only its matches, as
+  links, with "Clear search"; with Recently deleted on, only the deletes
+  that mention it. Searching keeps the group and Recently deleted filters,
+  and picking a filter keeps the search. From 600px up,
   "/" or Ctrl+K on any page opens a quick find dialog that matches as you
   type.
 - **Payment detail** (`/payments/[id]`): who paid whom, amount, date, note,
