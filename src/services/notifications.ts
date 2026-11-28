@@ -52,7 +52,7 @@ export function updateNotifyPrefs(
   input: NotifyInput,
 ): repo.NotifyPrefs {
   const prefs = parse(NotifyInput, input);
-  for (const kind of ["expenses", "payments"] as const)
+  for (const kind of ["expenses", "payments", "chores"] as const)
     if (prefs[kind] !== undefined)
       repo.setPref(ctx.db, ctx.user.id, kind, prefs[kind]);
   return repo.getPrefs(ctx.db, ctx.user.id);
@@ -88,6 +88,16 @@ export async function pushesSettled(): Promise<void> {
 function deliver(
   db: Db,
   /** Who the push service may contact: the acting user. */
+  email: string,
+  kind: repo.NotifyKind,
+  messages: Map<number, PushMessage>,
+): void {
+  pushTo(ctx.db, ctx.user.email, kind, messages);
+}
+
+/** Like deliver, for pushes nobody's action caused (the daily cron); `email` signs them. */
+export function pushTo(
+  db: Db,
   email: string,
   kind: repo.NotifyKind,
   messages: Map<number, PushMessage>,

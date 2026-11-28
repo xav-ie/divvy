@@ -114,6 +114,11 @@ flake.nix        devShells.default
   payer_member, starts_month (first month that can be due), reminded_month
   (latest due month pushed to the payer), paused, created_by.
   recurring_skips: recurring_id, month, skipped_by, created.
+- chores: id, group_id, name, instructions (one step per line), every_days
+  (1..28), starts, ends (nullable), rotation JSON (member ids in turn order),
+  created_by. chore_swaps: chore_id, turn_start, member_id. chore_away:
+  group_id, member_id, from_date, until_date (the day they're back).
+  groups.chores turns the feature on (off by default).
 - audit: who changed what, when (expense/payment create/update/delete), shown
   in a group activity feed.
 
@@ -227,12 +232,19 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   becomes what was saved, so bills that vary (electric) fit. Skipping is
   logged in the activity. A handled month's link shows why it can't be added
   again.
+- **Chores** (a group tab once any member turns Chores on in Members): each
+  chore says who's up now and until when, who's next, and your next turn;
+  its steps show open; the schedule lists turns a year ahead (Everyone or
+  Just my turns). Swap trades a turn with someone's next later turn. Time
+  away skips someone's turns until they're back. Home lists your turn under
+  way or next per chore.
 - **Profile**: a visible "Profile" headline, then three headed sections.
   Account: who you're signed in as, your name, your Venmo username and your
   sign-in emails. This device: Install (when not installed), "Notifications
   on this device" (asks the browser's permission on tap; iPhone/iPad only
   once installed), and per-user switches for which pushes to get, on every
-  device: New expenses (also covers repeating bill reminders), Payments; the version (package.json, also in GET
+  device: New expenses (also covers repeating bill reminders), Payments,
+  Chores; the version (package.json, also in GET
   /api/config) with "Check for updates", and when the server runs a newer
   one, "Update to X" reloads the app. Advanced: assistant access tokens.
   Sign out last (in picker mode, Switch person and Sign out).
@@ -252,6 +264,8 @@ a 404/410 from the push service deletes that subscription.
   ("Rent is due: add it"); tapping opens the prefilled Add it form.
 - New payment: the payer and payee, except whoever recorded it ("Ben paid
   you $20.00").
+- Chores: whoever's turn starts that day, once per turn (daily cron), and
+  the people in a swap, except whoever made it ("Ana swapped Dishes").
 - Tapping one opens the expense (or the group for a payment) in an open
   divvy window when there is one.
 
@@ -294,6 +308,17 @@ again), or a skip. Paused templates are never due, and resuming starts from
 that month. Any member may add or skip; the template's or group's creator
 edits and deletes. A daily Cron Trigger only reminds: one push to the
 payer per due month (idempotent), never an expense.
+
+## Chores
+
+Turns repeat every `every_days` from `starts` and go round the rotation in
+order. Whoever is away when a turn starts is skipped and the order carries
+on from the next person. A swap only changes who does that turn. Moving the
+start or the turn length drops swaps. Two chores with the same order, the
+second starting on the first one's last day, pair up (dishes, then trash).
+Any member adds chores; the chore's or group's creator edits or deletes
+them; either person or the group's creator swaps; you mark yourself away,
+and the group's creator can mark anyone.
 
 ## Deploy
 
