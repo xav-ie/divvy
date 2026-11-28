@@ -96,7 +96,7 @@ test("attach files while adding an expense", async ({ as }) => {
   await page.getByLabel("Attach PDF or photo").setInputFiles([PDF, PNG]);
   const attached = page.getByRole("list", { name: "Attached files" });
   await expect(attached.getByRole("listitem")).toHaveCount(2);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Added Water");
   await page.getByRole("link", { name: /Water/ }).click();
   await hydrated(page);

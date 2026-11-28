@@ -38,7 +38,7 @@ function when(date: string, createdAt: string | null): string {
 // One Venmo link per group where you owe them; never netted across groups.
 const pays = venmoPlan(ctx, drill.memberId, group?.id)?.pays ?? [];
 const kindLabel = {
-  expense: "Bill",
+  expense: "Expense",
   payment: "Payment",
   simplify: "Simplified",
 } as const;
@@ -99,14 +99,14 @@ const viewer = { id: me };
   )}
 
   <h2 class="mt-6 mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
-    How it adds up, newest first
+    Expenses and payments, newest first
   </h2>
   {drill.lines.length === 0 ? (
-    <p class="card p-4 text-muted">No bills or payments between you yet.</p>
+    <p class="card p-4 text-muted">No expenses or payments between you yet.</p>
   ) : (
     <ol
       class="card divide-y divide-line overflow-hidden"
-      aria-label="Bills and payments"
+      aria-label="Expenses and payments"
     >
       {drill.lines.map((l) => {
         const body = (

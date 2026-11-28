@@ -456,7 +456,7 @@ export default function ExpenseEditor({
             </span>
           </p>
           <button className="btn btn-primary flex-1" disabled={save.busy}>
-            {save.busy ? "Saving…" : "Save"}
+            {save.busy ? "Saving…" : "Save expense"}
           </button>
         </div>
         <div className="mx-auto max-w-3xl">

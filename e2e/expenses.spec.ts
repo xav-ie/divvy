@@ -38,7 +38,7 @@ test("add a simple expense split equally", async ({ as }) => {
   await hydrated(page);
 
   // Inline validation before anything is filled in.
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByText("Give the expense a title")).toBeVisible();
   await expect(page.getByText("Enter an amount above $0.00")).toBeVisible();
 
@@ -56,7 +56,7 @@ test("add a simple expense split equally", async ({ as }) => {
     .locator("span.font-medium")
     .textContent())!;
   await expect(page.getByTestId("total")).toHaveText("$10.00");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
   await expect(page.getByRole("status")).toHaveText("Added Pizza");
@@ -104,7 +104,7 @@ test("itemized dinner with tax and tip splits to 40.96 / 33.28 / 21.76 / 37.12",
   await expect(share(summary, "Ben")).toContainText("$33.28");
   await expect(share(summary, "Cy")).toContainText("$21.76");
   await expect(share(summary, "Dee")).toContainText("$37.12");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Added Dinner");
 
   await page.getByRole("link", { name: /Dinner/ }).click();
@@ -134,7 +134,7 @@ test("several people paid", async ({ as }) => {
     "$30.00 left to assign",
   );
 
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Paid amounts add up to $60.00 but the total is $90.00",
   );
@@ -143,7 +143,7 @@ test("several people paid", async ({ as }) => {
   await expect(page.getByTestId("remaining")).toHaveText(
     "Paid amounts match the total.",
   );
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Added Groceries");
   await page.getByRole("link", { name: /Groceries/ }).click();
   await expect(page.getByText("You paid $60.00")).toBeVisible();
@@ -184,7 +184,7 @@ test("only whoever added or paid an expense can change it", async ({ as }) => {
   await expect(page.getByLabel("Title")).toHaveValue("Internet");
   await page.getByLabel("Title").fill("Fiber internet");
   await page.getByLabel("Amount").fill("80");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved Fiber internet");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Fiber internet",
@@ -213,7 +213,7 @@ test("a payer can edit an expense someone else added", async ({ as }) => {
   await page.getByRole("link", { name: "Edit expense" }).click();
   await hydrated(page);
   await page.getByLabel("Amount").fill("70");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Gas");
   await expect(page.getByText("Ana owes you $35.00")).toBeVisible();
 });

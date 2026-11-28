@@ -78,7 +78,7 @@ test("an empty form shows one message per empty field", async ({ as }) => {
   const page = await ana.page();
   await page.goto(`/groups/${groupId}/expenses/new`);
   await hydrated(page);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByText("Give the expense a title")).toHaveCount(1);
   await expect(page.getByText("Enter an amount above $0.00")).toHaveCount(1);
   await expect(
@@ -130,7 +130,7 @@ test("leaving a half-filled form asks first", async ({ as }) => {
   await hydrated(page);
   await page.getByLabel("Title").fill("Snacks");
   await page.getByLabel("Amount").fill("5");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Added Snacks");
 });
 
@@ -210,7 +210,7 @@ test("editing keeps the category; one-person items read 'Only you'", async ({
   await page.getByRole("link", { name: "Edit expense" }).click();
   await hydrated(page);
   await page.getByLabel("Title").fill("Coffee beans");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Coffee beans");
   const saved = await (await ana.api.get(`/api/expenses/${id}`)).json();
   expect(saved.category).toBe("food");
@@ -236,7 +236,7 @@ test("an expired sign-in says so and offers a reload", async ({ as }) => {
   );
   await page.getByLabel("Title").fill("Milk");
   await page.getByLabel("Amount").fill("3");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("alert")).toContainText("Your sign-in expired.");
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
 });
@@ -309,7 +309,7 @@ test("editing keeps a percent tax as a percent and recomputes it", async ({
     .getByLabel("Price each")
     .fill("30");
   await expect(page.getByTestId("total")).toHaveText("$43.20");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Lunch");
   await expect(page.getByText("$43.20", { exact: true })).toBeVisible();
   await expect(page.getByText("Tax (8%)")).toBeVisible();

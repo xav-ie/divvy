@@ -21,7 +21,7 @@ test("the odd cent goes to whoever adds the expense, in the preview and once sav
   await expect(
     summary.getByRole("listitem").filter({ hasText: "Cy's share" }),
   ).toContainText("$89.37");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Added Groceries");
 
   const list = (await (

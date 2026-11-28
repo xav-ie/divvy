@@ -31,7 +31,7 @@ test("recurring bills: fixed amounts, include this month, pause, edit, delete", 
     0,
   );
   await page.getByLabel("Title").fill("Rent");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save recurring bill" }).click();
   await expect(page.getByText("Enter an amount above $0.00")).toBeVisible();
   await page.getByLabel("Amount", { exact: true }).fill("1200");
   await expect(
@@ -41,7 +41,7 @@ test("recurring bills: fixed amounts, include this month, pause, edit, delete", 
   ).toBeVisible();
   // Including this month adds the bill right away and links it.
   await page.getByRole("radio", { name: `Yes, include ${month}` }).click();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save recurring bill" }).click();
   const added = page.getByRole("status");
   await expect(added).toContainText(`Added ${month}'s Rent`);
   await added.getByRole("link", { name: "View" }).click();
@@ -60,7 +60,7 @@ test("recurring bills: fixed amounts, include this month, pause, edit, delete", 
   await hydrated(page);
   await page.getByLabel("Title").fill("Internet");
   await page.getByLabel("Amount", { exact: true }).fill("60");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save recurring bill" }).click();
   await hydrated(page);
   const internet = all.getByRole("listitem", { name: "Internet" });
   const nextFirst = new Date(
@@ -85,7 +85,7 @@ test("recurring bills: fixed amounts, include this month, pause, edit, delete", 
     "1200.00",
   );
   await page.getByLabel("Title").fill("Rent and parking");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save recurring bill" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved Rent and parking");
   await hydrated(page);
 
@@ -190,7 +190,7 @@ test("an upcoming bill says the day it adds itself, and the list never flashes e
   await page.getByLabel("Title").fill("Phone");
   await page.getByLabel("Amount", { exact: true }).fill("45");
   await page.getByLabel("Day of the month").selectOption("28");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save recurring bill" }).click();
   const row = all.getByRole("listitem", { name: "Phone" });
   await expect(row).toContainText(`divvy adds it automatically on ${short} 28`);
   await expect(row.getByRole("button", { name: /bill/ })).toHaveCount(0);

@@ -134,7 +134,7 @@ test("drill-down running total ends at the headline, settle up clears it", async
   await page.getByRole("link", { name: "Ben owes you $20.00" }).click();
   await expect(page.getByTestId("headline")).toHaveText("Ben owes you $20.00");
   const lines = page
-    .getByRole("list", { name: "Bills and payments" })
+    .getByRole("list", { name: "Expenses and payments" })
     .getByRole("listitem");
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText("cash: Ben paid you $10.00");
@@ -292,7 +292,7 @@ test("record payment starts from the biggest debt you owe in the group", async (
 
   const page = await ana.page();
   await page.goto(`/groups/${flat}`);
-  await page.getByRole("link", { name: "Record payment" }).click();
+  await page.getByRole("link", { name: "Settle up", exact: true }).click();
   await hydrated(page);
   await expect(page.getByLabel("From", { exact: true })).toHaveValue(
     String(ana.memberId),
