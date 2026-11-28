@@ -87,6 +87,12 @@ const fab = form
     : ["/", "/groups", "/activity"].includes(path)
       ? "/expenses/new"
       : undefined;
+const groupLinks = groups.map((g) => {
+  const href = `/groups/${g.id}`;
+  const current = path === href;
+  const inside = !current && path.startsWith(`${href}/`);
+  return { href, emoji: g.emoji || "👥", name: g.name, current, inside };
+});
 ---
 
 <html lang="en" class:list={[form && "form-page", fab && "fab-page"]}>
@@ -139,8 +145,8 @@ const fab = form
       {/* The primary bar is the same everywhere; on phones sub-pages swap it for the back row. */}
       <div
         class:list={[
-          "mx-auto min-h-14 max-w-3xl items-center gap-2 pr-4 pl-2 md:max-w-5xl md:px-4",
-          parent ? "hidden md:flex" : "flex",
+          "mx-auto min-h-14 max-w-[44rem] items-center gap-2 pr-4 pl-2 expanded:max-w-[80rem]",
+          parent ? "hidden medium:flex" : "flex",
         ]}
       >
         <a href="/" class="btn btn-ghost px-2 text-lg font-bold">
@@ -159,9 +165,12 @@ const fab = form
             {title}
           </h1>
         )}
-        {/* Sub-pages on desktop: the trail sits inline after the brand, in this same bar. */}
+        {/* Sub-pages beside the rail or drawer: the trail sits inline after the brand, in this same bar. */}
         {parent && (
-          <nav aria-label="Breadcrumb" class="hidden min-w-0 flex-1 md:flex">
+          <nav
+            aria-label="Breadcrumb"
+            class="hidden min-w-0 flex-1 medium:flex"
+          >
             {/* client/nav.ts rewrites the trail to where you came from. */}
             <ol
               class="flex min-w-0 items-center gap-1 overflow-hidden"
@@ -194,33 +203,10 @@ const fab = form
             </ol>
           </nav>
         )}
-        <nav aria-label="Main" class="ml-auto hidden gap-1 md:flex">
-          {nav.map((n) => (
-            <a
-              href={n.href}
-              class:list={[
-                "btn",
-                n.current
-                  ? "btn-secondary text-accent"
-                  : n.inside
-                    ? "btn-ghost text-accent underline decoration-2 underline-offset-8"
-                    : "btn-ghost text-fg",
-              ]}
-              aria-current={n.current ? "page" : undefined}
-              data-astro-prefetch="viewport"
-              data-state={
-                n.current ? "current" : n.inside ? "inside" : undefined
-              }
-            >
-              <NavIcon name={n.icon} class="h-5 w-5" />
-              {n.label}
-            </a>
-          ))}
-        </nav>
         {!parent && <slot name="header" />}
       </div>
       {parent && (
-        <div class="md:hidden">
+        <div class="medium:hidden">
           <div class="flex min-h-14 items-center gap-1 pr-4 pl-1">
             <a
               href={parent.href}
@@ -251,7 +237,7 @@ const fab = form
       )}
       {parent && (
         <h1
-          class="mx-auto max-w-3xl truncate px-4 pb-3 text-xl font-semibold md:sr-only"
+          class="mx-auto max-w-[44rem] truncate px-4 pb-3 text-xl font-semibold medium:sr-only"
           title={title}
         >
           {title}
@@ -261,52 +247,78 @@ const fab = form
 
     <main
       class:list={[
-        "mx-auto max-w-3xl px-4 pt-4",
+        "mx-auto max-w-[44rem] px-4 pt-4 expanded:max-w-[80rem]",
         form
           ? "pb-32"
           : fab
-            ? "pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-12"
-            : "pb-28 md:pb-12",
+            ? "pb-[calc(10rem+env(safe-area-inset-bottom))] medium:pb-12"
+            : "pb-28 medium:pb-12",
       ]}
       transition:animate="none"
     >
       <slot />
     </main>
 
-    {!form && (
-      <nav
-        aria-label="Main"
-        class="app-nav md:hidden"
-        transition:animate="none"
-      >
+    {/* One navigation for every width: bar, rail or drawer (global.css). */}
+    <nav
+      aria-label="Main"
+      class:list={["app-nav", form && "app-nav-form"]}
+      transition:animate="none"
+    >
+      {/* The rail and drawer keep the FAB's place, so destinations never move. */}
+      <div class="fab-slot">
         {fab && (
           <a href={fab} class="fab" data-astro-prefetch="viewport">
             <NavIcon name="add" />
             <span class="fab-label">Add expense</span>
           </a>
         )}
-        <ul class="nav-list">
-          {nav.map((n) => (
-            <li>
-              <a
-                href={n.href}
-                class="nav-item"
-                aria-current={n.current ? "page" : undefined}
-                data-astro-prefetch="viewport"
-                data-state={
-                  n.current ? "current" : n.inside ? "inside" : undefined
-                }
-              >
-                <span class="nav-indicator">
-                  <NavIcon name={n.icon} />
-                </span>
-                <span class="nav-label">{n.label}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-    )}
+      </div>
+      <ul class="nav-list">
+        {nav.map((n) => (
+          <li>
+            <a
+              href={n.href}
+              class="nav-item"
+              aria-current={n.current ? "page" : undefined}
+              data-astro-prefetch="viewport"
+              data-state={
+                n.current ? "current" : n.inside ? "inside" : undefined
+              }
+            >
+              <span class="nav-indicator">
+                <NavIcon name={n.icon} />
+              </span>
+              <span class="nav-label">{n.label}</span>
+            </a>
+            {/* The drawer lists every group under Groups, for one click switching. */}
+            {n.href === "/groups" && groupLinks.length > 0 && (
+              <ul class="nav-groups">
+                {groupLinks.map((g) => (
+                  <li>
+                    <a
+                      href={g.href}
+                      class="nav-group"
+                      aria-current={g.current ? "page" : undefined}
+                      data-astro-prefetch="viewport"
+                      data-state={
+                        g.current ? "current" : g.inside ? "inside" : undefined
+                      }
+                      title={g.name}
+                    >
+                      <span aria-hidden="true" class="w-6 shrink-0 text-center">
+                        {g.emoji}
+                      </span>
+                      <span class="truncate">{g.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
 
     <div
       id="toasts"
@@ -316,8 +328,8 @@ const fab = form
         form
           ? "bottom-36"
           : fab
-            ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] md:bottom-6"
-            : "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6",
+            ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] medium:bottom-6"
+            : "bottom-[calc(5rem+env(safe-area-inset-bottom))] medium:bottom-6",
       ]}
     ></div>
 

@@ -79,8 +79,24 @@
     scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom));
   }
   /* Phones: the Add expense FAB floats above the bottom bar. */
-  html.fab-page {
-    scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+  @media (width < 37.5rem) {
+    html.fab-page {
+      scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+    }
+  }
+  /* From 600px the rail, then the drawer, sits at the left of every page. */
+  @media (width >= 37.5rem) {
+    html {
+      --nav-width: calc(5rem + env(safe-area-inset-left));
+    }
+    body {
+      padding-left: var(--nav-width);
+    }
+  }
+  @media (width >= 75rem) {
+    html {
+      --nav-width: calc(17rem + env(safe-area-inset-left));
+    }
   }
   body {
     @apply bg-bg font-sans text-fg antialiased;
@@ -179,10 +195,19 @@
     @apply inline-flex min-h-14 min-w-14 cursor-pointer items-center justify-center gap-3 rounded-2xl bg-accent-soft px-4 text-base font-semibold text-accent shadow-lg transition-shadow duration-150 select-none hover:shadow-xl;
   }
 
-  /* Navigation shell (Layout.astro): the four destinations. On phones a bar
-     along the bottom with the FAB floating above its right end. */
+  /* Navigation shell (Layout.astro): the four destinations. Phones: a bar
+     along the bottom with the FAB floating above its right end; forms with
+     a docked Save hide it. */
   .app-nav {
     @apply fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] select-none;
+  }
+  @media (width < 37.5rem) {
+    .app-nav-form {
+      @apply hidden;
+    }
+  }
+  .fab-slot {
+    @apply contents;
   }
   .app-nav .fab {
     @apply absolute right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(100%+1rem)];
@@ -201,10 +226,85 @@
   }
   /* The active indicator: a pill behind the current destination's icon. */
   .nav-indicator {
-    @apply flex h-8 w-14 shrink-0 items-center justify-center rounded-full;
+    @apply flex h-8 w-14 shrink-0 items-center justify-center rounded-full transition-colors duration-150;
   }
   .nav-item[data-state="current"] .nav-indicator {
     @apply bg-accent-soft;
+  }
+  .nav-groups {
+    @apply hidden;
+  }
+
+  /* 600 to 1199px: a navigation rail down the left, the FAB (icon only) at
+     its top. */
+  @media (width >= 37.5rem) {
+    .app-nav {
+      @apply top-0 right-auto flex w-(--nav-width) flex-col items-center gap-6 overflow-y-auto border-t-0 border-r pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pl-[env(safe-area-inset-left)];
+    }
+    .fab-slot {
+      @apply flex min-h-14 shrink-0;
+    }
+    .app-nav .fab {
+      @apply static px-0;
+    }
+    .fab-label {
+      @apply sr-only;
+    }
+    .nav-list {
+      @apply flex w-full flex-col gap-3;
+    }
+    .nav-item {
+      @apply min-h-14 gap-1;
+    }
+    .nav-item:hover:not([data-state="current"]) .nav-indicator {
+      @apply bg-accent-soft/60;
+    }
+  }
+
+  /* 1200px and up: a persistent navigation drawer, the extended FAB at its
+     top, each destination a full width row, and every group under Groups. */
+  @media (width >= 75rem) {
+    .app-nav {
+      @apply items-stretch gap-4 pr-3 pl-[calc(env(safe-area-inset-left)+0.75rem)];
+    }
+    .app-nav .fab {
+      @apply pr-5 pl-4;
+    }
+    .fab-label {
+      @apply not-sr-only;
+    }
+    .nav-list {
+      @apply gap-0;
+    }
+    .nav-item {
+      @apply flex-row justify-start gap-3 rounded-full px-4 text-base transition-colors duration-150;
+    }
+    .nav-indicator {
+      @apply h-auto w-auto;
+    }
+    /* The whole row is the indicator here. */
+    .nav-item[data-state="current"],
+    .nav-item[data-state="current"] .nav-indicator {
+      @apply bg-accent-soft;
+    }
+    .nav-item:hover:not([data-state="current"]) {
+      @apply bg-accent-soft/60;
+    }
+    .nav-item:hover:not([data-state="current"]) .nav-indicator {
+      @apply bg-transparent;
+    }
+    .nav-groups {
+      @apply mb-2 block;
+    }
+    .nav-group {
+      @apply flex min-h-11 items-center gap-3 rounded-full pr-4 pl-6 text-fg transition-colors duration-150 hover:bg-accent-soft/60;
+    }
+    .nav-group[data-state="inside"] {
+      @apply text-accent;
+    }
+    .nav-group[data-state="current"] {
+      @apply bg-accent-soft font-semibold text-accent;
+    }
   }
 }
 
@@ -237,6 +337,16 @@
   .btn:active,
   .chip:active {
     transform: none;
+  }
+}
+
+/* Beside the rail or drawer, bars docked to the bottom (the forms' sticky
+   Save) and the toasts start at its edge. Unlayered, so it beats their
+   inset-x-0. */
+@media (width >= 37.5rem) {
+  main .fixed.inset-x-0.bottom-0,
+  #toasts {
+    left: var(--nav-width);
   }
 }
 

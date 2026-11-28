@@ -382,7 +382,7 @@ test("a photo shared to divvy opens a new expense that reads it", async ({
   await seedGroup(ana, [], "Trip");
   await page.goto(to);
   await expect(page.getByText("Add the receipt to which group?")).toBeVisible();
-  await page.getByRole("link", { name: "Flat" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Flat" }).click();
   await expect(page).toHaveURL(new RegExp(`${form.replace("?", "\\?")}$`));
   await hydrated(page);
   await expect(

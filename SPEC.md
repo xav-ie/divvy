@@ -136,8 +136,16 @@ flake.nix        devShells.default
   extended "Add expense" button floating above the bar's right end on Home,
   Groups, Activity and a group's page, opens `/expenses/new` (a group's page
   opens that group's form). Pages it floats over leave room below their
-  content so it never covers any. Groups, Activity and Profile show their
-  name as a headline. Page swaps stay instant, with no transitions.
+  content so it never covers any. 600 to 1199px: a navigation rail down the
+  left with the FAB (icon only) at its top, then the destinations; content
+  is a column of about 44rem beside it. 1200px and up: a persistent
+  navigation drawer, the extended FAB at its top, the destinations as rows,
+  and under Groups every group you're in (emoji and name) for one click
+  switching; content widens to 80rem and Home splits into two columns,
+  balances left and recent activity right. The header (brand, and on
+  sub-pages the breadcrumb) lines up with the content's edges; on phones
+  sub-pages swap it for the back button. Groups, Activity and Profile show
+  their name as a headline. Page swaps stay instant, with no transitions.
 - **Home**: one sentence summary ("Overall, you're owed $120.40"), an "Add
   expense" button (with at least one group), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")

@@ -95,6 +95,7 @@ test("leaving a half-filled form asks first", async ({ as }) => {
   const page = await ana.page();
   // Back to the group: the back button on phones, the breadcrumb on desktop.
   const toGroup = page
+    .getByRole("banner")
     .getByRole("link", { name: /Flat/ })
     .filter({ visible: true });
   await page.goto(`/groups/${groupId}/expenses/new`);

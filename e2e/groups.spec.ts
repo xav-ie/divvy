@@ -81,7 +81,9 @@ test("create a group, add a placeholder and invite them, add a roommate by email
   const dee = await as("Dee");
   const deePage = await dee.page();
   await deePage.goto("/groups");
-  await expect(deePage.getByRole("link", { name: /Maple St/ })).toBeVisible();
+  await expect(
+    deePage.getByRole("main").getByRole("link", { name: /Maple St/ }),
+  ).toBeVisible();
 });
 
 test("only the creator can rename, remove members or delete the group", async ({
@@ -195,7 +197,9 @@ test("with groups, New group opens the form on demand and Cancel closes it", asy
   const page = await ana.page();
   await page.goto("/groups");
   await hydrated(page);
-  await expect(page.getByRole("link", { name: /Maple St/ })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByRole("link", { name: /Maple St/ }),
+  ).toBeVisible();
   await expect(page.getByRole("form", { name: "New group" })).toHaveCount(0);
   await page.getByRole("button", { name: "New group" }).click();
   const form = page.getByRole("form", { name: "New group" });

@@ -20,6 +20,8 @@ test("nav links show an icon and a label; tab pages don't repeat their name", as
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(link).toHaveAttribute("data-state", "current");
     await expect(link.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    // A navigation state, not a button.
+    await expect(link).not.toHaveClass(/\bbtn\b/);
     const box = (await link.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     // The page still has its h1 for screen readers, but it isn't shown in the header.
@@ -41,7 +43,7 @@ test("nav links show an icon and a label; tab pages don't repeat their name", as
 test("Add expense floats over Home, Groups, Activity and a group, never over content", async ({
   as,
 }, info) => {
-  test.skip(info.project.name !== "phone", "the phone bar");
+  const desktop = info.project.name === "desktop";
   const ana = await as("Ana");
   const groupId = await seedGroup(ana, [], "Maple St");
   for (let i = 0; i < 12; i++)
@@ -49,6 +51,7 @@ test("Add expense floats over Home, Groups, Activity and a group, never over con
   const page = await ana.page();
   const nav = page.getByRole("navigation", { name: "Main" });
   const fab = nav.getByRole("link", { name: "Add expense" });
+  const home = nav.getByRole("link", { name: "Home", exact: true });
 
   for (const [href, to] of [
     ["/", "/expenses/new"],
@@ -61,6 +64,12 @@ test("Add expense floats over Home, Groups, Activity and a group, never over con
     await expect(fab.locator("svg")).toHaveAttribute("aria-hidden", "true");
     const f = (await fab.boundingBox())!;
     expect(f.height).toBeGreaterThanOrEqual(56);
+    if (desktop) {
+      // At the top of the drawer, label shown, above the destinations.
+      await expect(fab).toContainText("Add expense");
+      expect(f.y + f.height).toBeLessThanOrEqual((await home.boundingBox())!.y);
+      continue;
+    }
     // Above the bar, and the end of the page scrolls clear of it.
     const bar = (await nav.boundingBox())!;
     expect(f.y + f.height).toBeLessThanOrEqual(bar.y);
@@ -78,6 +87,82 @@ test("Add expense floats over Home, Groups, Activity and a group, never over con
   await expect(fab).toHaveCount(0);
   await page.goto("/groups/999999");
   await expect(fab).toHaveCount(0);
+});
+
+test("a bar on phones, a rail from 600px, a drawer with every group from 1200px", async ({
+  as,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "sets its own window sizes");
+  const ana = await as("Ana");
+  const maple = await seedGroup(ana, [], "Maple St");
+  await seedGroup(ana, [], "Trip");
+  const page = await ana.page();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const fab = nav.getByRole("link", { name: "Add expense" });
+  const trip = nav.getByRole("link", { name: "Trip" });
+  const main = page.getByRole("main");
+  const bar = page.locator("header > div").first();
+
+  // Drawer: down the whole left side, each group under Groups by emoji and name.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/groups/${maple}`);
+  const drawer = (await nav.boundingBox())!;
+  expect(drawer.x).toBe(0);
+  expect(drawer.height).toBe(900);
+  expect(drawer.width).toBeGreaterThan(200);
+  const here = nav.getByRole("link", { name: "Maple St" });
+  await expect(here).toContainText("🏠");
+  await expect(here).toHaveAttribute("aria-current", "page");
+  await expect(
+    nav.getByRole("link", { name: "Groups", exact: true }),
+  ).toHaveAttribute("data-state", "inside");
+  // Content sits beside it, wider than on phones, its edges in line with the header's.
+  const m = (await main.boundingBox())!;
+  const b = (await bar.boundingBox())!;
+  expect(m.x).toBeGreaterThanOrEqual(drawer.width);
+  expect(m.width).toBeGreaterThan(44 * 16);
+  expect(Math.abs(m.x - b.x)).toBeLessThan(1);
+  expect(Math.abs(m.width - b.width)).toBeLessThan(1);
+  // One click switches group.
+  await trip.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("🏠 Trip");
+  await expect(trip).toHaveAttribute("aria-current", "page");
+
+  // Home in two columns: balances on the left, activity on the right.
+  await page.goto("/");
+  const left = (await page.getByTestId("overall").boundingBox())!;
+  const right = (await page
+    .getByRole("heading", { name: "Recent activity" })
+    .boundingBox())!;
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
+  expect(Math.abs(right.y - left.y)).toBeLessThan(48);
+
+  // Rail: narrow, the FAB at its top as an icon, no group list.
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("/groups");
+  const rail = (await nav.boundingBox())!;
+  expect(rail.x).toBe(0);
+  expect(rail.height).toBe(800);
+  expect(rail.width).toBeLessThanOrEqual(96);
+  await expect(trip).toBeHidden();
+  const f = (await fab.boundingBox())!;
+  expect(f.width).toBeGreaterThanOrEqual(56);
+  expect(f.x + f.width).toBeLessThanOrEqual(rail.width);
+  expect(f.y + f.height).toBeLessThanOrEqual(
+    (await nav.getByRole("link", { name: "Home", exact: true }).boundingBox())!
+      .y,
+  );
+  const r = (await main.boundingBox())!;
+  expect(r.x).toBeGreaterThanOrEqual(rail.width);
+  expect(r.width).toBeLessThanOrEqual(44 * 16);
+
+  // Phones: the bar along the bottom.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/groups");
+  const phone = (await nav.boundingBox())!;
+  expect(phone.y + phone.height).toBe(844);
+  expect(phone.width).toBeGreaterThan(360);
+  await expect(trip).toBeHidden();
 });
 
 test("sub-pages read as inside their parent: back to the parent, breadcrumb, tab marked inside", async ({
@@ -213,7 +298,10 @@ test("a group drill-down marks only Groups as the parent tab", async ({
   ).not.toHaveAttribute("data-state", /./);
   // Phones show a back button to the group; desktop shows it in the breadcrumb.
   await expect(
-    page.getByRole("link", { name: /Maple St/ }).filter({ visible: true }),
+    page
+      .getByRole("banner")
+      .getByRole("link", { name: /Maple St/ })
+      .filter({ visible: true }),
   ).toHaveCount(1);
 });
 
