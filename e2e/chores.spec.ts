@@ -29,6 +29,9 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
     "page",
   );
 
+  // No chores yet, so no time away to set either.
+  await expect(page.getByRole("heading", { name: "Time away" })).toHaveCount(0);
+
   // A chore: name required; the first person in the order goes first, today.
   await page.getByRole("link", { name: "Add chore" }).click();
   await hydrated(page);

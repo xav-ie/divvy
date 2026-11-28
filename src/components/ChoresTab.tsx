@@ -170,16 +170,20 @@ export default function ChoresTab({
           </ul>
         </>
       )}
-      <Away
-        groupId={groupId}
-        me={me}
-        isCreator={isCreator}
-        members={members}
-        away={initial.away}
-        nameOf={nameOf}
-        say={say}
-        onChanged={changed}
-      />
+      {/* Time away only matters once there are turns to skip; any still
+          recorded stay listed so they can be removed. */}
+      {(initial.chores.length > 0 || initial.away.length > 0) && (
+        <Away
+          groupId={groupId}
+          me={me}
+          isCreator={isCreator}
+          members={members}
+          away={initial.away}
+          nameOf={nameOf}
+          say={say}
+          onChanged={changed}
+        />
+      )}
     </div>
   );
 }

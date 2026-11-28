@@ -259,7 +259,8 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   chore says who's up now and until when, who's next, and your next turn;
   its steps show open; the schedule lists turns a year ahead (Everyone or
   Just my turns). Swap trades a turn with someone's next later turn. Time
-  away skips someone's turns until they're back. Home lists your turn under
+  away (shown once there is a chore) skips someone's turns until they're
+  back. Home lists your turn under
   way or next per chore.
 - **Profile**: a visible "Profile" headline, then three headed sections.
   Account: who you're signed in as, your name, your Venmo username and your
