@@ -293,7 +293,7 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
                 Remove
               </button>
             </div>
-            <ErrorText>{refresh.error ?? check.error}</ErrorText>
+            <ErrorText>{refresh.error || check.error}</ErrorText>
           </section>
         )
       )}

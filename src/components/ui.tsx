@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { errorMessage, OFFLINE, SESSION_EXPIRED } from "../client/api.ts";
 import { isLeaving, leave } from "../client/leave.ts";
+import { dismissPlainToast } from "../client/toast.ts";
 import { NAME_MAX } from "../domain/limits.ts";
 import type { IconName } from "./iconNames.ts";
 import { Icon } from "./icons.tsx";
@@ -19,6 +20,7 @@ export function useAction() {
       await fn();
     } catch (err) {
       setError(errorMessage(err));
+      dismissPlainToast();
     } finally {
       // Stay busy while a save navigates away, so a second tap can't resubmit.
       if (!isLeaving()) setBusy(false);
