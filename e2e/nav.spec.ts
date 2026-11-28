@@ -96,6 +96,60 @@ test("sub-pages read as inside their parent: back to the parent, breadcrumb, tab
   }
 });
 
+test("back and the breadcrumb return to the page you came from", async ({
+  as,
+}, info) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben], "Maple St");
+  const expenseId = await seedExpense(ana, groupId, "Electric", 8450, ana, [
+    ana,
+    ben,
+  ]);
+  const page = await ana.page();
+  const desktop = info.project.name === "desktop";
+
+  // Opened from Ben's drill-down, not from the group it belongs to.
+  await page.goto(`/people/${ben.memberId}`);
+  await page.getByRole("link", { name: /Electric/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/expenses/${expenseId}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Electric");
+  const length = await page.evaluate(() => history.length);
+
+  if (desktop) {
+    const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(crumbs.getByRole("listitem")).toHaveText([
+      /Home/,
+      /Ben/,
+      /Electric/,
+    ]);
+    await crumbs.getByRole("link", { name: "Ben" }).click();
+  } else {
+    const back = page.getByRole("link", { name: "Back to Ben" });
+    await expect(back).toBeVisible();
+    await expect(back).toContainText("Ben");
+    await back.click();
+  }
+  await expect(page).toHaveURL(new RegExp(`/people/${ben.memberId}$`));
+  // It stepped back in history rather than stacking a page: forward returns.
+  expect(await page.evaluate(() => history.length)).toBe(length);
+  await page.goForward();
+  await expect(page).toHaveURL(new RegExp(`/expenses/${expenseId}$`));
+
+  // A new tab has no history to follow: the fixed trail through the group.
+  const fresh = await page.context().newPage();
+  await fresh.goto(`/expenses/${expenseId}`);
+  if (desktop)
+    await expect(
+      fresh
+        .getByRole("navigation", { name: "Breadcrumb" })
+        .getByRole("listitem"),
+    ).toHaveText([/Groups/, /Maple St/, /Electric/]);
+  else
+    await expect(
+      fresh.getByRole("link", { name: "Back to 🏠 Maple St" }),
+    ).toBeVisible();
+});
+
 test("a group drill-down marks only Groups as the parent tab", async ({
   as,
 }) => {
