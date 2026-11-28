@@ -70,7 +70,7 @@ test("installable: manifest, icons, head tags and a registered service worker", 
     head.locator(
       'meta[name="theme-color"][media="(prefers-color-scheme: dark)"]',
     ),
-  ).toHaveAttribute("content", "#0a0f0d");
+  ).toHaveAttribute("content", "#101413");
   await expect(
     head.locator('meta[name="apple-mobile-web-app-capable"]'),
   ).toHaveAttribute("content", "yes");

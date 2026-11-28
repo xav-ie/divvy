@@ -14,7 +14,7 @@ test("colors come from the generated Material 3 roles, light and dark", async ({
     );
   for (const [scheme, surface, primary] of [
     ["light", "rgb(246, 250, 247)", "#256a59"],
-    ["dark", "rgb(10, 15, 13)", "#9ed1c0"],
+    ["dark", "rgb(16, 20, 19)", "#9ed1c0"],
   ] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await expect(page.locator("body")).toHaveCSS("background-color", surface);
@@ -126,6 +126,18 @@ test("outlined fields, filter chips, cards, list rows and skeletons", async ({
     return { top: s.top, radius: s.borderTopLeftRadius };
   });
   expect(visual).toEqual({ top: "6px", radius: "8px" });
+  // An unselected chip's edge is the outline role (3:1 on every surface).
+  const percent = page.getByRole("radio", { name: "By %" }).first();
+  expect(
+    await percent.evaluate((el) => {
+      const probe = document.createElement("i");
+      probe.style.color = "var(--outline)";
+      document.body.appendChild(probe);
+      const outline = getComputedStyle(probe).color;
+      probe.remove();
+      return getComputedStyle(el, "::before").borderTopColor === outline;
+    }),
+  ).toBe(true);
   expect((await equally.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 

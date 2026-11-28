@@ -296,7 +296,8 @@
     box-shadow: var(--elevation-1);
   }
   /* M3 filter chip: a 32px outlined visual (::before) centred in a 44px
-     target. Selected turns tonal; a chip without an avatar then leads with
+     target. The outline is the outline role, not outline variant, so an
+     unselected chip's edge keeps 3:1 (WCAG 1.4.11). Selected turns tonal; a chip without an avatar then leads with
      a check icon (.chip-check). Text goes in a .truncate child so
      long names end in an ellipsis. */
   .chip {
@@ -306,7 +307,7 @@
   }
   .chip::before {
     content: "";
-    @apply absolute inset-x-0 inset-y-1.5 -z-10 border border-line;
+    @apply absolute inset-x-0 inset-y-1.5 -z-10 border border-outline;
     border-radius: var(--shape-sm);
     background: var(--chip-bg);
     transition:
