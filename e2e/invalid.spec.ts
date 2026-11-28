@@ -41,8 +41,9 @@ test("record payment ties 'same person' to both people and focuses From", async 
   const page = await ana.page();
   await page.goto(`/settle?groupId=${groupId}`);
   await hydrated(page);
-  const from = page.getByLabel("From");
-  const to = page.getByLabel("To");
+  const from = page.getByLabel("From", { exact: true });
+  // Exact: the "Back to Flat" link matches "To" too.
+  const to = page.getByLabel("To", { exact: true });
   await to.selectOption({ label: "You" });
   await from.selectOption({ label: "You" });
   await page.getByLabel("Amount").fill("5");

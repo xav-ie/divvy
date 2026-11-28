@@ -46,6 +46,7 @@ export type VenmoPreview = z.output<typeof VenmoPreview>;
 export const NotifyPrefs = z.object({
   expenses: z.boolean(),
   payments: z.boolean(),
+  chores: z.boolean(),
 });
 export type NotifyPrefs = z.output<typeof NotifyPrefs>;
 
@@ -101,6 +102,21 @@ export const RecurringBill = z.object({
   amountCents: cents,
   split: z.record(z.string(), z.number()),
   payerMemberId: id,
+});
+
+/** GET /api/groups/[groupId]/chores: what the chore form edits. */
+export const ChoreList = z.object({
+  chores: z.array(
+    z.object({
+      id,
+      name: z.string(),
+      instructions: z.string(),
+      everyDays: z.number().int(),
+      starts: localDate,
+      ends: localDate.nullable(),
+      rotation: z.array(id),
+    }),
+  ),
 });
 
 /** POST /api/receipts/scan and /api/receipts/[id]/scan. */
