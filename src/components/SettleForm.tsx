@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { z } from "zod";
 import { api } from "../client/api.ts";
+import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents, parseCents } from "../domain/money.ts";
@@ -7,7 +9,14 @@ import { venmoPayUrl } from "../domain/venmo.ts";
 import { Icon } from "./icons.tsx";
 import RichText from "./RichText.tsx";
 import VenmoPay from "./VenmoPay.tsx";
-import { ErrorText, Field, useAction, useLeaveGuard } from "./ui.tsx";
+import {
+  ErrorText,
+  Field,
+  focusFirstInvalid,
+  SelectField,
+  useAction,
+  useLeaveGuard,
+} from "./ui.tsx";
 
 interface Group {
   id: number;
@@ -34,6 +43,17 @@ interface Props {
 }
 
 const label = (m: Group["members"][number]) => (m.isYou ? "You" : m.name);
+
+const SAME_ERROR_ID = "settle-same-error";
+
+const SettleDraft = z.object({
+  groupId: z.number().optional(),
+  from: z.number().optional(),
+  to: z.number().optional(),
+  amount: z.string(),
+  date: z.string(),
+  note: z.string(),
+});
 
 /** Record a payment between two members of a group, prefilled from a balance. */
 export default function SettleForm(props: Props) {
@@ -71,9 +91,28 @@ export default function SettleForm(props: Props) {
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const { busy, error, run } = useAction();
-  const snapshot = JSON.stringify({ groupId, from, to, amount, date, note });
-  const [initial] = useState(snapshot);
-  const guard = useLeaveGuard(snapshot !== initial);
+  const values = { groupId, from, to, amount, date, note };
+  const [initial] = useState(values);
+  // Each prefill (a balance's Settle up, a group's) keeps its own draft.
+  const draft = useDraft(
+    draftKey(
+      "settle",
+      [props.groupId, props.from, props.to, props.cents].join(":"),
+    ),
+    SettleDraft,
+    values,
+    initial,
+    (d) => {
+      if (!props.groups.some((g) => g.id === d.groupId)) return;
+      setGroupId(d.groupId);
+      setFrom(d.from);
+      setTo(d.to);
+      setAmount(d.amount);
+      setDate(d.date);
+      setNote(d.note);
+    },
+  );
+  const guard = useLeaveGuard(draft.dirty, draft.drop);
 
   const group = props.groups.find((g) => g.id === groupId);
   if (!group)
@@ -101,6 +140,7 @@ export default function SettleForm(props: Props) {
       date,
       note: withNote,
     });
+    draft.drop();
     goWithToast(`/groups/${group.id}?tab=balances`, `Recorded: ${sentence}`);
   };
   // You paying someone with a Venmo username: offer the pay link (never a request).
@@ -109,28 +149,25 @@ export default function SettleForm(props: Props) {
       ? { name: toM.name, username: toM.venmo, photo: toM.venmoPhoto, cents }
       : null;
 
+  // From and To share one message, and both point at it.
+  const sameId = tried && sameError ? SAME_ERROR_ID : undefined;
   const select = (
     labelText: string,
     value: number | undefined,
     set: (v: number) => void,
   ) => (
-    <div>
-      <label className="label" htmlFor={`settle-${labelText}`}>
-        {labelText}
-      </label>
-      <select
-        id={`settle-${labelText}`}
-        className="input"
-        value={value ?? ""}
-        onChange={(e) => set(Number(e.target.value))}
-      >
-        {group.members.map((m) => (
-          <option key={m.id} value={m.id}>
-            {label(m)}
-          </option>
-        ))}
-      </select>
-    </div>
+    <SelectField
+      label={labelText}
+      errorId={sameId}
+      value={value ?? ""}
+      onChange={(e) => set(Number(e.target.value))}
+    >
+      {group.members.map((m) => (
+        <option key={m.id} value={m.id}>
+          {label(m)}
+        </option>
+      ))}
+    </SelectField>
   );
 
   return (
@@ -140,45 +177,39 @@ export default function SettleForm(props: Props) {
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
-        if (amountError || sameError) return;
+        if (amountError || sameError) return focusFirstInvalid(e.currentTarget);
         run(() => record(note));
       }}
     >
       <div className="space-y-4">
         {props.groups.length > 1 && (
-          <div>
-            <label className="label" htmlFor="settle-group">
-              Group
-            </label>
-            <select
-              id="settle-group"
-              className="input"
-              value={groupId}
-              onChange={(e) => {
-                // People differ per group: start again from what you owe there.
-                const g = props.groups.find(
-                  (x) => x.id === Number(e.target.value),
-                );
-                const p = prefill(g);
-                setGroupId(g?.id);
-                setFrom(p.from);
-                setTo(p.to);
-                setAmount(p.amount);
-              }}
-            >
-              {props.groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Group"
+            value={groupId}
+            onChange={(e) => {
+              // People differ per group: start again from what you owe there.
+              const g = props.groups.find(
+                (x) => x.id === Number(e.target.value),
+              );
+              const p = prefill(g);
+              setGroupId(g?.id);
+              setFrom(p.from);
+              setTo(p.to);
+              setAmount(p.amount);
+            }}
+          >
+            {props.groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </SelectField>
         )}
         <div className="grid grid-cols-2 gap-3">
           {select("From", from, setFrom)}
           {select("To", to, setTo)}
         </div>
-        {tried && sameError && <p className="error">{sameError}</p>}
+        {sameId && <ErrorText id={sameId}>{sameError}</ErrorText>}
         <Field
           label="Amount"
           inputMode="decimal"

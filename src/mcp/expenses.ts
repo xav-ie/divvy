@@ -4,8 +4,10 @@ import { todayLocal } from "../domain/recurring.ts";
 import { adjustmentCents, computeSplit } from "../domain/split.ts";
 import { SPLIT_TYPES } from "../domain/types.ts";
 import { netSentence } from "../domain/words.ts";
+import { latestAuditId } from "../db/audit.ts";
+import { undoAudit } from "../services/activity.ts";
 import type { Ctx } from "../services/context.ts";
-import { invalid } from "../services/errors.ts";
+import { conflict, invalid } from "../services/errors.ts";
 import { groupBalances } from "../services/balances.ts";
 import {
   createExpense,
@@ -334,6 +336,23 @@ ALWAYS call with dry_run: true first, show the user each person's share and who 
         restored: true,
         expense: expenseOut(ctx, restoreExpense(ctx, expense_id)),
       })),
+  );
+
+  server.registerTool(
+    "undo_expense_edit",
+    {
+      description:
+        "Undo the latest edit to an expense: its title, amounts, items, payers and shares go back to what they were before that edit. Only works while that edit is the last change to the expense. Confirm with the user first.",
+      inputSchema: { expense_id: z.number().int() },
+    },
+    ({ expense_id }) =>
+      handle(() => {
+        const expense = getExpense(ctx, expense_id);
+        const last = latestAuditId(ctx.db, "update", "expense", expense.id);
+        if (last === undefined)
+          throw conflict("That expense hasn't been edited");
+        return { undone: true, expense: expenseOut(ctx, undoAudit(ctx, last)) };
+      }),
   );
 
   server.registerTool(

@@ -179,7 +179,24 @@ export function getExpense(ctx: Ctx, expenseId: number): ExpenseView {
   return { ...e, canEdit: mayEdit(ctx, e) };
 }
 
-/** Replace an expense. Creator or a payer only. People already on it stay allowed even if they left the group. */
+/** Everything an edit replaces, as stored: what undoing the edit writes back. */
+function writeOf({
+  id: _id,
+  createdBy: _createdBy,
+  created: _created,
+  updated: _updated,
+  receiptId: _receiptId,
+  deletedAt: _deletedAt,
+  ...write
+}: repo.Expense): repo.ExpenseWrite {
+  return write;
+}
+
+/**
+ * Replace an expense. Creator or a payer only. People already on it stay
+ * allowed even if they left the group. The audit entry keeps the fields
+ * from before, so the edit can be undone (undoAudit in ./activity.ts).
+ */
 export function updateExpense(
   ctx: Ctx,
   expenseId: number,
@@ -196,6 +213,7 @@ export function updateExpense(
       entity: "expense",
       entityId: old.id,
       summary: `edited "${e.title}" (${formatCents(e.totalCents)})`,
+      previous: writeOf(old),
     });
   });
   return getExpense(ctx, old.id);

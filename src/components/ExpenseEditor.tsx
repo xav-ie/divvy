@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../client/api.ts";
+import {
+  Config,
+  ScanResult,
+  type UploadedAttachment,
+} from "../client/responses.ts";
+import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
@@ -14,20 +20,26 @@ import {
   resplit,
   setItemize,
   splitGap,
+  splitInvalid,
   toInput,
   type EditorState,
   type Extra,
   type ItemState,
   type SavedExpense,
 } from "./editor/model.ts";
-import AttachmentUploader, {
-  formatSize,
-  type UploadedAttachment,
-} from "./AttachmentUploader.tsx";
+import { EditorDraft, fromDraft, toDraft } from "./editor/draft.ts";
+import AttachmentUploader, { formatSize } from "./AttachmentUploader.tsx";
 import Avatar from "./Avatar.tsx";
 import { Icon } from "./icons.tsx";
 import RichText, { PersonSpan } from "./RichText.tsx";
-import { ErrorText, Field, Switch, useAction, useLeaveGuard } from "./ui.tsx";
+import {
+  ErrorText,
+  Field,
+  focusFirstInvalid,
+  Switch,
+  useAction,
+  useLeaveGuard,
+} from "./ui.tsx";
 
 interface Member {
   id: MemberId;
@@ -48,17 +60,6 @@ interface Props {
   repeating?: { recurringId: number; month: string; expense: SavedExpense };
 }
 
-interface ScanResult {
-  receiptId: number;
-  merchant: string;
-  date: string | null;
-  items: Array<{ name: string; quantity: number; unitCents: number }>;
-  taxCents: number;
-  tipCents: number;
-  discountCents: number;
-  totalCents: number;
-}
-
 const SPLIT_LABELS: Record<SplitType, string> = {
   equal: "Equally",
   percent: "By %",
@@ -67,6 +68,12 @@ const SPLIT_LABELS: Record<SplitType, string> = {
 };
 
 const label = (m: Member) => (m.isYou ? "You" : m.name);
+
+/** The summary's error list, which controls with a problem it names point at. */
+const SUMMARY_ERRORS_ID = "expense-errors";
+/** Marks a control whose problem the summary lists. */
+const flagged = (bad: boolean) =>
+  bad ? { "aria-invalid": true, "aria-describedby": SUMMARY_ERRORS_ID } : {};
 
 /** One full-screen form for adding or editing an expense, with a live per-person summary. */
 export default function ExpenseEditor({
@@ -86,8 +93,31 @@ export default function ExpenseEditor({
           receiptId: sharedReceiptId ?? null,
         },
   );
-  const [initial] = useState(() => JSON.stringify(s));
-  const guard = useLeaveGuard(JSON.stringify(s) !== initial);
+  const [initial] = useState(() => toDraft(s));
+  /** A draft was put back: it already holds what a shared photo's scan filled in. */
+  const restored = useRef(false);
+  // Adding, editing, adding a due repeating bill's month and adding a shared
+  // photo each start from something different, so each keeps its own draft.
+  const draft = useDraft(
+    expense
+      ? draftKey("expense-edit", expense.id)
+      : repeating
+        ? draftKey(
+            "expense-repeating",
+            `${repeating.recurringId}:${repeating.month}`,
+          )
+        : sharedReceiptId
+          ? draftKey("expense-receipt", sharedReceiptId)
+          : draftKey("expense-new", groupId),
+    EditorDraft,
+    toDraft(s),
+    initial,
+    (d) => {
+      restored.current = true;
+      setS(fromDraft(d));
+    },
+  );
+  const guard = useLeaveGuard(draft.dirty, draft.drop);
   const [tried, setTried] = useState(false);
   const [scanOn, setScanOn] = useState(false);
   /** Files uploaded in this form, linked to the expense when it's saved. */
@@ -98,19 +128,21 @@ export default function ExpenseEditor({
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    api<{ scan: boolean }>("GET", "/api/config")
+    api("GET", "/api/config", undefined, Config)
       .then((c) => {
         setScanOn(c.scan);
-        if (!sharedReceiptId) return;
+        if (!sharedReceiptId || restored.current) return;
         if (!c.scan)
           return setScanNote(
             "The shared photo is attached as the receipt. Enter the amount by hand.",
           );
         void scan.run(async () =>
           applyScan(
-            await api<ScanResult>(
+            await api(
               "POST",
               `/api/receipts/${sharedReceiptId}/scan`,
+              undefined,
+              ScanResult,
             ),
           ),
         );
@@ -150,7 +182,7 @@ export default function ExpenseEditor({
     await scan.run(async () => {
       const form = new FormData();
       form.append("file", file);
-      applyScan(await api<ScanResult>("POST", "/api/receipts/scan", form));
+      applyScan(await api("POST", "/api/receipts/scan", form, ScanResult));
     });
   }
 
@@ -191,14 +223,8 @@ export default function ExpenseEditor({
   function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setTried(true);
-    if (!s.title.trim() || c.errors.length) {
-      requestAnimationFrame(() =>
-        formRef.current
-          ?.querySelector<HTMLElement>('[aria-invalid="true"], [role="alert"]')
-          ?.scrollIntoView({ block: "center", behavior: "smooth" }),
-      );
-      return;
-    }
+    if (!s.title.trim() || c.errors.length)
+      return focusFirstInvalid(formRef.current);
     save.run(async () => {
       const body = {
         ...toInput(s, c),
@@ -208,6 +234,7 @@ export default function ExpenseEditor({
       };
       if (expense) {
         await api("PUT", `/api/expenses/${expense.id}`, body);
+        draft.drop();
         goWithToast(`/expenses/${expense.id}`, `Saved ${body.title}`);
       } else {
         await api("POST", `/api/groups/${groupId}/expenses`, {
@@ -221,6 +248,7 @@ export default function ExpenseEditor({
               }
             : {}),
         });
+        draft.drop();
         goWithToast(`/groups/${groupId}`, `Added ${body.title}`);
       }
     });
@@ -350,6 +378,14 @@ export default function ExpenseEditor({
                   name={k === "tax" ? "Tax" : k === "tip" ? "Tip" : "Discount"}
                   extra={s[k]}
                   cents={c[`${k}Cents`]}
+                  invalid={
+                    tried &&
+                    (!Number.isInteger(c[`${k}Cents`]) ||
+                      c[`${k}Cents`] < 0 ||
+                      (k === "discount" &&
+                        c.discountCents > 0 &&
+                        c.split.totalCents <= 0))
+                  }
                   onChange={(v) => set({ [k]: v })}
                 />
               ))}
@@ -365,6 +401,7 @@ export default function ExpenseEditor({
               item={s.single}
               state={s}
               members={members}
+              tried={tried}
               onChange={(f) => setS((p) => ({ ...p, single: f(p.single) }))}
             />
           </section>
@@ -375,6 +412,7 @@ export default function ExpenseEditor({
           total={c.split.totalCents}
           remaining={c.remainingCents}
           members={members}
+          invalid={tried && c.split.errors.length === 0 && c.errors.length > 0}
           set={set}
         />
 
@@ -453,7 +491,11 @@ export default function ExpenseEditor({
             </p>
           )}
           {tried && summaryErrors.length > 0 && (
-            <ul role="alert" className="error mt-3 list-disc space-y-1 pl-5">
+            <ul
+              id={SUMMARY_ERRORS_ID}
+              role="alert"
+              className="error mt-3 list-disc space-y-1 pl-5"
+            >
               {summaryErrors.map((e) => (
                 <li key={e}>{e}</li>
               ))}
@@ -540,6 +582,7 @@ function ItemCard(props: {
         item={item}
         state={props.state}
         members={props.members}
+        tried={props.tried}
         onChange={onChange}
       />
     </div>
@@ -551,10 +594,14 @@ function SplitEditor(props: {
   item: ItemState;
   state: EditorState;
   members: Member[];
+  tried: boolean;
   onChange: (f: (it: ItemState) => ItemState) => void;
 }) {
   const { item, members, onChange } = props;
   const lineTotal = itemLine(props.state, item);
+  // Nobody in it marks the chips; values that don't add up mark the values.
+  const invalid = props.tried && splitInvalid(props.state, item);
+  const nobody = invalid && item.who.length === 0;
   const gap = splitGap(props.state, item);
   const shares = gap ? null : itemShares(props.state, item);
   const toggle = (id: MemberId) =>
@@ -576,7 +623,12 @@ function SplitEditor(props: {
     <div className="space-y-3">
       <div>
         <p className="label">Split among</p>
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Split among"
+          {...flagged(nobody)}
+        >
           {members.map((m) => (
             <button
               key={m.id}
@@ -631,6 +683,7 @@ function SplitEditor(props: {
                 label={`${label(m)} (${unit})`}
                 inputMode="decimal"
                 value={item.values[m.id] ?? ""}
+                {...flagged(invalid && !nobody)}
                 onChange={(e) =>
                   onChange((it) => ({
                     ...it,
@@ -668,6 +721,7 @@ function ExtraField(props: {
   name: string;
   extra: Extra;
   cents: number;
+  invalid: boolean;
   onChange: (e: Extra) => void;
 }) {
   const { name, extra } = props;
@@ -679,6 +733,7 @@ function ExtraField(props: {
         inputMode="decimal"
         placeholder={extra.unit === "$" ? "0.00" : "0"}
         value={extra.value}
+        {...flagged(props.invalid)}
         onChange={(e) => props.onChange({ ...extra, value: e.target.value })}
       />
       <div
@@ -714,6 +769,8 @@ function Payers(props: {
   total: number;
   remaining: number;
   members: Member[];
+  /** What was paid doesn't match the total. */
+  invalid: boolean;
   set: (p: Partial<EditorState>) => void;
 }) {
   const { s, members, set } = props;
@@ -772,6 +829,7 @@ function Payers(props: {
                 inputMode="decimal"
                 placeholder="0.00"
                 value={s.paid[m.id] ?? ""}
+                {...flagged(props.invalid)}
                 onChange={(e) =>
                   set({ paid: { ...s.paid, [m.id]: e.target.value } })
                 }

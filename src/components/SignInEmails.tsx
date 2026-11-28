@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { api } from "../client/api.ts";
+import { Email, EmailList, LinkCode } from "../client/responses.ts";
 import { copyOrSelect } from "../client/copy.ts";
 import { toast } from "../client/toast.ts";
 import { Icon } from "./icons.tsx";
 import { ConfirmButton, ErrorText, Skeleton, useAction } from "./ui.tsx";
-
-interface Email {
-  id: number;
-  email: string;
-  primary: boolean;
-}
 
 /** The account's sign-in emails: add one by link, remove extras, pick the primary. */
 export default function SignInEmails({
@@ -29,10 +25,7 @@ export default function SignInEmails({
   const act = useAction();
   const refresh = () =>
     load.run(async () => {
-      const r = await api<{ emails: Email[]; canLink: boolean }>(
-        "GET",
-        "/api/me/emails",
-      );
+      const r = await api("GET", "/api/me/emails", undefined, EmailList);
       setEmails(r.emails);
       setCanLink(r.canLink);
     });
@@ -76,10 +69,11 @@ export default function SignInEmails({
                       onClick={() =>
                         act.run(async () => {
                           setEmails(
-                            await api<Email[]>(
+                            await api(
                               "PATCH",
                               `/api/me/emails/${e.id}`,
                               { primary: true },
+                              z.array(Email),
                             ),
                           );
                           toast(`${e.email} is now your primary email`);
@@ -167,9 +161,11 @@ export default function SignInEmails({
               disabled={act.busy}
               onClick={() =>
                 act.run(async () => {
-                  const r = await api<{ path: string; expires: string }>(
+                  const r = await api(
                     "POST",
                     "/api/me/emails/link",
+                    undefined,
+                    LinkCode,
                   );
                   setLink({
                     url: `${location.origin}${r.path}`,

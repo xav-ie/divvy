@@ -1,4 +1,5 @@
 import { api } from "./api.ts";
+import { PushKey } from "./responses.ts";
 
 /** Chrome's install prompt event (not in lib.dom). */
 interface BeforeInstallPromptEvent extends Event {
@@ -87,7 +88,7 @@ export async function enableNotifications(): Promise<void> {
     throw new Error(
       "Notifications are blocked for divvy; allow them in your browser's site settings",
     );
-  const { publicKey } = await api<{ publicKey: string }>("GET", "/api/push");
+  const { publicKey } = await api("GET", "/api/push", undefined, PushKey);
   const reg = await navigator.serviceWorker.ready;
   const sub =
     (await reg.pushManager.getSubscription()) ??

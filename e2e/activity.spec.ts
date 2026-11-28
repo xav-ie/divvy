@@ -147,6 +147,65 @@ test("recently deleted lists what can come back, and Restore brings it back", as
   ).toHaveAttribute("href", `/expenses/${id}`);
 });
 
+test("Undo this edit puts an expense back as it was, once", async ({ as }) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben]);
+  const id = await seedExpense(ana, groupId, "Lamp", 3000, ana, [ana, ben]);
+  const edit = await ana.api.put(`/api/expenses/${id}`, {
+    data: {
+      title: "Lamp shade",
+      date: "2026-10-02",
+      items: [
+        {
+          name: "Lamp shade",
+          quantity: 1,
+          unitCents: 4500,
+          splitType: "equal",
+          split: { [ana.memberId]: 1, [ben.memberId]: 1 },
+        },
+      ],
+      payers: { [ana.memberId]: 4500 },
+    },
+  });
+  expect(edit.ok(), await edit.text()).toBe(true);
+
+  // Ben didn't add or pay it, so he can't undo the edit.
+  const pb = await ben.page();
+  await pb.goto("/activity");
+  await expect(
+    pb.getByRole("list", { name: "Activity" }).getByRole("listitem").first(),
+  ).toContainText('Ana edited "Lamp shade" ($45.00)');
+  await expect(pb.getByRole("button", { name: /^Undo this edit/ })).toHaveCount(
+    0,
+  );
+
+  const page = await ana.page();
+  await page.goto("/activity");
+  await hydrated(page);
+  // Only the edit offers it; adding the expense is not an edit.
+  await expect(
+    page.getByRole("button", { name: /^Undo this edit/ }),
+  ).toHaveCount(1);
+  await page
+    .getByRole("button", {
+      name: 'Undo this edit: You edited "Lamp shade" ($45.00)',
+    })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Edit undone");
+  const feed = page.getByRole("list", { name: "Activity" });
+  await expect(feed.getByRole("listitem").first()).toContainText(
+    'You undid an edit to "Lamp" ($30.00)',
+  );
+  // The edit is no longer the latest change, so it can't be undone again.
+  await expect(
+    page.getByRole("button", { name: /^Undo this edit/ }),
+  ).toHaveCount(0);
+
+  await page.getByRole("link", { name: /You undid an edit to "Lamp"/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/expenses/${id}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lamp");
+});
+
 test("search on the activity page finds expenses across groups", async ({
   as,
 }) => {

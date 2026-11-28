@@ -1,4 +1,4 @@
-import { expect, seedExpense, seedGroup, test } from "./fixtures.ts";
+import { expect, hydrated, seedExpense, seedGroup, test } from "./fixtures.ts";
 
 test("nav links show an icon and a label; tab pages don't repeat their name", async ({
   as,
@@ -431,4 +431,33 @@ test("page swaps are instant: no fade and no size morph of the content", async (
   // step: no frames in between.
   const changes = widths.filter((w, i) => i > 0 && w !== widths[i - 1]);
   expect(changes.length).toBeLessThanOrEqual(1);
+});
+
+test("Skip to content comes first, shows on focus and lands on the page", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  const groupId = await seedGroup(ana, []);
+  const page = await ana.page();
+  await page.goto("/groups");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).not.toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main#main")).toBeFocused();
+  await expect(page).toHaveURL(/\/groups#main$/);
+
+  // On a form with unsaved changes it jumps without asking to leave.
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await hydrated(page);
+  await page.getByLabel("Title").fill("Half done");
+  await skip.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main#main")).toBeFocused();
+  await expect(
+    page.getByRole("alertdialog", { name: "Leave without saving?" }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel("Title")).toHaveValue("Half done");
 });

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { errorMessage, OFFLINE, SESSION_EXPIRED } from "../client/api.ts";
 import { isLeaving, leave } from "../client/leave.ts";
 import { NAME_MAX } from "../domain/limits.ts";
@@ -54,8 +55,17 @@ function ErrorLine({
   );
 }
 
-/** An error from the server or validation, announced to screen readers. */
-export function ErrorText({ children }: { children: ReactNode }) {
+/**
+ * An error from the server or validation, announced to screen readers.
+ * `id` lets the controls it is about point at it with aria-describedby.
+ */
+export function ErrorText({
+  id,
+  children,
+}: {
+  id?: string;
+  children: ReactNode;
+}) {
   if (!children) return null;
   if (children === SESSION_EXPIRED)
     return (
@@ -72,10 +82,37 @@ export function ErrorText({ children }: { children: ReactNode }) {
       </div>
     );
   return (
-    <ErrorLine role="alert" className="mt-2">
+    <ErrorLine id={id} role="alert" className="mt-2">
       {children}
     </ErrorLine>
   );
+}
+
+/** What can take focus inside a marked group of chips or radios. */
+const FOCUSABLE =
+  'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * After a failed submit: focus the form's first control marked
+ * `aria-invalid` and scroll it into view. A marked group (chips, radios)
+ * hands focus to its checked option, else its first one. With no marked
+ * control, the first alert scrolls into view instead. Waits a frame so the
+ * marks from the render that shows the errors are in place.
+ */
+export function focusFirstInvalid(form: HTMLElement | null): void {
+  requestAnimationFrame(() => {
+    const bad = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (!bad)
+      return form
+        ?.querySelector('[role="alert"]')
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const target = bad.matches(FOCUSABLE)
+      ? bad
+      : (bad.querySelector<HTMLElement>('[aria-checked="true"]') ??
+        bad.querySelector<HTMLElement>(FOCUSABLE));
+    target?.focus({ preventScroll: true });
+    bad.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
 }
 
 /** Labelled text input with an inline error. */
@@ -117,6 +154,40 @@ export function Field({
           {length}/{input.maxLength} characters
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Labelled select. `errorId` marks it invalid and points it at the error
+ * it is part of (aria-describedby, like Field), which may be about more
+ * than this one select, as with From and To being the same person.
+ */
+export function SelectField({
+  label,
+  errorId,
+  className,
+  children,
+  ...select
+}: {
+  label: string;
+  errorId?: string;
+} & React.SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="label" title={label}>
+        {label}
+      </label>
+      <select
+        id={id}
+        className="input"
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        {...select}
+      >
+        {children}
+      </select>
     </div>
   );
 }
@@ -261,9 +332,13 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 /**
  * Guard a form with unsaved changes: in-app links ask inline (Keep editing /
  * Discard), and reloads, closes and browser back get the browser's own
- * beforeunload prompt. Render the returned element.
+ * beforeunload prompt. Render the returned element. `onDiscard` runs when
+ * Discard is chosen, before leaving (to drop the form's draft).
  */
-export function useLeaveGuard(dirty: boolean): ReactNode {
+export function useLeaveGuard(
+  dirty: boolean,
+  onDiscard?: () => void,
+): ReactNode {
   const [pending, setPending] = useState<string | null>(null);
   const keep = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -276,6 +351,13 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
       if (!a || a.target === "_blank" || a.origin !== location.origin) return;
+      // A fragment on this page (Skip to content) leaves nothing.
+      if (
+        a.hash &&
+        a.pathname === location.pathname &&
+        a.search === location.search
+      )
+        return;
       e.preventDefault();
       setPending(a.href);
     };
@@ -295,7 +377,8 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
   }, [dirty]);
   useEffect(() => keep.current?.focus(), [pending]);
   if (!pending) return null;
-  return (
+  // On body, so the scrim covers the app bar and the rail, not just main.
+  return createPortal(
     <div
       className="scrim fixed inset-0 z-50 flex items-end justify-center p-4 md:items-center"
       onKeyDown={(e) => e.key === "Escape" && setPending(null)}
@@ -325,12 +408,16 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
           <button
             type="button"
             className="btn btn-ghost text-danger"
-            onClick={() => leave(pending)}
+            onClick={() => {
+              onDiscard?.();
+              leave(pending);
+            }}
           >
             Discard
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

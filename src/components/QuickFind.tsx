@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import { api, errorMessage } from "../client/api.ts";
+import { ExpenseMatch } from "../client/responses.ts";
 import { formatDate } from "../client/format.ts";
 import { formatCents } from "../domain/money.ts";
-import type { ExpenseMatchView } from "../services/expenses.ts";
 import { Icon } from "./icons.tsx";
+import { ErrorText } from "./ui.tsx";
 
 /** Typing in a field keeps its keys; "/" there is just a slash. */
 function typing(t: EventTarget | null): boolean {
@@ -26,7 +28,7 @@ function typing(t: EventTarget | null): boolean {
 export default function QuickFind() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [q, setQ] = useState("");
-  const [found, setFound] = useState<{ q: string; rows: ExpenseMatchView[] }>({
+  const [found, setFound] = useState<{ q: string; rows: ExpenseMatch[] }>({
     q: "",
     rows: [],
   });
@@ -60,9 +62,11 @@ export default function QuickFind() {
     }
     const timer = setTimeout(async () => {
       try {
-        const rows = await api<ExpenseMatchView[]>(
+        const rows = await api(
           "GET",
           `/api/expenses/search?q=${encodeURIComponent(text)}`,
+          undefined,
+          z.array(ExpenseMatch),
         );
         if (latest.current !== text) return;
         setError("");
@@ -155,7 +159,11 @@ export default function QuickFind() {
           </a>
         ))}
       </div>
-      {error && <p className="error px-4 py-3">{error}</p>}
+      {error && (
+        <div className="px-4 pb-3">
+          <ErrorText>{error}</ErrorText>
+        </div>
+      )}
       {found.q && rows.length === 0 && !error && (
         <p
           className="flex items-center gap-3 px-4 py-3 text-muted"

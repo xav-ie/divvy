@@ -40,6 +40,8 @@ function seedWorld(db: Db): void {
       (2000, 100, 11, 10, 500, '2026-10-03', 2);
     INSERT INTO recurring (group_id, title, day_of_month, amount_cents, split, payer_member, created_by) VALUES
       (100, 'Internet', 28, 8999, '{"10":1,"11":1}', 10, 1);
+    INSERT INTO audit (id, group_id, user_id, action, entity, entity_id, summary) VALUES
+      (3000, 100, 1, 'update', 'expense', 1000, 'edited "Groceries" ($90.01)');
   `);
 }
 
@@ -71,6 +73,10 @@ function snapshot(db: Db) {
     recurring: all(
       db,
       "SELECT title, day_of_month, amount_cents FROM recurring ORDER BY id",
+    ),
+    audit: all(
+      db,
+      "SELECT id, action, entity, entity_id, summary, created FROM audit ORDER BY id",
     ),
   };
 }

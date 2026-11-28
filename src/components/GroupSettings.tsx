@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { api } from "../client/api.ts";
 import { goWithToast } from "../client/toast.ts";
-import { ConfirmButton, ErrorText, Field, NAME_MAX, useAction } from "./ui.tsx";
+import {
+  ConfirmButton,
+  ErrorText,
+  Field,
+  focusFirstInvalid,
+  NAME_MAX,
+  useAction,
+} from "./ui.tsx";
 
 /** The creator's group settings: emoji and name, and deleting the group. */
 export default function GroupSettings(props: {
@@ -11,14 +18,19 @@ export default function GroupSettings(props: {
 }) {
   const [name, setName] = useState(props.name);
   const [emoji, setEmoji] = useState(props.emoji);
+  const [tried, setTried] = useState(false);
+  const nameError = tried && !name.trim() ? "Give the group a name" : "";
   const { busy, error, run } = useAction();
   return (
     <div className="space-y-4">
       <form
         className="card space-y-3 p-4"
         aria-label="Group settings"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
+          setTried(true);
+          if (!name.trim()) return focusFirstInvalid(e.currentTarget);
           run(async () => {
             await api("PATCH", `/api/groups/${props.groupId}`, {
               name,
@@ -42,6 +54,7 @@ export default function GroupSettings(props: {
             className="flex-1"
             value={name}
             required
+            error={nameError}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
