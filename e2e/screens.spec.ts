@@ -301,6 +301,8 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ["expense-detail", `/expenses/${expenseId}`],
     ["expense-edit", `/expenses/${expenseId}/edit`],
     ["payment-detail", `/payments/${paymentId}`],
+    ["activity", "/activity"],
+    ["activity-deleted", "/activity?deleted=1"],
     ["drill-down", `/people/${ben.memberId}`],
     ["drill-down-group", `/people/${ben.memberId}?groupId=${groupId}`],
     [

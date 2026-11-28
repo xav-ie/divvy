@@ -18,7 +18,7 @@ export interface PaymentView extends repo.Payment {
 }
 
 /** Whoever recorded a payment, paid it or received it may delete it. */
-function mayEdit(ctx: Ctx, p: repo.Payment): boolean {
+export function mayEdit(ctx: Ctx, p: repo.Payment): boolean {
   const me = ctx.user.memberId;
   return (
     p.createdBy === ctx.user.id || p.fromMember === me || p.toMember === me

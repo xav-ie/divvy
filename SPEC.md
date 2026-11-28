@@ -157,6 +157,12 @@ flake.nix        devShells.default
   Validation inline.
 - **Expense detail**: what it is, who paid, each person's share, items,
   receipt image if any, edit/delete for whoever may edit it.
+- **Activity** (`/activity`, "See all activity" under Home's recent
+  activity): every group's changes, newest first, 50 at a time with an
+  "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
+  "Recently deleted" (`?deleted=1`), the deletes of expenses and payments
+  that are still deleted, each with Restore while inside the 7 day window
+  for whoever could delete it. Rows link like Home's.
 - **Payment detail** (`/payments/[id]`): who paid whom, amount, date, note,
   who recorded it and when. Delete for whoever recorded it or is in it;
   read only for everyone else. Payments have no edit: delete and record
