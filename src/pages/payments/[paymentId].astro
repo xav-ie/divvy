@@ -60,7 +60,7 @@ const recordedBy =
   </p>
 
   {payment.canEdit ? (
-    <div class="mt-8 grid gap-3 md:grid-cols-2">
+    <div class="mt-8 grid items-start gap-3 md:grid-cols-2">
       <DeleteAction
         client:only="react"
         url={`/api/payments/${payment.id}`}
