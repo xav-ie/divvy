@@ -68,9 +68,8 @@ test("old group links redirect to where their screens live now", async ({
   ] as const) {
     const res = await ana.api.get(path, { maxRedirects: 0 });
     expect(res.status(), path).toBe(302);
-    expect(res.headers()["location"], path).toMatch(
-      new RegExp(`${to.replace(/[?]/g, "\\?")}$`),
-    );
+    const at = new URL(res.headers()["location"]!, "http://divvy.test");
+    expect(at.pathname + at.search, path).toBe(to);
   }
 });
 
