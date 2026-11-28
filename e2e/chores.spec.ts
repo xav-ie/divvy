@@ -116,8 +116,10 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto(`/groups/${groupId}?tab=members`);
   await hydrated(page);
+  // Not ratio 1: scroll offsets round to whole pixels, so the last tab can
+  // stay a fraction of a pixel short depending on the fonts.
   await expect(tabs.getByRole("link", { name: "Members" })).toBeInViewport({
-    ratio: 1,
+    ratio: 0.99,
   });
   await page.getByRole("switch", { name: /Chores/ }).uncheck();
   await expect(page.getByRole("status")).toContainText(
