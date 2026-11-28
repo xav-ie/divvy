@@ -280,6 +280,29 @@ test("back and the breadcrumb return to the page you came from", async ({
     await expect(
       fresh.getByRole("link", { name: "Back to 🏠 Maple St" }),
     ).toBeVisible();
+
+  // Activity is a tab you browse from too: a payment opened there goes back to it.
+  const pay = await ben.api.post(`/api/groups/${groupId}/payments`, {
+    data: {
+      fromMember: ben.memberId,
+      toMember: ana.memberId,
+      cents: 1000,
+      date: "2026-10-03",
+      note: "",
+    },
+  });
+  expect(pay.ok(), await pay.text()).toBe(true);
+  const paymentId = ((await pay.json()) as { id: number }).id;
+  await page.goto("/activity");
+  await page.getByRole("link", { name: /Ben paid you \$10\.00/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/payments/${paymentId}$`));
+  if (desktop)
+    await page
+      .getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Activity" })
+      .click();
+  else await page.getByRole("link", { name: "Back to Activity" }).click();
+  await expect(page).toHaveURL(/\/activity$/);
 });
 
 test("a group drill-down marks only Groups as the parent tab", async ({

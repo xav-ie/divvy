@@ -17,6 +17,9 @@ export const Config = z.object({ scan: z.boolean(), version: z.string() });
 /** Anything returned as its new name: a group, a member, a linked account. */
 export const Named = z.object({ name: z.string() });
 
+/** POST /api/groups/[id]/payments. */
+export const CreatedPayment = z.object({ id });
+
 /** POST /api/groups. */
 export const CreatedGroup = z.object({ id, name: z.string() });
 

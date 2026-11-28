@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { z } from "zod";
-import { api } from "../client/api.ts";
 import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput, todayLocal } from "../client/format.ts";
-import { goWithToast } from "../client/toast.ts";
+import { recordPayment } from "../client/payment.ts";
 import { formatCents, parseCents } from "../domain/money.ts";
 import { venmoPayUrl } from "../domain/venmo.ts";
 import { Icon } from "./icons.tsx";
@@ -117,9 +116,12 @@ export default function SettleForm(props: Props) {
   const group = props.groups.find((g) => g.id === groupId);
   if (!group)
     return (
-      <p className="card p-4">
-        Create a group first, then you can record payments in it.
-      </p>
+      <div className="card p-4">
+        <p>Payments belong to a group. Create one for your household first.</p>
+        <a href="/groups" className="btn btn-primary mt-3 w-full">
+          Create a group
+        </a>
+      </div>
     );
   const cents = parseCents(amount);
   const amountError =
@@ -133,15 +135,13 @@ export default function SettleForm(props: Props) {
       : "";
 
   const record = async (withNote: string) => {
-    await api("POST", `/api/groups/${group.id}/payments`, {
-      fromMember: from,
-      toMember: to,
-      cents,
-      date,
-      note: withNote,
-    });
+    await recordPayment(
+      group.id,
+      { fromMember: from, toMember: to, cents, date, note: withNote },
+      `/groups/${group.id}?tab=balances`,
+      `Recorded: ${sentence}`,
+    );
     draft.drop();
-    goWithToast(`/groups/${group.id}?tab=balances`, `Recorded: ${sentence}`);
   };
   // You paying someone with a Venmo username: offer the pay link (never a request).
   const venmo =

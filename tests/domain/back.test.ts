@@ -119,12 +119,15 @@ describe("backTrail", () => {
 });
 
 describe("browsedFrom", () => {
-  it("is the tabs, groups, people and expenses you browse", () => {
+  it("is the tabs, groups, people, expenses and payments you browse", () => {
     for (const p of [
       "/",
       "/groups",
       "/groups/",
+      "/activity",
+      "/activity?deleted=1",
       "/profile",
+      "/payments/4",
       "/groups/1",
       "/groups/1?tab=balances",
       "/people/2",
