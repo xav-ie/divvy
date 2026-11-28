@@ -166,6 +166,7 @@ test("deleting an expense or payment can be undone from the toast", async ({
   // The same expense comes back, not a copy.
   await expect(row).toHaveAttribute("href", `/expenses/${id}`);
   await row.click();
+  await expect(page).toHaveURL(new RegExp(`/expenses/${id}$`));
   await expect(page.getByText("Ben owes you $20.00")).toBeVisible();
 
   const pay = await ben.api.post(`/api/groups/${groupId}/payments`, {
