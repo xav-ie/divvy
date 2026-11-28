@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { errorMessage, SESSION_EXPIRED } from "../client/api.ts";
 import { isLeaving, leave } from "../client/leave.ts";
 import { NAME_MAX } from "../domain/limits.ts";
+import type { IconName } from "./iconNames.ts";
 import { Icon } from "./icons.tsx";
 
 export { NAME_MAX };
@@ -25,26 +26,51 @@ export function useAction() {
   return { busy, error, setError, run };
 }
 
+/** An error line led by the error icon. */
+function ErrorLine({
+  id,
+  role,
+  className = "",
+  children,
+}: {
+  id?: string;
+  role?: "alert";
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <p
+      id={id}
+      role={role}
+      className={`error flex items-start gap-2 ${className}`}
+    >
+      <Icon name="error" size={18} className="mt-px" />
+      <span className="min-w-0">{children}</span>
+    </p>
+  );
+}
+
 /** An error from the server or validation, announced to screen readers. */
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   if (children === SESSION_EXPIRED)
     return (
       <div role="alert" className="mt-2 flex flex-wrap items-center gap-2">
-        <p className="error flex-1">{children}</p>
+        <ErrorLine className="flex-1">{children}</ErrorLine>
         <button
           type="button"
           className="btn btn-secondary"
           onClick={() => location.reload()}
         >
+          <Icon name="update" />
           Reload
         </button>
       </div>
     );
   return (
-    <p role="alert" className="error mt-2">
+    <ErrorLine role="alert" className="mt-2">
       {children}
-    </p>
+    </ErrorLine>
   );
 }
 
@@ -78,9 +104,9 @@ export function Field({
         {...input}
       />
       {error && (
-        <p id={`${id}-err`} className="error mt-1">
+        <ErrorLine id={`${id}-err`} className="mt-1">
           {error}
-        </p>
+        </ErrorLine>
       )}
       {near && (
         <p className="mt-1 text-right text-sm text-muted" aria-live="polite">
@@ -149,6 +175,7 @@ export function ConfirmButton({
   className = "",
   compact = false,
   name,
+  icon = "delete",
 }: {
   label: string;
   question: string;
@@ -159,6 +186,8 @@ export function ConfirmButton({
   compact?: boolean;
   /** Accessible name when the visible label is shorter (e.g. "Remove" for "Remove ana@x.com"). */
   name?: string;
+  /** The leading icon: delete, or remove for taking something off a list. */
+  icon?: IconName;
 }) {
   const [asking, setAsking] = useState(false);
   const { busy, error, run } = useAction();
@@ -172,6 +201,7 @@ export function ConfirmButton({
           aria-label={name}
           onClick={() => setAsking(true)}
         >
+          <Icon name={icon} />
           {label}
         </button>
         <ErrorText>{error}</ErrorText>

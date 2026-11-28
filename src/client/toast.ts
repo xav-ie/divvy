@@ -24,7 +24,10 @@ export function toast(message: string, undo?: Undo, link?: string): void {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "snackbar-action";
-    button.textContent = "Undo";
+    const icon = document.getElementById("toast-undo-icon");
+    if (icon instanceof HTMLTemplateElement)
+      button.appendChild(icon.content.cloneNode(true));
+    button.appendChild(document.createTextNode("Undo"));
     button.onclick = async () => {
       button.disabled = true;
       try {

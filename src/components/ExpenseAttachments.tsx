@@ -107,6 +107,7 @@ export default function ExpenseAttachments({
                     compact
                     className="ml-auto"
                     label="Remove"
+                    icon="remove"
                     name={`Remove ${a.label || a.filename}`}
                     question={`Remove ${a.label || a.filename} from this expense?`}
                     confirmLabel="Remove"

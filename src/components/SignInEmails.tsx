@@ -90,6 +90,7 @@ export default function SignInEmails({
                     <ConfirmButton
                       compact
                       label="Remove"
+                      icon="remove"
                       name={`Remove ${e.email}`}
                       question={`Remove ${e.email}? Signing in with it will no longer open this account.`}
                       confirmLabel="Remove"

@@ -76,6 +76,9 @@ test("create a group, add a placeholder and invite them, add a roommate by email
   await expect(add.getByRole("alert")).toHaveText(
     "They're already in this group",
   );
+  await expect(
+    add.getByRole("alert").locator("svg.lucide-circle-exclamation-point"),
+  ).toHaveCount(1);
 
   // When Dee signs in, she takes over the placeholder.
   const dee = await as("Dee");

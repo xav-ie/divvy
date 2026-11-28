@@ -152,13 +152,16 @@ test("deleting an expense or payment can be undone from the toast", async ({
   const id = await seedExpense(ana, groupId, "Water", 4000, ana, [ana, ben]);
   const page = await ana.page();
   await page.goto(`/expenses/${id}`);
-  await page.getByRole("button", { name: "Delete expense" }).click();
+  const del = page.getByRole("button", { name: "Delete expense" });
+  await expect(del.locator("svg.lucide-trash")).toHaveCount(1);
+  await del.click();
   await page
     .getByRole("group", { name: /Delete "Water"/ })
     .getByRole("button", { name: "Delete expense" })
     .click();
   const toast = page.getByRole("status");
   await expect(toast).toContainText("Deleted Water");
+  await expect(toast.locator("svg.lucide-undo-2")).toHaveCount(1);
   await toast.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status")).toContainText("Restored Water");
   const row = page.getByRole("link", { name: /Water/ });

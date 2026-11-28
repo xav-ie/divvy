@@ -327,6 +327,10 @@ const groupLinks = groups.map((g) => {
             : "bottom-[calc(5rem+env(safe-area-inset-bottom))] medium:bottom-6",
       ]}
     ></div>
+    {/* The Undo action's icon, cloned into each toast (client/toast.ts). */}
+    <template id="toast-undo-icon">
+      <Icon name="undo" />
+    </template>
 
     {/* Quick find ("/" or Ctrl+K) on every page; it answers keyboards on wide screens only. */}
     {ctx && <QuickFind client:idle />}

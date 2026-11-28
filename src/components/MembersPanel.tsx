@@ -307,6 +307,7 @@ function MemberRow({ m, ...props }: Props & { m: Member }) {
           <ConfirmButton
             className="mt-3"
             label={`Remove ${m.name}`}
+            icon="remove"
             question={`Remove ${m.name} from the group?`}
             confirmLabel="Remove"
             onConfirm={async () => {
