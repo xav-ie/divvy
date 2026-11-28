@@ -170,7 +170,7 @@ export default function AppSettings({
           disabled={save.busy}
           onChange={(on) => void setPref("payments", on)}
         />
-        <Switch
+        <SettingRow
           name="notify-chores"
           label="Chores"
           hint="Your turn starts, or someone swaps a turn with you."
