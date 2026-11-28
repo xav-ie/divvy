@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { z } from "zod";
 import { api } from "../client/api.ts";
+import { draftKey, useDraft } from "../client/draft.ts";
 import Avatar from "./Avatar.tsx";
 import { Icon } from "./icons.tsx";
 import RichText from "./RichText.tsx";
@@ -158,9 +160,22 @@ function RenameForm({
   );
 }
 
+const PersonDraft = z.object({ name: z.string(), email: z.string() });
+const BLANK_PERSON = { name: "", email: "" };
+
 function AddPerson({ groupId }: { groupId: number }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const draft = useDraft(
+    draftKey("member-add", groupId),
+    PersonDraft,
+    { name, email },
+    BLANK_PERSON,
+    (d) => {
+      setName(d.name);
+      setEmail(d.email);
+    },
+  );
   const [tried, setTried] = useState(false);
   const check = MemberInput.safeParse({
     ...(name.trim() ? { name } : {}),
@@ -189,6 +204,7 @@ function AddPerson({ groupId }: { groupId: number }) {
               ...(email.trim() ? { email } : {}),
             },
           );
+          draft.drop();
           reload(`Added ${m.name}`);
         });
       }}

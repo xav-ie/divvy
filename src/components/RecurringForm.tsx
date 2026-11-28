@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { z } from "zod";
 import { api, errorMessage } from "../client/api.ts";
+import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { parseCents } from "../domain/money.ts";
@@ -43,14 +45,18 @@ const label = (m: Member) => (m.isYou ? "You" : m.name);
 
 const SPLIT_ERROR_ID = "recurring-split-error";
 
+const RecurringDraft = z.object({
+  title: z.string(),
+  day: z.number(),
+  amount: z.string(),
+  payer: z.number(),
+  split: z.record(z.string(), z.number()),
+});
+
 /** Create or edit a repeating bill: a monthly template someone adds (or skips) each time it comes due. */
-export default function RecurringForm({
-  groupId,
-  members,
-  me,
-  recurringId,
-}: Props) {
-  const [f, setF] = useState<FormState | null>(
+export default function RecurringForm(props: Props) {
+  const { groupId, members, me, recurringId } = props;
+  const [loaded, setLoaded] = useState<FormState | null>(
     recurringId
       ? null
       : {
@@ -62,10 +68,6 @@ export default function RecurringForm({
         },
   );
   const [loadError, setLoadError] = useState("");
-  const [initial, setInitial] = useState(() => JSON.stringify(f));
-  const guard = useLeaveGuard(JSON.stringify(f) !== initial);
-  const [tried, setTried] = useState(false);
-  const { busy, error, run } = useAction();
 
   useEffect(() => {
     if (!recurringId) return;
@@ -74,21 +76,43 @@ export default function RecurringForm({
         const r = list.find((x) => x.id === recurringId);
         if (!r)
           return setLoadError("That repeating bill doesn't exist anymore");
-        const loaded = {
+        setLoaded({
           title: r.title,
           day: r.dayOfMonth,
           amount: centsInput(r.amountCents),
           payer: r.payerMemberId,
           split: r.split,
-        };
-        setF(loaded);
-        setInitial(JSON.stringify(loaded));
+        });
       })
       .catch((err) => setLoadError(errorMessage(err)));
   }, [groupId, recurringId]);
 
   if (loadError) return <ErrorText>{loadError}</ErrorText>;
-  if (!f) return <Skeleton rows={4} />;
+  if (!loaded) return <Skeleton rows={4} />;
+  return <RecurringFields {...props} initial={loaded} />;
+}
+
+/** The form itself, from the bill as it is (or a blank one): its draft starts from that. */
+function RecurringFields({
+  groupId,
+  members,
+  recurringId,
+  initial,
+}: Props & { initial: FormState }) {
+  const [f, setF] = useState(initial);
+  const draft = useDraft(
+    recurringId
+      ? draftKey("recurring-edit", recurringId)
+      : draftKey("recurring-new", groupId),
+    RecurringDraft,
+    f,
+    initial,
+    setF,
+  );
+  const guard = useLeaveGuard(draft.dirty, draft.drop);
+  const [tried, setTried] = useState(false);
+  const { busy, error, run } = useAction();
+
   const set = (p: Partial<FormState>) => setF({ ...f, ...p });
   const cents = parseCents(f.amount);
   const titleError = tried && !f.title.trim() ? "Give the bill a title" : "";
@@ -125,6 +149,7 @@ export default function RecurringForm({
           if (recurringId)
             await api("PATCH", `/api/recurring/${recurringId}`, body);
           else await api("POST", `/api/groups/${groupId}/recurring`, body);
+          draft.drop();
           goWithToast(
             `/groups/${groupId}?tab=recurring`,
             `Saved ${f.title.trim()}`,

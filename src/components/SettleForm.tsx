@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { z } from "zod";
 import { api } from "../client/api.ts";
+import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents, parseCents } from "../domain/money.ts";
@@ -44,6 +46,15 @@ const label = (m: Group["members"][number]) => (m.isYou ? "You" : m.name);
 
 const SAME_ERROR_ID = "settle-same-error";
 
+const SettleDraft = z.object({
+  groupId: z.number().optional(),
+  from: z.number().optional(),
+  to: z.number().optional(),
+  amount: z.string(),
+  date: z.string(),
+  note: z.string(),
+});
+
 /** Record a payment between two members of a group, prefilled from a balance. */
 export default function SettleForm(props: Props) {
   const first =
@@ -80,9 +91,28 @@ export default function SettleForm(props: Props) {
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const { busy, error, run } = useAction();
-  const snapshot = JSON.stringify({ groupId, from, to, amount, date, note });
-  const [initial] = useState(snapshot);
-  const guard = useLeaveGuard(snapshot !== initial);
+  const values = { groupId, from, to, amount, date, note };
+  const [initial] = useState(values);
+  // Each prefill (a balance's Settle up, a group's) keeps its own draft.
+  const draft = useDraft(
+    draftKey(
+      "settle",
+      [props.groupId, props.from, props.to, props.cents].join(":"),
+    ),
+    SettleDraft,
+    values,
+    initial,
+    (d) => {
+      if (!props.groups.some((g) => g.id === d.groupId)) return;
+      setGroupId(d.groupId);
+      setFrom(d.from);
+      setTo(d.to);
+      setAmount(d.amount);
+      setDate(d.date);
+      setNote(d.note);
+    },
+  );
+  const guard = useLeaveGuard(draft.dirty, draft.drop);
 
   const group = props.groups.find((g) => g.id === groupId);
   if (!group)
@@ -110,6 +140,7 @@ export default function SettleForm(props: Props) {
       date,
       note: withNote,
     });
+    draft.drop();
     goWithToast(`/groups/${group.id}?tab=balances`, `Recorded: ${sentence}`);
   };
   // You paying someone with a Venmo username: offer the pay link (never a request).

@@ -280,7 +280,13 @@ Light and dark (follow system). Use skeletons while loading, inline errors,
 toasts for success. Every error line leads with the error icon, and every
 field, select or chip group it is about is marked invalid and points at it
 (`aria-describedby`); a form whose submit fails moves focus to its first
-marked control and scrolls it into view.
+marked control and scrolls it into view. What is typed into the expense,
+settle up, repeating bill, new group and Add someone forms (never files) is
+kept as a draft for the browser tab (sessionStorage, by form and what it
+adds to or edits; "Add it" on a due bill is its own), so a reload, or the
+phone dropping the page while the camera is open, puts it back. A draft is
+dropped once saved, on Discard, or when the form is back as it started; the
+leave guard still asks only while the form differs from how it started.
 
 ## API
 

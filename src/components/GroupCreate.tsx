@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { z } from "zod";
 import { api } from "../client/api.ts";
+import { draftKey, useDraft } from "../client/draft.ts";
 import { goWithToast } from "../client/toast.ts";
 import {
   ErrorText,
@@ -8,6 +10,9 @@ import {
   NAME_MAX,
   useAction,
 } from "./ui.tsx";
+
+const GroupDraft = z.object({ name: z.string(), emoji: z.string() });
+const BLANK = { name: "", emoji: "" };
 
 /**
  * The Groups list header with a "+ New group" button that opens the create
@@ -18,6 +23,17 @@ export default function GroupCreate({ hasGroups }: { hasGroups: boolean }) {
   const [open, setOpen] = useState(!hasGroups);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
+  const draft = useDraft(
+    draftKey("group-new", "new"),
+    GroupDraft,
+    { name, emoji },
+    BLANK,
+    (d) => {
+      setName(d.name);
+      setEmoji(d.emoji);
+      setOpen(true);
+    },
+  );
   const [tried, setTried] = useState(false);
   const nameError = tried && !name.trim() ? "Give the group a name" : "";
   const { busy, error, run } = useAction();
@@ -52,6 +68,7 @@ export default function GroupCreate({ hasGroups }: { hasGroups: boolean }) {
                 "/api/groups",
                 { name, emoji },
               );
+              draft.drop();
               goWithToast(`/groups/${g.id}`, `Created ${g.name}`);
             });
           }}

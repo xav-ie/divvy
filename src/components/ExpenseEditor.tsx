@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../client/api.ts";
+import { draftKey, useDraft } from "../client/draft.ts";
 import { centsInput, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
@@ -21,6 +22,7 @@ import {
   type ItemState,
   type SavedExpense,
 } from "./editor/model.ts";
+import { EditorDraft, fromDraft, toDraft } from "./editor/draft.ts";
 import AttachmentUploader, {
   formatSize,
   type UploadedAttachment,
@@ -100,8 +102,31 @@ export default function ExpenseEditor({
           receiptId: sharedReceiptId ?? null,
         },
   );
-  const [initial] = useState(() => JSON.stringify(s));
-  const guard = useLeaveGuard(JSON.stringify(s) !== initial);
+  const [initial] = useState(() => toDraft(s));
+  /** A draft was put back: it already holds what a shared photo's scan filled in. */
+  const restored = useRef(false);
+  // Adding, editing, adding a due repeating bill's month and adding a shared
+  // photo each start from something different, so each keeps its own draft.
+  const draft = useDraft(
+    expense
+      ? draftKey("expense-edit", expense.id)
+      : repeating
+        ? draftKey(
+            "expense-repeating",
+            `${repeating.recurringId}:${repeating.month}`,
+          )
+        : sharedReceiptId
+          ? draftKey("expense-receipt", sharedReceiptId)
+          : draftKey("expense-new", groupId),
+    EditorDraft,
+    toDraft(s),
+    initial,
+    (d) => {
+      restored.current = true;
+      setS(fromDraft(d));
+    },
+  );
+  const guard = useLeaveGuard(draft.dirty, draft.drop);
   const [tried, setTried] = useState(false);
   const [scanOn, setScanOn] = useState(false);
   /** Files uploaded in this form, linked to the expense when it's saved. */
@@ -115,7 +140,7 @@ export default function ExpenseEditor({
     api<{ scan: boolean }>("GET", "/api/config")
       .then((c) => {
         setScanOn(c.scan);
-        if (!sharedReceiptId) return;
+        if (!sharedReceiptId || restored.current) return;
         if (!c.scan)
           return setScanNote(
             "The shared photo is attached as the receipt. Enter the amount by hand.",
@@ -216,6 +241,7 @@ export default function ExpenseEditor({
       };
       if (expense) {
         await api("PUT", `/api/expenses/${expense.id}`, body);
+        draft.drop();
         goWithToast(`/expenses/${expense.id}`, `Saved ${body.title}`);
       } else {
         await api("POST", `/api/groups/${groupId}/expenses`, {
@@ -229,6 +255,7 @@ export default function ExpenseEditor({
               }
             : {}),
         });
+        draft.drop();
         goWithToast(`/groups/${groupId}`, `Added ${body.title}`);
       }
     });

@@ -331,9 +331,13 @@ export function Skeleton({ rows = 3 }: { rows?: number }) {
 /**
  * Guard a form with unsaved changes: in-app links ask inline (Keep editing /
  * Discard), and reloads, closes and browser back get the browser's own
- * beforeunload prompt. Render the returned element.
+ * beforeunload prompt. Render the returned element. `onDiscard` runs when
+ * Discard is chosen, before leaving (to drop the form's draft).
  */
-export function useLeaveGuard(dirty: boolean): ReactNode {
+export function useLeaveGuard(
+  dirty: boolean,
+  onDiscard?: () => void,
+): ReactNode {
   const [pending, setPending] = useState<string | null>(null);
   const keep = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -395,7 +399,10 @@ export function useLeaveGuard(dirty: boolean): ReactNode {
           <button
             type="button"
             className="btn btn-ghost text-danger"
-            onClick={() => leave(pending)}
+            onClick={() => {
+              onDiscard?.();
+              leave(pending);
+            }}
           >
             Discard
           </button>
