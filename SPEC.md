@@ -260,14 +260,17 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   away skips someone's turns until they're back. Home lists your turn under
   way or next per chore.
 - **Profile**: a visible "Profile" headline, then three headed sections.
-  Account: who you're signed in as, your name, your Venmo username and your
+  Account: who you're signed in as, your name (Save name turns on once it
+  changes), your Venmo username (removing it shows a toast whose Undo brings
+  it back as saved, photo included, without checking Venmo again) and your
   sign-in emails. This device: Install (when not installed), "Notifications
   on this device" (asks the browser's permission on tap; iPhone/iPad only
   once installed), and per-user switches for which pushes to get, on every
   device: New expenses (also covers repeating bill reminders), Payments,
   Chores; the version (package.json, also in GET
   /api/config) with "Check for updates", and when the server runs a newer
-  one, "Update to X" reloads the app. Advanced: assistant access tokens.
+  one, "Update to X" reloads the app. Assistant access: the MCP address
+  (with Copy) and assistant access tokens.
   Sign out last (in picker mode, Switch person and Sign out).
 
 ## Notifications

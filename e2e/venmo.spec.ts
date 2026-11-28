@@ -34,31 +34,34 @@ test("pay what you owe on Venmo, then record it", async ({ as }) => {
   // A username Venmo doesn't have: the card warns and offers only Edit.
   await venmo.getByLabel("Venmo username").fill("@wrong-name");
   await venmo.getByRole("button", { name: "Check" }).click();
-  const card = pa.getByRole("region", { name: "Is this you?" });
-  await expect(card).toContainText("@wrong-name");
-  await expect(card.getByRole("alert")).toHaveText(
+  // It doesn't ask "Is this you?" of a username Venmo doesn't have.
+  const missing = pa.getByRole("region", { name: "Not found on Venmo" });
+  await expect(missing).toContainText("@wrong-name");
+  await expect(missing.getByRole("alert")).toHaveText(
     "We couldn't find @wrong-name on Venmo; check the spelling.",
   );
-  await expect(card.getByRole("button", { name: /save/i })).toHaveCount(0);
-  await card.getByRole("button", { name: "No, edit" }).click();
-  await expect(card).toHaveCount(0);
+  await expect(missing.getByRole("button", { name: /save/i })).toHaveCount(0);
+  await missing.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(missing).toHaveCount(0);
 
   // One that can't be checked right now: Try again, never save.
   await venmo.getByLabel("Venmo username").fill("@cant-tell");
   await venmo.getByRole("button", { name: "Check" }).click();
-  await expect(card.getByRole("alert")).toHaveText(
+  const unsure = pa.getByRole("region", { name: "Couldn't check Venmo" });
+  await expect(unsure.getByRole("alert")).toHaveText(
     "Couldn't check Venmo right now; try again in a minute.",
   );
-  await expect(card.getByRole("button", { name: /save/i })).toHaveCount(0);
-  await card.getByRole("button", { name: "Try again" }).click();
-  await expect(card.getByRole("button", { name: "Try again" })).toBeEnabled();
-  await card.getByRole("button", { name: "No, edit" }).click();
+  await expect(unsure.getByRole("button", { name: /save/i })).toHaveCount(0);
+  await unsure.getByRole("button", { name: "Try again" }).click();
+  await expect(unsure.getByRole("button", { name: "Try again" })).toBeEnabled();
+  await unsure.getByRole("button", { name: "Edit", exact: true }).click();
   const me = await ana.api.get("/api/me");
   expect((await me.json()).venmo).toBe(null);
 
   // A real one: photo (served by divvy), link, and Yes, save.
   await venmo.getByLabel("Venmo username").fill("@ana-pays");
   await venmo.getByRole("button", { name: "Check" }).click();
+  const card = pa.getByRole("region", { name: "Is this you?" });
   await expect(card).toContainText("@ana-pays");
   await expect(card).toContainText("venmo.com/ana-pays");
   await expect(card.getByTestId("venmo-photo")).toHaveAttribute(

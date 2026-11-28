@@ -28,7 +28,7 @@ function SettingRow(props: {
   onChange: (on: boolean) => void;
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3">
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 has-disabled:cursor-default">
       {props.icon && (
         <Icon name={props.icon} size={24} className="text-muted" />
       )}
