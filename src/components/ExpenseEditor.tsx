@@ -690,7 +690,7 @@ function ExtraField(props: {
             role="radio"
             aria-checked={extra.unit === u}
             aria-label={`${name} in ${u === "$" ? "dollars" : "percent"}`}
-            className="chip w-11 justify-center px-0"
+            className="chip chip-narrow w-11 justify-center px-0"
             onClick={() => props.onChange({ ...extra, unit: u })}
           >
             {u}

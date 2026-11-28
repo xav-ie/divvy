@@ -1,4 +1,4 @@
-import { expect, seedExpense, seedGroup, test } from "./fixtures.ts";
+import { expect, hydrated, seedExpense, seedGroup, test } from "./fixtures.ts";
 
 test("colors come from the generated Material 3 roles, light and dark", async ({
   as,
@@ -69,4 +69,62 @@ test("buttons are pills with a state layer; FAB, row and confirm styles", async 
       .getByRole("group", { name: /Delete "Lamp"/ })
       .getByRole("button", { name: "Delete expense" }),
   ).toHaveClass(/\bbtn-danger-filled\b/);
+});
+
+test("outlined fields, filter chips, cards, list rows and skeletons", async ({
+  as,
+}) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben]);
+  await seedExpense(ana, groupId, "Lamp", 4000, ana, [ana, ben]);
+  const page = await ana.page();
+
+  // Home: the balances card is elevated, its rows have a state layer.
+  await page.goto("/");
+  const balances = page.getByRole("region", { name: "Balances" });
+  await expect(balances.locator(".card")).not.toHaveCSS("box-shadow", "none");
+  const row = balances.locator(".row-link").first();
+  const layer = (el: Element) => getComputedStyle(el, "::before").opacity;
+  expect(await row.evaluate(layer)).toBe("0");
+  await row.hover();
+  await expect.poll(() => row.evaluate(layer)).toBe("0.08");
+
+  // Skeletons shimmer, and hold still under reduced motion.
+  const shimmer = () =>
+    page.evaluate(() => {
+      const el = document.createElement("div");
+      el.className = "skeleton";
+      document.body.appendChild(el);
+      const name = getComputedStyle(el).animationName;
+      el.remove();
+      return name;
+    });
+  expect(await shimmer()).toBe("skeleton-shimmer");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await shimmer()).toBe("none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await hydrated(page);
+  const title = page.getByLabel("Title");
+  await expect(title).toHaveCSS("border-top-left-radius", "4px");
+  await title.focus();
+  await expect(title).not.toHaveCSS("box-shadow", "none");
+
+  // A selected chip without an avatar leads with a check; one with an
+  // avatar keeps the avatar.
+  const check = (el: Element) => getComputedStyle(el, "::after").content;
+  const equally = page.getByRole("radio", { name: "Equally" }).first();
+  await expect(equally).toHaveAttribute("aria-checked", "true");
+  expect(await equally.evaluate(check)).toBe('""');
+  const payer = page
+    .getByRole("radiogroup", { name: "Paid by" })
+    .getByRole("radio", { checked: true });
+  expect(await payer.evaluate(check)).toBe("none");
+  const visual = await equally.evaluate((el) => {
+    const s = getComputedStyle(el, "::before");
+    return { top: s.top, radius: s.borderTopLeftRadius };
+  });
+  expect(visual).toEqual({ top: "6px", radius: "8px" });
+  expect((await equally.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });

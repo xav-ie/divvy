@@ -241,38 +241,136 @@
   .icon-btn:active:not(:disabled)::before {
     border-radius: var(--shape-md);
   }
+  /* M3 outlined text field (inputs, textareas and selects): an outline
+     that turns 2px primary on focus, error red while invalid. */
   .input {
-    @apply min-h-11 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-base text-fg placeholder:text-muted/60;
+    @apply min-h-12 w-full min-w-0 border border-outline bg-transparent px-4 text-base text-fg placeholder:text-muted;
+    border-radius: var(--shape-xs);
+    transition:
+      border-color var(--motion-effects-fast-duration)
+        var(--motion-effects-fast),
+      box-shadow var(--motion-effects-fast-duration) var(--motion-effects-fast);
+  }
+  .input:hover:not(:disabled) {
+    @apply border-fg;
+  }
+  .input:focus {
+    @apply border-accent outline-none;
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
   .input[aria-invalid="true"] {
     @apply border-danger;
   }
+  .input[aria-invalid="true"]:focus {
+    box-shadow: inset 0 0 0 1px var(--danger);
+  }
   .label {
     @apply mb-1 block truncate text-sm font-medium text-muted;
   }
-  /* Soft shadow instead of a hard border; dark mode keeps a faint edge. */
+  /* M3 filled card; .card-elevated lifts the one that leads a screen. */
   .card {
-    @apply rounded-2xl bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.05),0_4px_16px_-2px_rgb(0_0_0/0.08)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_4px_16px_rgb(0_0_0/0.4)];
+    @apply bg-surface;
+    border-radius: var(--shape-lg);
   }
+  .card-elevated {
+    box-shadow: var(--elevation-1);
+  }
+  /* M3 filter chip: a 32px outlined visual (::before) centred in a 44px
+     target. Selected turns tonal with a leading check (::after), or keeps
+     its avatar as the leading element. Text goes in a .truncate child so
+     long names end in an ellipsis. */
   .chip {
-    /* Text goes in a .truncate child so long names end in an ellipsis. */
-    @apply inline-flex max-w-full min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 align-top text-base transition duration-150 select-none active:scale-[0.98];
+    --chip-bg: transparent;
+    @apply relative isolate inline-flex max-w-full min-h-11 cursor-pointer items-center justify-center gap-2 px-4 align-top text-sm text-fg select-none;
+    font-weight: var(--weight-medium);
+  }
+  .chip::before {
+    content: "";
+    @apply absolute inset-x-0 inset-y-1.5 -z-10 border border-line;
+    border-radius: var(--shape-sm);
+    background: var(--chip-bg);
+    transition:
+      background-color var(--motion-effects-fast-duration)
+        var(--motion-effects-fast),
+      border-color var(--motion-effects-fast-duration)
+        var(--motion-effects-fast);
+  }
+  .chip:hover::before {
+    background: color-mix(in srgb, currentColor 8%, var(--chip-bg));
+  }
+  .chip:focus-visible::before,
+  .chip:active::before {
+    background: color-mix(in srgb, currentColor 10%, var(--chip-bg));
   }
   .chip:has(.avatar) {
-    @apply pl-1.5;
+    @apply pl-1;
+  }
+  .chip > .avatar {
+    @apply h-6 w-6 text-[0.625rem];
   }
   .chip[aria-pressed="true"],
-  .chip[aria-checked="true"] {
-    @apply border-accent bg-accent-soft font-medium text-accent;
+  .chip[aria-checked="true"],
+  .chip[aria-current="page"] {
+    --chip-bg: var(--accent-soft);
+    @apply text-on-accent-soft;
   }
+  .chip[aria-pressed="true"]::before,
+  .chip[aria-checked="true"]::before,
+  .chip[aria-current="page"]::before {
+    @apply border-transparent;
+  }
+  .chip:is(
+      [aria-pressed="true"],
+      [aria-checked="true"],
+      [aria-current="page"]
+    ):not(:has(.avatar), .chip-narrow) {
+    @apply pl-8;
+  }
+  .chip:is(
+      [aria-pressed="true"],
+      [aria-checked="true"],
+      [aria-current="page"]
+    ):not(:has(.avatar), .chip-narrow)::after {
+    content: "";
+    @apply absolute top-1/2 left-2 h-[1.125rem] w-[1.125rem] -translate-y-1/2;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  /* Placeholder blocks: the highest surface with a slow shimmer (static
+     under reduced motion). */
   .skeleton {
-    @apply animate-pulse rounded-lg bg-line;
+    @apply rounded-lg;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--md-sys-color-surface-bright) 60%, transparent)
+          50%,
+        transparent 100%
+      )
+      var(--md-sys-color-surface-container-highest) 0 0 / 200% 100% no-repeat;
+    animation: skeleton-shimmer 2s linear infinite;
   }
   .error {
     @apply text-sm text-danger;
   }
+  /* M3 list item: a state layer for hover and press, avatar or icon in
+     front, chevron or amount at the end. */
   .row-link {
-    @apply flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-accent-soft/60 active:bg-accent-soft;
+    @apply relative flex min-h-14 items-center gap-3 px-4 py-3;
+  }
+  .row-link::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 bg-fg opacity-0;
+    transition: opacity var(--motion-effects-fast-duration)
+      var(--motion-effects-fast);
+  }
+  .row-link:hover::before {
+    opacity: 0.08;
+  }
+  .row-link:focus-visible::before,
+  .row-link:active::before {
+    opacity: 0.1;
   }
   /* Display font for the big balance sentences. */
   .display {
@@ -469,8 +567,17 @@
   .fab:active {
     border-radius: var(--shape-lg);
   }
-  .chip:active {
-    transform: none;
+  .skeleton {
+    animation: none;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
   }
 }
 
