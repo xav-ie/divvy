@@ -33,6 +33,11 @@ test("Profile groups its settings into Account, This device and Advanced, then S
   await expect(
     device.getByRole("button", { name: "Check for updates" }),
   ).toBeVisible();
+  await expect(
+    device
+      .getByRole("button", { name: "Check for updates" })
+      .locator("svg.lucide-refresh-cw"),
+  ).toHaveCount(1);
 
   const advanced = page.getByRole("region", { name: "Advanced" });
   await expect(

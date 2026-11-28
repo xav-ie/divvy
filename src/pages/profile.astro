@@ -1,6 +1,7 @@
 ---
 import AppSettings from "../components/AppSettings.tsx";
 import AssistantAccess from "../components/AssistantAccess.tsx";
+import Icon from "../components/Icon.astro";
 import SignInEmails from "../components/SignInEmails.tsx";
 import VenmoUsername from "../components/VenmoUsername.tsx";
 import ProfileForm from "../components/ProfileForm.tsx";
@@ -71,10 +72,14 @@ const { expenses, payments } = await getPushSettings(Astro.locals.ctx);
 
   {picker ? (
     <div class="mt-10">
-      <SwitchPerson client:only="react" label="Switch person">
+      <SwitchPerson
+        client:only="react"
+        label="Switch person"
+        icon="switchPerson"
+      >
         <Skeleton slot="fallback" rows={1} />
       </SwitchPerson>
-      <SwitchPerson client:only="react" label="Sign out">
+      <SwitchPerson client:only="react" label="Sign out" icon="signOut">
         <Skeleton slot="fallback" rows={1} />
       </SwitchPerson>
     </div>
@@ -85,6 +90,7 @@ const { expenses, payments } = await getPushSettings(Astro.locals.ctx);
       data-astro-reload
       data-astro-prefetch="false"
     >
+      <Icon name="signOut" />
       Sign out
     </a>
   )}

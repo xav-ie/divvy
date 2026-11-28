@@ -1,9 +1,17 @@
 import { api } from "../client/api.ts";
 import { leave } from "../client/leave.ts";
+import type { IconName } from "./iconNames.ts";
+import { Icon } from "./icons.tsx";
 import { ErrorText, useAction } from "./ui.tsx";
 
 /** Picker mode: forget who this browser is and go back to the picker. */
-export default function SwitchPerson({ label }: { label: string }) {
+export default function SwitchPerson({
+  label,
+  icon,
+}: {
+  label: string;
+  icon: IconName;
+}) {
   const { busy, error, run } = useAction();
   return (
     <>
@@ -18,6 +26,7 @@ export default function SwitchPerson({ label }: { label: string }) {
           })
         }
       >
+        <Icon name={icon} />
         {label}
       </button>
       <ErrorText>{error}</ErrorText>

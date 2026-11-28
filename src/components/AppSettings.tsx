@@ -12,6 +12,8 @@ import {
   pushSupported,
 } from "../client/pwa.ts";
 import { toast } from "../client/toast.ts";
+import type { IconName } from "./iconNames.ts";
+import { Icon } from "./icons.tsx";
 import { ErrorText, Switch, useAction } from "./ui.tsx";
 
 interface Prefs {
@@ -21,6 +23,8 @@ interface Prefs {
 
 function SettingRow(props: {
   name: string;
+  /** A leading icon; the rows under a subheading go without. */
+  icon?: IconName;
   label: string;
   hint: string;
   checked: boolean;
@@ -29,6 +33,9 @@ function SettingRow(props: {
 }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      {props.icon && (
+        <Icon name={props.icon} size={24} className="text-muted" />
+      )}
       <span className="flex-1">
         <span className="block font-medium">{props.label}</span>
         <span className="block text-sm text-muted">{props.hint}</span>
@@ -123,6 +130,7 @@ export default function AppSettings({
                 install.run(async () => void (await promptInstall()))
               }
             >
+              <Icon name="install" />
               Install
             </button>
           )}
@@ -132,6 +140,7 @@ export default function AppSettings({
       <div>
         <SettingRow
           name="notify-device"
+          icon={device ? "notifications" : "notificationsOff"}
           label="Notifications on this device"
           hint={deviceHint}
           checked={!!device}
@@ -190,6 +199,7 @@ export default function AppSettings({
                 location.reload();
               }}
             >
+              <Icon name="update" />
               Update to {latest}
             </button>
           </>
@@ -206,6 +216,7 @@ export default function AppSettings({
               })
             }
           >
+            <Icon name="update" />
             Check for updates
           </button>
         )}

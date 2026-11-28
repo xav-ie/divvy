@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../client/api.ts";
 import { copyOrSelect } from "../client/copy.ts";
 import { toast } from "../client/toast.ts";
+import { Icon } from "./icons.tsx";
 import { ConfirmButton, ErrorText, Skeleton, useAction } from "./ui.tsx";
 
 interface Email {
@@ -143,6 +144,7 @@ export default function SignInEmails({
                       );
                   }}
                 >
+                  <Icon name="copy" />
                   Copy link
                 </button>
                 <button
@@ -176,6 +178,7 @@ export default function SignInEmails({
                 })
               }
             >
+              <Icon name="email" />
               Add another email
             </button>
           ))}

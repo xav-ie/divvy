@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../client/api.ts";
 import { copyOrSelect } from "../client/copy.ts";
 import { toast } from "../client/toast.ts";
+import { Icon } from "./icons.tsx";
 import {
   ConfirmButton,
   ErrorText,
@@ -91,6 +92,7 @@ export default function AssistantAccess({
                     );
                 }}
               >
+                <Icon name="copy" />
                 Copy
               </button>
               <button
@@ -133,6 +135,7 @@ export default function AssistantAccess({
               onChange={(e) => setName(e.target.value)}
             />
             <button className="btn btn-secondary w-full" disabled={create.busy}>
+              <Icon name="token" />
               {create.busy ? "Creating…" : "Create token"}
             </button>
             <ErrorText>{create.error}</ErrorText>
