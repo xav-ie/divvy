@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { errorMessage, OFFLINE, SESSION_EXPIRED } from "../client/api.ts";
 import { isLeaving, leave } from "../client/leave.ts";
 import { NAME_MAX } from "../domain/limits.ts";
@@ -376,7 +377,8 @@ export function useLeaveGuard(
   }, [dirty]);
   useEffect(() => keep.current?.focus(), [pending]);
   if (!pending) return null;
-  return (
+  // On body, so the scrim covers the app bar and the rail, not just main.
+  return createPortal(
     <div
       className="scrim fixed inset-0 z-50 flex items-end justify-center p-4 md:items-center"
       onKeyDown={(e) => e.key === "Escape" && setPending(null)}
@@ -415,6 +417,7 @@ export function useLeaveGuard(
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
