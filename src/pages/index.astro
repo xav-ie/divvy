@@ -43,6 +43,11 @@ const groupNames = new Map(
   <p class="display" data-testid="overall">
     {summary.sentence}
   </p>
+  {groups.length > 0 && (
+    <a href="/expenses/new" class="btn btn-primary mt-4 w-full">
+      Add expense
+    </a>
+  )}
   <InstallBanner client:only="react" />
 
   {groups.length === 0 ? (

@@ -129,32 +129,35 @@ flake.nix        devShells.default
 
 ## Screens (mobile first)
 
-- **Home**: one sentence summary ("Overall, you're owed $120.40"), then a list
-  of people with a nonzero balance across all groups, each a sentence
-  ("Ana owes you $42.10") with a chevron into the drill-down. Recent activity. In
-  a browser tab that can install divvy, a dismissible "Install divvy" card
-  (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
-  dismissible offer to turn on notifications. Each dismissal is per device.
-- **Groups**: list; group page with tabs Expenses / Balances / Members /
-  Activity. Recurring bills are a collapsible section at the bottom of
-  Expenses. Balances tab: each member pair as a sentence; "Simplify" toggle
-  explained in one line; "Settle up" per row prefilled with the amount.
+- **Home**: one sentence summary ("Overall, you're owed $120.40"), an "Add
+  expense" button (with at least one group), then a list of people with a
+  nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
+  with a chevron into the drill-down. Recent activity. In a browser tab that can
+  install divvy, a dismissible "Install divvy" card (iPhone/iPad: Share > Add to
+  Home Screen steps); in the installed app, a dismissible offer to turn on
+  notifications. Each dismissal is per device.
+- **Groups**: "Add expense" button (with at least one group), then the list;
+  group page with tabs Expenses / Balances / Members / Activity. Recurring bills
+  are a collapsible section at the bottom of Expenses. Balances tab: each member
+  pair as a sentence; "Simplify" toggle explained in one line; "Settle up" per
+  row prefilled with the amount.
 - **Balance drill-down**: for a person (or person within a group), every bill
   and payment that contributes, newest first, each with its signed effect in
   words ("Dinner: you paid $60, Ana's share $20, so Ana owes you $20") and a
   running total that ends at the headline number.
-- **Add/edit expense**: one full-screen form. Title, amount or items (toggle
-  "Itemize"), date, who paid (one tap = single payer of the full total;
-  "Several people paid" reveals amounts with remaining), split among
-  (chips, default everyone in the group), split type per item, tax/tip/
-  discount (% or $), receipt scan button that fills items. Live summary of
-  each person's share at the bottom, sticky Save. Validation inline.
+- **Add/edit expense**: one full-screen form. "Scan receipt" first (when
+  scanning is on), a button that fills items from a photo. Title, amount or
+  items (toggle "Itemize"), date, who paid (one tap = single payer of the full
+  total; "Several people paid" reveals amounts with remaining), split among
+  (chips, default everyone in the group), split type per item, tax/tip/discount
+  (% or $). Live summary of each person's share at the bottom, sticky Save.
+  Validation inline.
 - **Expense detail**: what it is, who paid, each person's share, items,
   receipt image if any, edit/delete for whoever may edit it.
 - **Settle up / record payment**: from, to, amount (prefilled), date, note.
-- **Add expense, any group** (`/expenses/new`): the app shortcut and shared
-  photos land here; with one group it goes straight to that group's form,
-  otherwise it asks which group.
+- **Add expense, any group** (`/expenses/new`): Add expense on Home and Groups,
+  the app shortcut and shared photos land here; with one group it goes straight
+  to that group's form, otherwise it asks which group.
 - **Installed app extras** (manifest): screenshots for Android's richer
   install sheet (regenerate with `DIVVY_STORE_SHOTS=1 npm run e2e --
 e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and

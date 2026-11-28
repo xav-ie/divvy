@@ -220,6 +220,45 @@ export default function ExpenseEditor({
       aria-label={expense ? "Edit expense" : "Add expense"}
     >
       <div className="space-y-5">
+        {scanOn && (
+          <label
+            className={`btn btn-secondary w-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${scan.busy ? "cursor-not-allowed opacity-60" : ""}`}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              aria-label="Scan receipt"
+              disabled={scan.busy}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void onScan(f);
+              }}
+            />
+            {scan.busy ? "Reading receipt…" : "Scan receipt"}
+          </label>
+        )}
+        {scan.busy && (
+          <div
+            aria-busy="true"
+            aria-label="Reading the receipt"
+            className="space-y-2"
+          >
+            <p className="text-sm text-muted">
+              Reading the receipt, this can take up to a minute…
+            </p>
+            <div className="skeleton h-10" />
+            <div className="skeleton h-10" />
+          </div>
+        )}
+        <ErrorText>{scan.error}</ErrorText>
+        {scanNote && (
+          <p className="card p-3 text-sm" role="status">
+            {scanNote}
+          </p>
+        )}
+
         <Field
           label="Title"
           value={s.title}
@@ -262,45 +301,7 @@ export default function ExpenseEditor({
             </span>
             Itemize
           </button>
-          {scanOn && (
-            <label
-              className={`btn btn-secondary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${scan.busy ? "cursor-not-allowed opacity-60" : ""}`}
-            >
-              <input
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                aria-label="Scan receipt"
-                disabled={scan.busy}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = "";
-                  if (f) void onScan(f);
-                }}
-              />
-              {scan.busy ? "Reading receipt…" : "Scan receipt"}
-            </label>
-          )}
         </div>
-        {scan.busy && (
-          <div
-            aria-busy="true"
-            aria-label="Reading the receipt"
-            className="space-y-2"
-          >
-            <p className="text-sm text-muted">
-              Reading the receipt, this can take up to a minute…
-            </p>
-            <div className="skeleton h-10" />
-            <div className="skeleton h-10" />
-          </div>
-        )}
-        <ErrorText>{scan.error}</ErrorText>
-        {scanNote && (
-          <p className="card p-3 text-sm" role="status">
-            {scanNote}
-          </p>
-        )}
 
         {s.itemize ? (
           <section aria-label="Items" className="space-y-3">
