@@ -146,3 +146,68 @@ test("recently deleted lists what can come back, and Restore brings it back", as
     page.getByRole("link", { name: /You restored "Lamp"/ }),
   ).toHaveAttribute("href", `/expenses/${id}`);
 });
+
+test("search on the activity page finds expenses across groups", async ({
+  as,
+}) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const flat = await seedGroup(ana, [ben], "Flat");
+  const trip = await seedGroup(ana, [], "Trip");
+  const dinner = await seedExpense(ana, flat, "Dinner out", 6000, ana, [
+    ana,
+    ben,
+  ]);
+  const late = await seedExpense(ana, trip, "Late dinner", 2000, ana, [ana]);
+  await seedExpense(ana, flat, "Rent", 9000, ana, [ana, ben]);
+
+  const page = await ana.page();
+  await page.goto("/activity");
+  await page.getByRole("searchbox", { name: "Find an expense" }).fill("DINNER");
+  await page.getByRole("button", { name: "Find" }).click();
+  const matches = page.getByRole("list", { name: "Matching expenses" });
+  await expect(matches.getByRole("link")).toHaveCount(2);
+  await expect(matches.getByRole("link").nth(0)).toHaveAttribute(
+    "href",
+    new RegExp(`/expenses/(${dinner}|${late})$`),
+  );
+  await expect(matches).toContainText("Trip");
+  await expect(matches).not.toContainText("Rent");
+
+  // Ben is not in Trip, so he finds only the Flat dinner.
+  const pb = await ben.page();
+  await pb.goto("/activity?q=dinner");
+  const his = pb.getByRole("list", { name: "Matching expenses" });
+  await expect(his.getByRole("link")).toHaveCount(1);
+  await expect(his.getByRole("link")).toHaveAttribute(
+    "href",
+    `/expenses/${dinner}`,
+  );
+});
+
+test("quick find opens with / and goes to the expense on Enter", async ({
+  as,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "a keyboard shortcut");
+  const ana = await as("Ana");
+  const groupId = await seedGroup(ana, []);
+  const id = await seedExpense(ana, groupId, "Water bill", 4000, ana, [ana]);
+
+  const page = await ana.page();
+  await page.goto("/activity");
+  await hydrated(page);
+  await page.locator("body").press("/");
+  const dialog = page.getByRole("dialog", { name: "Find an expense" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("combobox").fill("water");
+  await expect(dialog.getByRole("option")).toHaveCount(1);
+  await expect(dialog.getByRole("option")).toContainText("Water bill");
+  await dialog.getByRole("combobox").press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/expenses/${id}$`));
+
+  await page.goto("/activity");
+  await hydrated(page);
+  await page.locator("body").press("Control+k");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});

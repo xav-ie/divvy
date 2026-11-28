@@ -162,7 +162,10 @@ flake.nix        devShells.default
   "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
   "Recently deleted" (`?deleted=1`), the deletes of expenses and payments
   that are still deleted, each with Restore while inside the 7 day window
-  for whoever could delete it. Rows link like Home's.
+  for whoever could delete it. Rows link like Home's. On top, "Find an
+  expense" searches titles across your groups (`?q=`, also
+  `GET /api/expenses/search?q=`) and lists matches as links; on a keyboard,
+  "/" or Ctrl+K opens a quick find dialog that matches as you type.
 - **Payment detail** (`/payments/[id]`): who paid whom, amount, date, note,
   who recorded it and when. Delete for whoever recorded it or is in it;
   read only for everyone else. Payments have no edit: delete and record

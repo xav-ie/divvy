@@ -232,3 +232,29 @@ export function listExpenses(db: Db, groupIds: number[]): ExpenseSummary[] {
   );
   return withAmounts(db, records);
 }
+
+/** A live expense found by title, without its amounts. */
+export type ExpenseMatch = Pick<
+  ExpenseRecord,
+  "id" | "groupId" | "title" | "date" | "totalCents"
+>;
+
+/** Live expenses in these groups whose title contains `text` (ASCII case-insensitive), newest first. */
+export function searchExpenses(
+  db: Db,
+  groupIds: number[],
+  text: string,
+  limit: number,
+): ExpenseMatch[] {
+  if (groupIds.length === 0) return [];
+  const pattern = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  return all<ExpenseMatch>(
+    db,
+    `SELECT id, group_id AS groupId, title, date, total_cents AS totalCents FROM expenses
+     WHERE group_id IN (${placeholders(groupIds.length)}) AND deleted_at IS NULL AND title LIKE ? ESCAPE '\\'
+     ORDER BY date DESC, created DESC, id DESC LIMIT ?`,
+    ...groupIds,
+    pattern,
+    limit,
+  );
+}

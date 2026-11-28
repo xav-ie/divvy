@@ -142,6 +142,14 @@ describe("full flow", () => {
       'You added "Dinner" ($90.00)',
     ]);
 
+    const found = await call("GET", "/api/expenses/search?q=dinn", {
+      as: BEN,
+    });
+    expect(found.body).toEqual([expect.objectContaining({ id: e })]);
+    expect(
+      (await call("GET", "/api/expenses/search?q=dinn", { as: EVE })).body,
+    ).toEqual([]);
+
     expect(
       (await call("DELETE", `/api/groups/${g}/members/${cy.id}`, { as: ANA }))
         .status,

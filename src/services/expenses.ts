@@ -1,6 +1,6 @@
 import { insertAudit } from "../db/audit.ts";
 import * as repo from "../db/expenses.ts";
-import { groupMembers } from "../db/groups.ts";
+import { groupMembers, groupsForMember } from "../db/groups.ts";
 import { markBilled, releaseMonth } from "../db/recurring.ts";
 import { memberForUser } from "../db/members.ts";
 import { transaction } from "../db/transaction.ts";
@@ -266,4 +266,38 @@ export function listExpenses(ctx: Ctx, groupId: number): ExpenseSummaryView[] {
   return repo
     .listExpenses(ctx.db, [group.id])
     .map((e) => ({ ...e, canEdit: mayEdit(ctx, e) }));
+}
+
+export interface ExpenseMatchView extends repo.ExpenseMatch {
+  /** "🏠 House": the group's emoji and name. */
+  groupName: string;
+}
+
+const SEARCH_MAX = 100;
+
+/**
+ * Expenses in the acting user's groups whose title contains `q` (ignoring
+ * ASCII case), newest first, at most `limit`. A blank query finds nothing.
+ */
+export function searchExpenses(
+  ctx: Ctx,
+  q: string,
+  limit = 20,
+): ExpenseMatchView[] {
+  const text = q.trim().slice(0, SEARCH_MAX);
+  if (!text) return [];
+  const groups = new Map(
+    groupsForMember(ctx.db, ctx.user.memberId).map((g) => [
+      g.id,
+      `${g.emoji} ${g.name}`.trim(),
+    ]),
+  );
+  return repo
+    .searchExpenses(
+      ctx.db,
+      [...groups.keys()],
+      text,
+      Math.min(Math.max(limit, 1), 50),
+    )
+    .map((e) => ({ ...e, groupName: groups.get(e.groupId)! }));
 }

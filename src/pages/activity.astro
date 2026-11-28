@@ -1,9 +1,14 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
+import Chevron from "../components/Chevron.astro";
+import QuickFind from "../components/QuickFind.tsx";
 import Layout from "../layouts/Layout.astro";
+import { formatDate } from "../client/format.ts";
+import { formatCents } from "../domain/money.ts";
 import { listActivity } from "../services/activity.ts";
 import { RESTORE_DAYS } from "../services/context.ts";
 import { ServiceError } from "../services/errors.ts";
+import { searchExpenses } from "../services/expenses.ts";
 import { getGroup, listGroups } from "../services/groups.ts";
 
 const PAGE = 50;
@@ -13,6 +18,8 @@ const params = Astro.url.searchParams;
 const groupId = Number(params.get("group")) || undefined;
 const deleted = params.get("deleted") === "1";
 const before = Number(params.get("before")) || undefined;
+const q = (params.get("q") ?? "").trim();
+const matches = searchExpenses(ctx, q);
 let found;
 try {
   found = listActivity(ctx, { groupId, deleted, before, limit: PAGE + 1 });
@@ -64,6 +71,70 @@ const groupChips = [
 ---
 
 <Layout title="Activity" crumbs={[{ href: "/", label: "Home" }]}>
+  <form method="get" action="/activity" role="search" class="mb-4">
+    <label for="find-expense" class="label">
+      Find an expense
+    </label>
+    <div class="flex gap-2">
+      <input
+        id="find-expense"
+        name="q"
+        type="search"
+        class="input"
+        value={q}
+        placeholder="Title, like dinner or rent"
+        autocomplete="off"
+        enterkeyhint="search"
+      />
+      <button type="submit" class="btn btn-secondary">
+        Find
+      </button>
+    </div>
+    <p class="mt-1 hidden text-sm text-muted md:block">
+      Press / or Ctrl+K to find an expense quickly.
+    </p>
+  </form>
+
+  {q && (
+    <section class="mb-6" aria-labelledby="matches-h">
+      <h2
+        id="matches-h"
+        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+      >
+        Matching expenses
+      </h2>
+      {matches.length === 0 ? (
+        <p class="card p-4 text-muted" role="status">
+          No expense title has “{q}” in it.
+        </p>
+      ) : (
+        <ul
+          class="card divide-y divide-line overflow-hidden"
+          aria-label="Matching expenses"
+        >
+          {matches.map((e) => (
+            <li>
+              <a href={`/expenses/${e.id}`} class="row-link">
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-baseline justify-between gap-2">
+                    <span class="truncate font-medium">{e.title}</span>
+                    <span class="shrink-0 font-medium">
+                      {formatCents(e.totalCents)}
+                    </span>
+                  </span>
+                  <span class="block text-sm text-muted">
+                    {formatDate(e.date)} · {e.groupName}
+                  </span>
+                </span>
+                <Chevron />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )}
+
   <nav aria-label="Filter activity" class="space-y-2">
     <ul class="flex flex-wrap gap-2" aria-label="Show">
       {shows.map((s) => (
@@ -133,4 +204,5 @@ const groupChips = [
       )}
     </div>
   )}
+  <QuickFind client:idle />
 </Layout>
