@@ -50,7 +50,7 @@ function Switch(props: {
 const deployedVersion = async () =>
   (await api<{ version: string }>("GET", "/api/config")).version;
 
-/** Profile's app section: install divvy, push notifications per device and per kind, and the version. */
+/** Profile's This device card: install divvy, push notifications per device and per kind, updates and the version. */
 export default function AppSettings({
   initial,
   version,
@@ -106,126 +106,114 @@ export default function AppSettings({
     });
 
   return (
-    <section className="mt-8" aria-labelledby="app-settings">
-      <h2
-        id="app-settings"
-        className="mb-2 text-sm font-semibold tracking-wide text-muted uppercase"
-      >
-        App
-      </h2>
-      <div className="card space-y-4 p-4">
-        {!installed && (
-          <div>
-            <p className="font-medium">Install divvy</p>
-            <p className="text-sm text-muted">
-              {promptable
-                ? "Open it from your home screen like any other app."
-                : isIos()
-                  ? "Tap Share, then Add to Home Screen."
-                  : "Use your browser's menu: Install app, or Add to Home Screen."}
-            </p>
-            {promptable && (
-              <button
-                type="button"
-                className="btn btn-secondary mt-2 w-full"
-                disabled={install.busy}
-                onClick={() =>
-                  install.run(async () => void (await promptInstall()))
-                }
-              >
-                Install
-              </button>
-            )}
-            <ErrorText>{install.error}</ErrorText>
-          </div>
-        )}
+    <div className="card space-y-4 p-4">
+      {!installed && (
         <div>
-          <Switch
-            name="notify-device"
-            label="Notifications on this device"
-            hint={deviceHint}
-            checked={!!device}
-            disabled={device === null || !supported || blocked || toggle.busy}
-            onChange={(on) =>
-              toggle.run(async () => {
-                if (on) await enableNotifications();
-                else await disableNotifications();
-                setDevice(on);
-                toast(
-                  on
-                    ? "Notifications are on for this device"
-                    : "Notifications are off for this device",
-                );
-              })
-            }
-          />
-          <ErrorText>{toggle.error}</ErrorText>
-        </div>
-        <div className="space-y-2 border-t border-line pt-4">
+          <p className="font-medium">Install divvy</p>
           <p className="text-sm text-muted">
-            Notify me, on every device, about:
+            {promptable
+              ? "Open it from your home screen like any other app."
+              : isIos()
+                ? "Tap Share, then Add to Home Screen."
+                : "Use your browser's menu: Install app, or Add to Home Screen."}
           </p>
-          <Switch
-            name="notify-expenses"
-            label="New expenses"
-            hint="Someone else adds an expense you're on."
-            checked={prefs.expenses}
-            disabled={save.busy}
-            onChange={(on) => void setPref("expenses", on)}
-          />
-          <Switch
-            name="notify-payments"
-            label="Payments"
-            hint="Someone else records a payment to or from you."
-            checked={prefs.payments}
-            disabled={save.busy}
-            onChange={(on) => void setPref("payments", on)}
-          />
-          <ErrorText>{save.error}</ErrorText>
-        </div>
-        <div className="border-t border-line pt-4">
-          <p className="font-medium" data-testid="app-version">
-            Version {version}
-          </p>
-          {latest && latest !== version ? (
-            <>
-              <p className="text-sm text-muted">
-                Version {latest} is available.
-              </p>
-              <button
-                type="button"
-                className="btn btn-primary mt-2 w-full"
-                onClick={async () => {
-                  await (
-                    await navigator.serviceWorker?.getRegistration()
-                  )
-                    ?.update()
-                    .catch(() => {});
-                  location.reload();
-                }}
-              >
-                Update to {latest}
-              </button>
-            </>
-          ) : (
+          {promptable && (
             <button
               type="button"
               className="btn btn-secondary mt-2 w-full"
-              disabled={check.busy}
+              disabled={install.busy}
               onClick={() =>
-                check.run(async () => {
-                  const now = await deployedVersion();
-                  setLatest(now);
-                  if (now === version) toast("You're on the latest version");
-                })
+                install.run(async () => void (await promptInstall()))
               }
             >
-              Check for updates
+              Install
             </button>
           )}
-          <ErrorText>{check.error}</ErrorText>
+          <ErrorText>{install.error}</ErrorText>
         </div>
+      )}
+      <div>
+        <Switch
+          name="notify-device"
+          label="Notifications on this device"
+          hint={deviceHint}
+          checked={!!device}
+          disabled={device === null || !supported || blocked || toggle.busy}
+          onChange={(on) =>
+            toggle.run(async () => {
+              if (on) await enableNotifications();
+              else await disableNotifications();
+              setDevice(on);
+              toast(
+                on
+                  ? "Notifications are on for this device"
+                  : "Notifications are off for this device",
+              );
+            })
+          }
+        />
+        <ErrorText>{toggle.error}</ErrorText>
       </div>
-    </section>
+      <div className="space-y-2 border-t border-line pt-4">
+        <p className="text-sm text-muted">Notify me, on every device, about:</p>
+        <Switch
+          name="notify-expenses"
+          label="New expenses"
+          hint="Someone else adds an expense you're on."
+          checked={prefs.expenses}
+          disabled={save.busy}
+          onChange={(on) => void setPref("expenses", on)}
+        />
+        <Switch
+          name="notify-payments"
+          label="Payments"
+          hint="Someone else records a payment to or from you."
+          checked={prefs.payments}
+          disabled={save.busy}
+          onChange={(on) => void setPref("payments", on)}
+        />
+        <ErrorText>{save.error}</ErrorText>
+      </div>
+      <div className="border-t border-line pt-4">
+        <p className="font-medium" data-testid="app-version">
+          Version {version}
+        </p>
+        {latest && latest !== version ? (
+          <>
+            <p className="text-sm text-muted">Version {latest} is available.</p>
+            <button
+              type="button"
+              className="btn btn-primary mt-2 w-full"
+              onClick={async () => {
+                await (
+                  await navigator.serviceWorker?.getRegistration()
+                )
+                  ?.update()
+                  .catch(() => {});
+                location.reload();
+              }}
+            >
+              Update to {latest}
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-secondary mt-2 w-full"
+            disabled={check.busy}
+            onClick={() =>
+              check.run(async () => {
+                const now = await deployedVersion();
+                setLatest(now);
+                if (now === version) toast("You're on the latest version");
+              })
+            }
+          >
+            Check for updates
+          </button>
+        )}
+        <ErrorText>{check.error}</ErrorText>
+      </div>
+    </div>
   );
 }

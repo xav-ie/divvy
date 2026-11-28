@@ -40,13 +40,13 @@ export default function SignInEmails({
   }, []);
 
   return (
-    <section className="mt-8" aria-labelledby="sign-in-emails">
-      <h2
+    <section className="mt-6" aria-labelledby="sign-in-emails">
+      <h3
         id="sign-in-emails"
         className="mb-2 text-sm font-semibold tracking-wide text-muted uppercase"
       >
         Sign-in emails
-      </h2>
+      </h3>
       <div className="card space-y-4 p-4">
         <p className="text-sm text-muted">
           Signing in with any of these opens this account.

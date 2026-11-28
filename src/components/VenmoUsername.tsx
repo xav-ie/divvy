@@ -152,7 +152,7 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
 
       {preview ? (
         <section className="card space-y-3 p-4" aria-label="Is this you?">
-          <h2 className="font-semibold">Is this you?</h2>
+          <h3 className="font-semibold">Is this you?</h3>
           <div className="flex items-center gap-3">
             <Face
               me={me}

@@ -170,12 +170,15 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   day (next date shown). Edit, pause, delete; a month whose bill was deleted
   can be added again by hand. Bills that change every month (electric, gas)
   are regular expenses, not recurring.
-- **Profile**: name, sign out. App section: Install (when not installed),
-  "Notifications on this device" (asks the browser's permission on tap;
-  iPhone/iPad only once installed), and per-user switches for which pushes
-  to get, on every device: New expenses, Payments. The version (package.json,
-  also in GET /api/config) with "Check for updates"; when the server runs a
-  newer one, "Update to X" reloads the app.
+- **Profile**: a visible "Profile" headline, then three headed sections.
+  Account: who you're signed in as, your name, your Venmo username and your
+  sign-in emails. This device: Install (when not installed), "Notifications
+  on this device" (asks the browser's permission on tap; iPhone/iPad only
+  once installed), and per-user switches for which pushes to get, on every
+  device: New expenses, Payments; the version (package.json, also in GET
+  /api/config) with "Check for updates", and when the server runs a newer
+  one, "Update to X" reloads the app. Advanced: assistant access tokens.
+  Sign out last (in picker mode, Switch person and Sign out).
 
 ## Notifications
 
