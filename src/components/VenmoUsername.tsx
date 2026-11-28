@@ -79,6 +79,14 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
       });
   };
 
+  // Ask "Is this you?" only of a username Venmo found.
+  const previewTitle =
+    preview?.found === true
+      ? "Is this you?"
+      : preview?.found === false
+        ? "Not found on Venmo"
+        : "Couldn't check Venmo";
+
   return (
     <div className="mt-6 space-y-3">
       {editing && !preview && (
@@ -139,8 +147,8 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
       )}
 
       {preview ? (
-        <section className="card space-y-3 p-4" aria-label="Is this you?">
-          <h3 className="font-semibold">Is this you?</h3>
+        <section className="card space-y-3 p-4" aria-label={previewTitle}>
+          <h3 className="font-semibold">{previewTitle}</h3>
           <div className="flex items-center gap-3">
             <Face
               me={me}
@@ -171,7 +179,7 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
                 input.current?.querySelector("input")?.focus();
               }}
             >
-              No, edit
+              {preview.found === true ? "No, edit" : "Edit"}
             </button>
           </div>
           {/* Only a username Venmo confirmed can be saved. */}
