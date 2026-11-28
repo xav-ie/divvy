@@ -27,6 +27,13 @@
   --color-danger-soft: var(--danger-soft);
 }
 
+/* Window sizes for the navigation shell: `medium:` from 600px has the
+   navigation rail, `expanded:` from 1200px the navigation drawer. */
+@theme {
+  --breakpoint-medium: 37.5rem;
+  --breakpoint-expanded: 75rem;
+}
+
 :root {
   color-scheme: light dark;
   --bg: #f6f6f4;
@@ -70,6 +77,10 @@
   }
   html.form-page {
     scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+  }
+  /* Phones: the Add expense FAB floats above the bottom bar. */
+  html.fab-page {
+    scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
   }
   body {
     @apply bg-bg font-sans text-fg antialiased;
@@ -161,6 +172,39 @@
   /* Soft wash behind a person's own page header, in their hue. */
   .person-hero {
     background: hsl(var(--hue) 70% 93% / 0.6);
+  }
+
+  /* Extended floating action button: the one primary action, Add expense. */
+  .fab {
+    @apply inline-flex min-h-14 min-w-14 cursor-pointer items-center justify-center gap-3 rounded-2xl bg-accent-soft px-4 text-base font-semibold text-accent shadow-lg transition-shadow duration-150 select-none hover:shadow-xl;
+  }
+
+  /* Navigation shell (Layout.astro): the four destinations. On phones a bar
+     along the bottom with the FAB floating above its right end. */
+  .app-nav {
+    @apply fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] select-none;
+  }
+  .app-nav .fab {
+    @apply absolute right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(100%+1rem)];
+  }
+  .nav-list {
+    @apply grid grid-cols-4;
+  }
+  .nav-item {
+    @apply flex min-h-16 flex-col items-center justify-center gap-0.5 text-sm text-muted;
+  }
+  .nav-item[data-state="inside"] {
+    @apply text-accent;
+  }
+  .nav-item[data-state="current"] {
+    @apply font-semibold text-accent;
+  }
+  /* The active indicator: a pill behind the current destination's icon. */
+  .nav-indicator {
+    @apply flex h-8 w-14 shrink-0 items-center justify-center rounded-full;
+  }
+  .nav-item[data-state="current"] .nav-indicator {
+    @apply bg-accent-soft;
   }
 }
 

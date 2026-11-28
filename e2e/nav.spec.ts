@@ -10,10 +10,12 @@ test("nav links show an icon and a label; tab pages don't repeat their name", as
   for (const [href, label] of [
     ["/", "Home"],
     ["/groups", "Groups"],
+    ["/activity", "Activity"],
     ["/profile", "Profile"],
   ] as const) {
     await page.goto(href);
     const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: label })).toHaveCount(1);
     const link = nav.getByRole("link", { name: label, exact: true });
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(link).toHaveAttribute("data-state", "current");
@@ -26,11 +28,56 @@ test("nav links show an icon and a label; tab pages don't repeat their name", as
     expect(
       await h1.evaluate((el) => el.getBoundingClientRect().width),
     ).toBeLessThanOrEqual(1);
+    // Every destination but Home shows its name as a headline instead.
+    if (href !== "/")
+      await expect(page.locator("main > p.display").first()).toHaveText(label);
     await expect(
       page.getByRole("navigation", { name: "Breadcrumb" }),
     ).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^Back to/ })).toHaveCount(0);
   }
+});
+
+test("Add expense floats over Home, Groups, Activity and a group, never over content", async ({
+  as,
+}, info) => {
+  test.skip(info.project.name !== "phone", "the phone bar");
+  const ana = await as("Ana");
+  const groupId = await seedGroup(ana, [], "Maple St");
+  for (let i = 0; i < 12; i++)
+    await seedExpense(ana, groupId, `Snack ${i}`, 100 + i, ana, [ana]);
+  const page = await ana.page();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const fab = nav.getByRole("link", { name: "Add expense" });
+
+  for (const [href, to] of [
+    ["/", "/expenses/new"],
+    ["/groups", "/expenses/new"],
+    ["/activity", "/expenses/new"],
+    [`/groups/${groupId}`, `/groups/${groupId}/expenses/new`],
+  ] as const) {
+    await page.goto(href);
+    await expect(fab).toHaveAttribute("href", to);
+    await expect(fab.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    const f = (await fab.boundingBox())!;
+    expect(f.height).toBeGreaterThanOrEqual(56);
+    // Above the bar, and the end of the page scrolls clear of it.
+    const bar = (await nav.boundingBox())!;
+    expect(f.y + f.height).toBeLessThanOrEqual(bar.y);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const end = await page
+      .getByRole("main")
+      .evaluate((m) => m.lastElementChild!.getBoundingClientRect().bottom);
+    expect(end).toBeLessThanOrEqual(f.y);
+  }
+
+  await page.goto("/profile");
+  await expect(fab).toHaveCount(0);
+  const expenseId = await seedExpense(ana, groupId, "Rent", 9000, ana, [ana]);
+  await page.goto(`/expenses/${expenseId}`);
+  await expect(fab).toHaveCount(0);
+  await page.goto("/groups/999999");
+  await expect(fab).toHaveCount(0);
 });
 
 test("sub-pages read as inside their parent: back to the parent, breadcrumb, tab marked inside", async ({
@@ -241,7 +288,10 @@ test("navigation swaps pages in place, moves focus to the new heading, and still
 
   // Unsaved form + browser back: the in-app question, not a silent loss.
   await page.goto(`/groups/${groupId}`);
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await page.getByLabel("Title").fill("Half done");
   // Browser back with unsaved changes gets the browser's leave prompt.
   const prompt = page.waitForEvent("dialog");

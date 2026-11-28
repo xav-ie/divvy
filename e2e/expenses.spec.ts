@@ -34,7 +34,10 @@ test("add a simple expense split equally", async ({ as }) => {
   const page = await ana.page();
 
   await page.goto(`/groups/${groupId}`);
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await hydrated(page);
 
   // Inline validation before anything is filled in.
@@ -232,7 +235,10 @@ test("Home and Groups lead with Add expense, which asks for the group", async ({
 
   // One group: Add expense goes straight to its form.
   await page.goto("/");
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/groups/${flat}/expenses/new$`));
 
   await seedGroup(ana, [], "Trip");

@@ -103,7 +103,10 @@ test("leaving a half-filled form asks first", async ({ as }) => {
   // Untouched forms leave without asking.
   await toGroup.click();
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await hydrated(page);
 
   await page.getByLabel("Title").fill("Half done");
@@ -129,7 +132,10 @@ test("leaving a half-filled form asks first", async ({ as }) => {
   await expect(page).toHaveURL(new RegExp(`/groups/${groupId}$`));
 
   // Saving never asks.
-  await page.getByRole("link", { name: "Add expense" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Add expense" })
+    .click();
   await hydrated(page);
   await page.getByLabel("Title").fill("Snacks");
   await page.getByLabel("Amount").fill("5");

@@ -1,7 +1,6 @@
 ---
 import ActivityList from "../components/ActivityList.astro";
 import Chevron from "../components/Chevron.astro";
-import QuickFind from "../components/QuickFind.tsx";
 import Layout from "../layouts/Layout.astro";
 import { formatDate } from "../client/format.ts";
 import { formatCents } from "../domain/money.ts";
@@ -70,7 +69,11 @@ const groupChips = [
 ];
 ---
 
-<Layout title="Activity" crumbs={[{ href: "/", label: "Home" }]}>
+<Layout title="Activity">
+  {/* The layout's h1 is for screen readers on tab pages; this is the one you see. */}
+  <p class="display mb-4" aria-hidden="true">
+    Activity
+  </p>
   <form method="get" action="/activity" role="search" class="mb-4">
     <label for="find-expense" class="label">
       Find an expense
@@ -90,7 +93,7 @@ const groupChips = [
         Find
       </button>
     </div>
-    <p class="mt-1 hidden text-sm text-muted md:block">
+    <p class="mt-1 hidden text-sm text-muted medium:block">
       Press / or Ctrl+K to find an expense quickly.
     </p>
   </form>
@@ -204,5 +207,4 @@ const groupChips = [
       )}
     </div>
   )}
-  <QuickFind client:idle />
 </Layout>

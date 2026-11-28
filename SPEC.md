@@ -129,6 +129,15 @@ flake.nix        devShells.default
 
 ## Screens (mobile first)
 
+- **Navigation**: four destinations, Home, Groups, Activity and Profile, each
+  an icon with its label; the current one is marked with an indicator pill
+  (`aria-current="page"`), and a page inside one marks it without that.
+  Phones (under 600px): a bar along the bottom. One primary action, an
+  extended "Add expense" button floating above the bar's right end on Home,
+  Groups, Activity and a group's page, opens `/expenses/new` (a group's page
+  opens that group's form). Pages it floats over leave room below their
+  content so it never covers any. Groups, Activity and Profile show their
+  name as a headline. Page swaps stay instant, with no transitions.
 - **Home**: one sentence summary ("Overall, you're owed $120.40"), an "Add
   expense" button (with at least one group), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
@@ -168,15 +177,16 @@ flake.nix        devShells.default
   Validation inline.
 - **Expense detail**: what it is, who paid, each person's share, items,
   receipt image if any, edit/delete for whoever may edit it.
-- **Activity** (`/activity`, "See all activity" under Home's recent
-  activity): every group's changes, newest first, 50 at a time with an
+- **Activity** (`/activity`, a destination, also "See all activity" under
+  Home's recent activity): every group's changes, newest first, 50 at a time with an
   "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
   "Recently deleted" (`?deleted=1`), the deletes of expenses and payments
   that are still deleted, each with Restore while inside the 7 day window
   for whoever could delete it. Rows link like Home's. On top, "Find an
   expense" searches titles across your groups (`?q=`, also
-  `GET /api/expenses/search?q=`) and lists matches as links; on a keyboard,
-  "/" or Ctrl+K opens a quick find dialog that matches as you type.
+  `GET /api/expenses/search?q=`) and lists matches as links. From 600px up,
+  "/" or Ctrl+K on any page opens a quick find dialog that matches as you
+  type.
 - **Payment detail** (`/payments/[id]`): who paid whom, amount, date, note,
   who recorded it and when. Delete for whoever recorded it or is in it;
   read only for everyone else. Payments have no edit: delete and record

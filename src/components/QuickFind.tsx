@@ -18,7 +18,9 @@ function typing(t: EventTarget | null): boolean {
 /**
  * Quick find: "/" or Ctrl+K (Cmd+K on a Mac), pressed outside a text field,
  * opens a dialog that finds expenses by title as you type. Up and down move
- * through the matches, Enter opens the marked one, Escape closes.
+ * through the matches, Enter opens the marked one, Escape closes. Answers
+ * only from 600px up (the navigation rail and drawer); phones find from the
+ * Activity page.
  */
 export default function QuickFind() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -32,7 +34,9 @@ export default function QuickFind() {
   const latest = useRef("");
 
   useEffect(() => {
+    const wide = matchMedia("(min-width: 37.5rem)");
     const onKey = (e: KeyboardEvent) => {
+      if (!wide.matches) return;
       const shortcut =
         (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) ||
         (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey));

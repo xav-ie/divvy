@@ -2,6 +2,8 @@
 import { ClientRouter } from "astro:transitions";
 import NavIcon from "../components/NavIcon.astro";
 import Piggy from "../components/Piggy.astro";
+import QuickFind from "../components/QuickFind.tsx";
+import { listGroups } from "../services/groups.ts";
 import "../styles/global.css";
 
 interface Crumb {
@@ -50,6 +52,12 @@ const nav = [
       path.startsWith("/recurring"),
   },
   {
+    href: "/activity",
+    label: "Activity",
+    icon: "activity" as const,
+    under: false,
+  },
+  {
     href: "/profile",
     label: "Profile",
     icon: "profile" as const,
@@ -65,9 +73,23 @@ const nav = [
 });
 // A tab's own page doesn't repeat its name: the highlighted tab already says it.
 const isTab = nav.some((n) => n.current);
+// Signed out (the picker page) there are no groups and nothing to add to.
+const { ctx } = Astro.locals;
+const groups = ctx ? listGroups(ctx) : [];
+// Add expense floats over Home, Groups, Activity and a group's own page; a
+// group's page adds straight to that group.
+const groupPage = /^\/groups\/(\d+)\/?$/.exec(path);
+const inGroup = groupPage && groups.find((g) => g.id === Number(groupPage[1]));
+const fab = form
+  ? undefined
+  : inGroup
+    ? `/groups/${inGroup.id}/expenses/new`
+    : ["/", "/groups", "/activity"].includes(path)
+      ? "/expenses/new"
+      : undefined;
 ---
 
-<html lang="en" class:list={[form && "form-page"]}>
+<html lang="en" class:list={[form && "form-page", fab && "fab-page"]}>
   <head>
     <meta charset="utf-8" />
     <meta
@@ -240,7 +262,11 @@ const isTab = nav.some((n) => n.current);
     <main
       class:list={[
         "mx-auto max-w-3xl px-4 pt-4",
-        form ? "pb-32" : "pb-28 md:pb-12",
+        form
+          ? "pb-32"
+          : fab
+            ? "pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-12"
+            : "pb-28 md:pb-12",
       ]}
       transition:animate="none"
     >
@@ -250,39 +276,35 @@ const isTab = nav.some((n) => n.current);
     {!form && (
       <nav
         aria-label="Main"
-        class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] select-none md:hidden"
+        class="app-nav md:hidden"
         transition:animate="none"
       >
-        <div class="grid grid-cols-3">
+        {fab && (
+          <a href={fab} class="fab" data-astro-prefetch="viewport">
+            <NavIcon name="add" />
+            <span class="fab-label">Add expense</span>
+          </a>
+        )}
+        <ul class="nav-list">
           {nav.map((n) => (
-            <a
-              href={n.href}
-              class:list={[
-                "flex min-h-16 flex-col items-center justify-center gap-0.5 text-sm",
-                n.current
-                  ? "font-semibold text-accent"
-                  : n.inside
-                    ? "text-accent"
-                    : "text-muted",
-              ]}
-              aria-current={n.current ? "page" : undefined}
-              data-astro-prefetch="viewport"
-              data-state={
-                n.current ? "current" : n.inside ? "inside" : undefined
-              }
-            >
-              <span
-                class:list={[
-                  "flex h-8 w-14 items-center justify-center rounded-full",
-                  n.current && "bg-accent-soft",
-                ]}
+            <li>
+              <a
+                href={n.href}
+                class="nav-item"
+                aria-current={n.current ? "page" : undefined}
+                data-astro-prefetch="viewport"
+                data-state={
+                  n.current ? "current" : n.inside ? "inside" : undefined
+                }
               >
-                <NavIcon name={n.icon} />
-              </span>
-              {n.label}
-            </a>
+                <span class="nav-indicator">
+                  <NavIcon name={n.icon} />
+                </span>
+                <span class="nav-label">{n.label}</span>
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </nav>
     )}
 
@@ -293,9 +315,14 @@ const isTab = nav.some((n) => n.current);
         "pointer-events-none fixed inset-x-0 z-50 mx-auto flex max-w-sm flex-col gap-2 px-4",
         form
           ? "bottom-36"
-          : "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6",
+          : fab
+            ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] md:bottom-6"
+            : "bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6",
       ]}
     ></div>
+
+    {/* Quick find ("/" or Ctrl+K) on every page; it answers keyboards on wide screens only. */}
+    {ctx && <QuickFind client:idle />}
 
     <script>
       import { startNav } from "../client/nav.ts";

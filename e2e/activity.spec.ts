@@ -204,8 +204,12 @@ test("quick find opens with / and goes to the expense on Enter", async ({
   await dialog.getByRole("combobox").press("Enter");
   await expect(page).toHaveURL(new RegExp(`/expenses/${id}$`));
 
-  await page.goto("/activity");
+  // Every page has it, once.
+  await page.goto("/groups");
   await hydrated(page);
+  await expect(
+    page.getByRole("dialog", { name: "Find an expense", includeHidden: true }),
+  ).toHaveCount(1);
   await page.locator("body").press("Control+k");
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
