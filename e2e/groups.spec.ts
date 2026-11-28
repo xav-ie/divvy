@@ -22,6 +22,15 @@ test("create a group, add a placeholder and invite them, add a roommate by email
     "🏠 Maple St",
   );
   await expect(page.getByRole("status")).toHaveText("Created Maple St");
+  // Just you: no Settle up, a way to add someone instead.
+  const expenses = page.getByRole("region", { name: "Expenses" });
+  await expect(expenses).toContainText("Nobody to split with yet");
+  await expect(
+    expenses.getByRole("link", { name: "Settle up", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    expenses.getByRole("link", { name: "Add someone" }),
+  ).toHaveAttribute("href", /\?tab=members$/);
   // Export CSV and the group's activity sit in the More menu, not on the page.
   const more = page.getByRole("button", { name: "More", exact: true });
   const menu = page.getByRole("list", { name: "Group actions" });

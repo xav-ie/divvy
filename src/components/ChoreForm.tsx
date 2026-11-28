@@ -319,7 +319,7 @@ export default function ChoreForm({
       <div className="docked-toolbar">
         <div>
           <button className="btn btn-primary w-full" disabled={busy}>
-            {busy ? "Saving…" : "Save"}
+            {busy ? "Saving…" : "Save chore"}
           </button>
           <ErrorText>{error}</ErrorText>
         </div>

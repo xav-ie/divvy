@@ -3,8 +3,15 @@ import { api } from "../client/api.ts";
 import { day, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import Avatar from "./Avatar.tsx";
+import { Icon } from "./icons.tsx";
 import RichText from "./RichText.tsx";
-import { ConfirmButton, ErrorText, useAction, useReveal } from "./ui.tsx";
+import {
+  ConfirmButton,
+  ErrorText,
+  Field,
+  useAction,
+  useReveal,
+} from "./ui.tsx";
 
 interface Turn {
   start: string;
@@ -56,6 +63,12 @@ export const cadence = (days: number) =>
 const span = (t: Turn) =>
   t.start === t.end ? day(t.start) : `${day(t.start)} – ${day(t.end)}`;
 
+/** A section that opens and closes, with a chevron that turns when open. */
+const SUMMARY =
+  "flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 font-medium";
+const CHEVRON =
+  "shrink-0 text-muted transition-transform group-open:rotate-180";
+
 /** Instructions as steps: one per line, bullets and dashes dropped. */
 const steps = (text: string) =>
   text
@@ -103,8 +116,9 @@ export default function ChoresTab({
     <div className="space-y-4">
       <a
         href={`/groups/${groupId}/chores/new`}
-        className="btn btn-primary w-full"
+        className="btn btn-primary w-full md:w-auto"
       >
+        <Icon name="addItem" />
         Add chore
       </a>
       {initial.chores.length === 0 ? (
@@ -156,16 +170,20 @@ export default function ChoresTab({
           </ul>
         </>
       )}
-      <Away
-        groupId={groupId}
-        me={me}
-        isCreator={isCreator}
-        members={members}
-        away={initial.away}
-        nameOf={nameOf}
-        say={say}
-        onChanged={changed}
-      />
+      {/* Time away only matters once there are turns to skip; any still
+          recorded stay listed so they can be removed. */}
+      {(initial.chores.length > 0 || initial.away.length > 0) && (
+        <Away
+          groupId={groupId}
+          me={me}
+          isCreator={isCreator}
+          members={members}
+          away={initial.away}
+          nameOf={nameOf}
+          say={say}
+          onChanged={changed}
+        />
+      )}
     </div>
   );
 }
@@ -246,9 +264,10 @@ function Chore({
       </div>
 
       {howTo.length > 0 && (
-        <details className="rounded-xl border border-line" open>
-          <summary className="flex min-h-11 cursor-pointer items-center px-3 font-medium">
+        <details className="group rounded-xl border border-line" open>
+          <summary className={SUMMARY}>
             What to do
+            <Icon name="expand" className={CHEVRON} />
           </summary>
           <ul className="list-disc space-y-1 px-3 pb-3 pl-8">
             {howTo.map((s, i) => (
@@ -258,9 +277,10 @@ function Chore({
         </details>
       )}
 
-      <details className="rounded-xl border border-line">
-        <summary className="flex min-h-11 cursor-pointer items-center px-3 font-medium">
+      <details className="group rounded-xl border border-line">
+        <summary className={SUMMARY}>
           {mine ? "Your turns" : "Schedule"} ({shown.length})
+          <Icon name="expand" className={CHEVRON} />
         </summary>
         {shown.length === 0 ? (
           <p className="px-3 pb-3 text-muted">
@@ -297,6 +317,7 @@ function Chore({
             href={`/groups/${groupId}/chores/${c.id}`}
             className="btn btn-secondary px-3 text-sm"
           >
+            <Icon name="edit" />
             Edit
           </a>
           <ConfirmButton
@@ -572,35 +593,22 @@ function Away({
               </div>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label htmlFor="away-from" className="label">
-                Away from
-              </label>
-              <input
-                id="away-from"
-                type="date"
-                className="input"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </div>
-            <div>
-              <label htmlFor="away-until" className="label">
-                Back on
-              </label>
-              <input
-                id="away-until"
-                type="date"
-                className="input"
-                value={until}
-                min={from}
-                aria-invalid={untilError ? true : undefined}
-                onChange={(e) => setUntil(e.target.value)}
-              />
-            </div>
+          <div className="grid grid-cols-2 items-start gap-2">
+            <Field
+              label="Away from"
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+            <Field
+              label="Back on"
+              type="date"
+              value={until}
+              min={from}
+              error={untilError}
+              onChange={(e) => setUntil(e.target.value)}
+            />
           </div>
-          {untilError && <p className="error">{untilError}</p>}
           <div className="flex gap-2">
             <button
               type="button"
@@ -629,7 +637,7 @@ function Away({
                 });
               }}
             >
-              {busy ? "Saving…" : "Save"}
+              {busy ? "Saving…" : "Save time away"}
             </button>
           </div>
           <ErrorText>{error}</ErrorText>

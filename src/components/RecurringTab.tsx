@@ -52,16 +52,16 @@ export default function RecurringBills({
     goWithToast(location.pathname + location.search, msg);
 
   return (
-    <div className="card space-y-4 p-4">
+    <div className="space-y-3">
       <a
         href={`/groups/${groupId}/recurring/new`}
-        className="btn btn-primary w-full"
+        className="btn btn-primary w-full md:w-auto"
       >
         <Icon name="recurring" />
         Add repeating bill
       </a>
       {initial.length === 0 ? (
-        <p className="text-muted">
+        <p className="card p-4 text-muted">
           For bills that come every month, like rent, internet or electric.
           divvy shows each one as due on its day, and you add it (changing the
           amount if it varies) or skip it.
@@ -105,10 +105,7 @@ function Row({
       : `Next due ${formatDate(r.nextDue)}`;
 
   return (
-    <li
-      className="space-y-3 rounded-lg border border-line p-3"
-      aria-label={r.title}
-    >
+    <li className="card space-y-3 p-4" aria-label={r.title}>
       <div>
         <p className="flex items-center gap-2 text-title-md">
           <Icon name="recurring" className="text-muted" />

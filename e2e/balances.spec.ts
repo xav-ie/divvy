@@ -333,16 +333,18 @@ test("Groups and a settled Home show where you stand in each group", async ({
   // Even across groups, so Home has nobody to list under Balances.
   await seedExpense(ana, house, "Rent", 4000, ana, [ana, ben]);
   await seedExpense(ben, trip, "Cabin", 4000, ben, [ana, ben]);
-  const rows = [
-    "You are owed $20.00 in total · 2 members",
-    "You owe $20.00 in total · 2 members",
-  ];
+  const rows = ["You are owed $20.00 in total", "You owe $20.00 in total"];
   const page = await ana.page();
 
   await page.goto("/groups");
   const list = page.getByRole("list", { name: "Your groups" });
   await expect(list.getByRole("link")).toHaveCount(2);
   await expect(list.getByTestId("group-balance")).toHaveText(rows);
+  // The member count is its own line under the name.
+  await expect(list.getByRole("link")).toContainText([
+    "2 members",
+    "2 members",
+  ]);
 
   await page.goto("/");
   await expect(page.getByTestId("overall")).toHaveText("You're all settled up");
