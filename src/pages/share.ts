@@ -12,7 +12,9 @@ export const POST: APIRoute = async ({ locals, request, redirect }) => {
   const file = form?.getAll("receipt").find((f) => f instanceof File);
   if (!(file instanceof File))
     return redirect(
-      `/expenses/new?error=${encodeURIComponent("Share a photo of a receipt")}`,
+      `/expenses/new?error=${encodeURIComponent(
+        "No photo came through; share the receipt again, or pick a group and add it by hand",
+      )}`,
       303,
     );
   try {
