@@ -184,7 +184,8 @@ flake.nix        devShells.default
   tab instead), then expenses and payments newest first; at 1200px
   and wider the group's balances sit beside the list. Balances tab: each
   member pair as a sentence; "Simplify" toggle explained in one line;
-  "Settle up" per row prefilled with the amount. Repeating tab: the
+  "Settle up" per row prefilled with the amount (beside the sentence,
+  under it on phones). Repeating tab: the
   group's "Due" section, then its repeating bills, listed in full. Members tab: the list, rename, invite and
   remove, and Add someone. Old links keep working: `?tab=activity` goes to
   `/activity?group=<id>`, `?recurring=1` to the Repeating tab and

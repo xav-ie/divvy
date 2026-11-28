@@ -108,14 +108,18 @@ const faceOf = (d: BalanceRow) => {
                     </span>
                   </span>
                 )}
-                <a
-                  href={settleHref(d)}
-                  class="btn btn-tonal text-sm"
-                  aria-label={`Settle up: ${d.sentence}`}
-                >
-                  <Icon name="settle" />
-                  Settle up
-                </a>
+                {/* Phones: under the sentence, lined up with it, so the
+                    sentence gets the row's whole width. */}
+                <div class="basis-full pl-11 medium:basis-auto medium:pl-0">
+                  <a
+                    href={settleHref(d)}
+                    class="btn btn-tonal text-sm"
+                    aria-label={`Settle up: ${d.sentence}`}
+                  >
+                    <Icon name="settle" />
+                    Settle up
+                  </a>
+                </div>
                 {payFor(d, cls) && (
                   <div class="w-full">
                     <VenmoPay client:load {...payFor(d, cls)!} />
