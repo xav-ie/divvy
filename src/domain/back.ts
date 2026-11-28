@@ -25,16 +25,16 @@ const bare = (path: string): string =>
 const page = (href: string): string => href.split("#")[0]!;
 
 /**
- * Pages you browse from, which back returns to: the three tabs, a group, a
- * person's drill-down and an expense. A form you passed through (add or edit
+ * Pages you browse from, which back returns to: the four tabs, a group, a
+ * person's drill-down, an expense and a payment. A form you passed through (add or edit
  * an expense, settle up, a recurring bill) is not where you came from, so back
  * from the page a save lands on goes to that page's fixed parent.
  */
 export function browsedFrom(path: string): boolean {
   const p = bare(path);
   return (
-    ["/", "/groups", "/profile"].includes(p) ||
-    /^\/(groups|people)\/[^/]+$/.test(p) ||
+    ["/", "/groups", "/activity", "/profile"].includes(p) ||
+    /^\/(groups|people|payments)\/[^/]+$/.test(p) ||
     /^\/expenses\/(?!new$)[^/]+$/.test(p)
   );
 }

@@ -194,7 +194,9 @@ function lowContrast(page: Page): Promise<string[]> {
 test("every screen: no horizontal scroll at 360px, whole buttons clickable, legible light and dark", async ({
   as,
 }, info) => {
-  test.slow();
+  // One sweep over every screen, twice (light and dark): about a minute alone,
+  // so the usual tripled 30s limit leaves no room on a busy machine.
+  test.setTimeout(240_000);
   const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
   const groupId = await seedGroup(ana, [ben], "Maple St");
   await ana.api.post(`/api/groups/${groupId}/members`, {

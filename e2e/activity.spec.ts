@@ -236,6 +236,46 @@ test("search on the activity page finds expenses across groups", async ({
   );
   await expect(matches).toContainText("Trip");
   await expect(matches).not.toContainText("Rent");
+  // A search shows only its matches, not the activity under them.
+  await expect(
+    page.getByRole("list", { name: "Activity", exact: true }),
+  ).toHaveCount(0);
+
+  // Picking a group keeps the search, and searching keeps the group.
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "🏠 Trip", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`q=DINNER.*group=${trip}`));
+  await expect(matches.getByRole("link")).toHaveCount(1);
+  await expect(matches.getByRole("link")).toHaveAttribute(
+    "href",
+    `/expenses/${late}`,
+  );
+  await page.getByRole("searchbox", { name: "Find an expense" }).fill("rent");
+  await page.getByRole("button", { name: "Find" }).click();
+  await expect(page).toHaveURL(new RegExp(`group=${trip}.*q=rent`));
+  await expect(main.getByRole("status")).toHaveText(
+    "No expense title has “rent” in it.",
+  );
+
+  // Recently deleted keeps it too, and finds deletes by what they said.
+  expect((await ana.api.delete(`/api/expenses/${dinner}`)).ok()).toBe(true);
+  await page.goto(`/activity?q=dinner`);
+  await main.getByRole("link", { name: "Recently deleted" }).click();
+  await expect(page).toHaveURL(/q=dinner.*deleted=1/);
+  const deleted = page.getByRole("list", { name: "Activity", exact: true });
+  await expect(deleted.getByRole("listitem")).toHaveCount(1);
+  await expect(deleted).toContainText('deleted "Dinner out"');
+
+  // Clear search goes back to the whole list, filters kept.
+  await main.getByRole("link", { name: "Clear search" }).click();
+  await expect(page).toHaveURL(/\/activity\?deleted=1$/);
+  await expect(
+    page.getByRole("searchbox", { name: "Find an expense" }),
+  ).toHaveValue("");
+  await expect(main.getByRole("link", { name: "Clear search" })).toHaveCount(0);
+  await expect(
+    ana.api.post(`/api/expenses/${dinner}/restore`).then((r) => r.ok()),
+  ).resolves.toBe(true);
 
   // Ben is not in Trip, so he finds only the Flat dinner.
   const pb = await ben.page();

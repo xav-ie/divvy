@@ -60,6 +60,11 @@ describe("expense search", () => {
       expect(searchExpenses(eve, "dinner out")).toEqual([]);
       expect(searchExpenses(ana, "  ")).toEqual([]);
       expect(searchExpenses(ana, "dinner", 1)).toHaveLength(1);
+      // Narrowed to one group, and never to someone else's.
+      expect(
+        searchExpenses(ana, "dinner", 20, house.id).map((e) => e.id),
+      ).toEqual([old.id]);
+      expect(() => searchExpenses(ana, "dinner", 20, evesOwn.id)).toThrow();
 
       deleteExpense(ana, old.id);
       expect(searchExpenses(ben, "dinner")).toEqual([]);

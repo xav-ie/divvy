@@ -302,14 +302,15 @@ export function searchExpenses(
   ctx: Ctx,
   q: string,
   limit = 20,
+  groupId?: number,
 ): ExpenseMatchView[] {
   const text = q.trim().slice(0, SEARCH_MAX);
   if (!text) return [];
   const groups = new Map(
-    groupsForMember(ctx.db, ctx.user.memberId).map((g) => [
-      g.id,
-      `${g.emoji} ${g.name}`.trim(),
-    ]),
+    (groupId === undefined
+      ? groupsForMember(ctx.db, ctx.user.memberId)
+      : [requireGroup(ctx, parse(id, groupId))]
+    ).map((g) => [g.id, `${g.emoji} ${g.name}`.trim()]),
   );
   return repo
     .searchExpenses(

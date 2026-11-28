@@ -131,11 +131,18 @@ test("pay what you owe on Venmo, then record it", async ({ as }) => {
 
   await pay.click();
   await pb.getByRole("button", { name: "Yes, record it" }).click();
-  await expect(pb.getByRole("status")).toHaveText(
+  await expect(pb.getByRole("status")).toContainText(
     "Recorded: you paid Ana $15.00",
   );
   await expect(pb.getByTestId("overall")).toHaveText("You're all settled up");
   await expect(pb.getByTestId("venmo-pay")).toHaveCount(0);
+  // Tapped Yes by mistake: Undo deletes the payment again.
+  await pb.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(pb.getByRole("status")).toHaveText("Payment deleted");
+  await expect(pb.getByTestId("overall")).not.toHaveText(
+    "You're all settled up",
+  );
+  await expect(pb.getByTestId("venmo-pay")).toHaveCount(1);
 });
 
 test("the settle up form offers Venmo only when you pay someone with a username", async ({
@@ -170,7 +177,7 @@ test("the settle up form offers Venmo only when you pay someone with a username"
   await pay.click();
   await (await popup).close();
   await pb.getByRole("button", { name: "Yes, record it" }).click();
-  await expect(pb.getByRole("status")).toHaveText(
+  await expect(pb.getByRole("status")).toContainText(
     "Recorded: You paid Ana $21.01",
   );
 });
@@ -208,7 +215,7 @@ test("owing in several groups means paying group by group", async ({ as }) => {
   await trip5.click();
   await (await popup).close();
   await pb.getByRole("button", { name: "Yes, record it" }).click();
-  await expect(pb.getByRole("status")).toHaveText(
+  await expect(pb.getByRole("status")).toContainText(
     "Recorded: you paid Ana $5.00",
   );
   // Only Trip settled; House is still owed.

@@ -18,15 +18,24 @@ const groupId = Number(params.get("group")) || undefined;
 const deleted = params.get("deleted") === "1";
 const before = Number(params.get("before")) || undefined;
 const q = (params.get("q") ?? "").trim();
-const matches = searchExpenses(ctx, q);
+// A search shows only its matches: expenses by title, or with Recently
+// deleted, the deletes whose sentence has it.
+const searching = q !== "" && !deleted;
 let found;
+let matches;
 try {
-  found = listActivity(ctx, { groupId, deleted, before, limit: PAGE + 1 });
+  matches = searching ? searchExpenses(ctx, q, 50, groupId) : [];
+  found = searching
+    ? []
+    : listActivity(ctx, { groupId, deleted, before, limit: PAGE + 1 });
 } catch (err) {
   if (err instanceof ServiceError) return Astro.rewrite("/404");
   throw err;
 }
-const items = found.slice(0, PAGE);
+const needle = q.toLowerCase();
+const items = found
+  .slice(0, PAGE)
+  .filter((a) => !q || a.sentence.toLowerCase().includes(needle));
 const older = found.length > PAGE ? items.at(-1)!.id : undefined;
 
 const groups = listGroups(ctx);
@@ -41,14 +50,21 @@ const people = [
   ).values(),
 ];
 
-/** This page with some filters changed; paging starts over unless `before` is given. */
-function link(o: { group?: number; deleted?: boolean; before?: number }) {
-  const q = new URLSearchParams();
+/** This page with some filters changed, keeping the search unless `q` is given; paging starts over unless `before` is given. */
+function link(o: {
+  group?: number;
+  deleted?: boolean;
+  before?: number;
+  q?: string;
+}) {
+  const p = new URLSearchParams();
   const g = "group" in o ? o.group : groupId;
-  if (g) q.set("group", String(g));
-  if (o.deleted ?? deleted) q.set("deleted", "1");
-  if (o.before) q.set("before", String(o.before));
-  const s = q.toString();
+  const text = o.q ?? q;
+  if (text) p.set("q", text);
+  if (g) p.set("group", String(g));
+  if (o.deleted ?? deleted) p.set("deleted", "1");
+  if (o.before) p.set("before", String(o.before));
+  const s = p.toString();
   return s ? `/activity?${s}` : "/activity";
 }
 const shows = [
@@ -71,6 +87,9 @@ const groupChips = [
     Activity
   </p>
   <form method="get" action="/activity" role="search" class="mb-4">
+    {/* Searching keeps the filters you picked. */}
+    {groupId && <input type="hidden" name="group" value={groupId} />}
+    {deleted && <input type="hidden" name="deleted" value="1" />}
     <label for="find-expense" class="label">
       Find an expense
     </label>
@@ -99,47 +118,6 @@ const groupChips = [
       Press / or Ctrl+K to find an expense quickly.
     </p>
   </form>
-
-  {q && (
-    <section class="mb-6" aria-labelledby="matches-h">
-      <h2
-        id="matches-h"
-        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
-      >
-        Matching expenses
-      </h2>
-      {matches.length === 0 ? (
-        <p class="card flex items-center gap-3 p-4 text-muted" role="status">
-          <Icon name="empty" size={24} />
-          No expense title has “{q}” in it.
-        </p>
-      ) : (
-        <ul
-          class="card divide-y divide-line overflow-hidden"
-          aria-label="Matching expenses"
-        >
-          {matches.map((e) => (
-            <li>
-              <a href={`/expenses/${e.id}`} class="row-link">
-                <span class="min-w-0 flex-1">
-                  <span class="flex items-baseline justify-between gap-2">
-                    <span class="truncate text-title-md">{e.title}</span>
-                    <span class="shrink-0 font-medium">
-                      {formatCents(e.totalCents)}
-                    </span>
-                  </span>
-                  <span class="block text-sm text-muted">
-                    {formatDate(e.date)} · {e.groupName}
-                  </span>
-                </span>
-                <Icon name="forward" class="text-muted" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  )}
 
   <nav aria-label="Filter activity" class="space-y-2">
     <ul class="flex flex-wrap gap-2" aria-label="Show">
@@ -174,6 +152,53 @@ const groupChips = [
     )}
   </nav>
 
+  {searching && (
+    <section class="mt-4" aria-labelledby="matches-h">
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h2
+          id="matches-h"
+          class="text-sm font-semibold uppercase tracking-wide text-muted"
+        >
+          Matching expenses
+        </h2>
+        <a href={link({ q: "" })} class="btn btn-secondary shrink-0">
+          <Icon name="remove" />
+          Clear search
+        </a>
+      </div>
+      {matches.length === 0 ? (
+        <p class="card flex items-center gap-3 p-4 text-muted" role="status">
+          <Icon name="empty" size={24} />
+          No expense title has “{q}” in it.
+        </p>
+      ) : (
+        <ul
+          class="card divide-y divide-line overflow-hidden"
+          aria-label="Matching expenses"
+        >
+          {matches.map((e) => (
+            <li>
+              <a href={`/expenses/${e.id}`} class="row-link">
+                <span class="min-w-0 flex-1">
+                  <span class="flex items-baseline justify-between gap-2">
+                    <span class="truncate text-title-md">{e.title}</span>
+                    <span class="shrink-0 font-medium">
+                      {formatCents(e.totalCents)}
+                    </span>
+                  </span>
+                  <span class="block text-sm text-muted">
+                    {formatDate(e.date)} · {e.groupName}
+                  </span>
+                </span>
+                <Icon name="forward" class="text-muted" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )}
+
   {deleted && (
     <p class="mt-4 text-sm text-muted">
       Deleted expenses and payments can be restored for {RESTORE_DAYS} days, by
@@ -181,25 +206,35 @@ const groupChips = [
     </p>
   )}
 
-  <section class="mt-4" aria-label="Activity">
-    <ActivityList
-      items={items}
-      groups={groupId ? undefined : groupNames}
-      people={people}
-      viewerId={me}
-      restore
-      undo
-      empty={
-        before
-          ? "Nothing older."
-          : deleted
-            ? "Nothing deleted is waiting to be restored."
-            : "Nothing has happened yet."
-      }
-    />
-  </section>
+  {!searching && (
+    <section class="mt-4" aria-label="Activity">
+      <ActivityList
+        items={items}
+        groups={groupId ? undefined : groupNames}
+        people={people}
+        viewerId={me}
+        restore
+        undo
+        empty={
+          before
+            ? "Nothing older."
+            : deleted
+              ? "Nothing deleted is waiting to be restored."
+              : q
+                ? `Nothing deleted has “${q}” in it.`
+                : "Nothing has happened yet."
+        }
+      />
+      {deleted && q && (
+        <a href={link({ q: "" })} class="btn btn-secondary mt-3">
+          <Icon name="remove" />
+          Clear search
+        </a>
+      )}
+    </section>
+  )}
 
-  {(older || before) && (
+  {!searching && (older || before) && (
     <div class="mt-4 flex flex-wrap gap-2">
       {before && (
         <a href={link({})} class="btn btn-secondary">

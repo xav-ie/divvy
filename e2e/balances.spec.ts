@@ -83,6 +83,10 @@ test("balances read as sentences for each roommate, with simplify", async ({
   await page.getByRole("link", { name: "Cy owes you $60.00" }).click();
   await expect(page.getByTestId("headline")).toHaveText("Cy owes you $60.00");
   await expect(page.getByText("Simplify is on in this group")).toBeVisible();
+  // The Simplify line opens the group's balances, where the switch is.
+  await expect(
+    page.getByRole("link", { name: /Simplify is on in this group/ }),
+  ).toHaveAttribute("href", `/groups/${groupId}?tab=balances`);
   await expect(page.getByTestId("running").first()).toHaveText(
     "Running total: Cy owes you $60.00",
   );
@@ -138,6 +142,12 @@ test("drill-down running total ends at the headline, settle up clears it", async
     .getByRole("listitem");
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText("cash: Ben paid you $10.00");
+  // Payments open like expenses do.
+  const paymentId = ((await pay.json()) as { id: number }).id;
+  await expect(lines.nth(0).getByRole("link")).toHaveAttribute(
+    "href",
+    `/payments/${paymentId}`,
+  );
   await expect(lines.nth(0).getByTestId("running")).toHaveText(
     "Running total: Ben owes you $20.00",
   );
@@ -166,12 +176,26 @@ test("drill-down running total ends at the headline, settle up clears it", async
   );
   await expect(page.getByText("Ben paid you $20.00")).toBeVisible();
   await page.getByRole("button", { name: "Record payment" }).click();
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("status")).toContainText(
     "Recorded: Ben paid you $20.00",
   );
   await expect(
     page.getByRole("list", { name: "Who owes whom" }),
   ).not.toContainText("Ben owes you");
+  // Undo takes the payment back; recording it again settles it.
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("status")).toHaveText("Payment deleted");
+  await expect(page.getByRole("list", { name: "Who owes whom" })).toContainText(
+    "Ben owes you $20.00",
+  );
+  await page
+    .getByRole("link", { name: "Settle up: Ben owes you $20.00" })
+    .click();
+  await hydrated(page);
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Recorded: Ben paid you $20.00",
+  );
 
   await page.goto(`/people/${ben.memberId}`);
   await expect(page.getByTestId("headline")).toHaveText(

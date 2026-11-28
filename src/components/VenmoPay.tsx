@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { api } from "../client/api.ts";
+import { recordPayment } from "../client/payment.ts";
 import { todayLocal } from "../client/format.ts";
-import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
 import type { PlannedPayment } from "../services/venmo.ts";
 import { PersonSpan } from "./RichText.tsx";
@@ -84,9 +83,8 @@ export default function VenmoPay({
                 run(async () => {
                   if (onRecord) return onRecord();
                   if (payment)
-                    await api(
-                      "POST",
-                      `/api/groups/${payment.groupId}/payments`,
+                    await recordPayment(
+                      payment.groupId,
                       {
                         fromMember: payment.fromMember,
                         toMember: payment.toMember,
@@ -94,11 +92,9 @@ export default function VenmoPay({
                         date: todayLocal(),
                         note: "Venmo",
                       },
+                      location.pathname + location.search,
+                      `Recorded: you paid ${name} ${amount}`,
                     );
-                  goWithToast(
-                    location.pathname + location.search,
-                    `Recorded: you paid ${name} ${amount}`,
-                  );
                 })
               }
             >

@@ -140,16 +140,17 @@ const viewer = { id: me };
             </span>
           </span>
         );
+        // Every line opens what it is about; Simplify, the group's balances.
+        const href =
+          l.kind === "simplify"
+            ? `/groups/${l.groupId}?tab=balances`
+            : `/${l.kind}s/${l.id}`;
         return (
           <li>
-            {l.kind === "expense" ? (
-              <a href={`/expenses/${l.id}`} class="row-link">
-                {body}
-                <Icon name="forward" class="text-muted" />
-              </a>
-            ) : (
-              <div class="flex gap-3 px-4 py-3">{body}</div>
-            )}
+            <a href={href} class="row-link">
+              {body}
+              <Icon name="forward" class="text-muted" />
+            </a>
           </li>
         );
       })}

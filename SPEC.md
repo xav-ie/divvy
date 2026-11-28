@@ -166,7 +166,9 @@ flake.nix        devShells.default
   groups (see Repeating), then one sentence summary ("Overall, you're owed $120.40"), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
   with a chevron into the drill-down. With groups but nobody to list, a prompt
-  to add an expense and the group list as on Groups instead. Recent activity,
+  to add an expense and the group list as on Groups instead. Before any
+  group, "Welcome to divvy" and "Create a group" in place of both, and no
+  activity. Recent activity,
   each entry a link: to its expense or payment, to Recently deleted once
   that is deleted, and to the group's Repeating or Members tab for those. In
   a browser tab that can install divvy, a dismissible "Install divvy" card
@@ -195,7 +197,8 @@ flake.nix        devShells.default
 - **Balance drill-down**: for a person (or person within a group), every bill
   and payment that contributes, newest first, each with its signed effect in
   words ("Dinner: you paid $60, Ana's share $20, so Ana owes you $20") and a
-  running total that ends at the headline number.
+  running total that ends at the headline number. Each line opens its
+  expense or payment; a group's Simplify line opens that group's Balances.
 - **Add/edit expense**: one full-screen form. "Scan receipt" first (when
   scanning is on), a button that fills items from a photo; its note (how
   many items, or that they don't add up to the receipt's total) goes once
@@ -222,7 +225,10 @@ flake.nix        devShells.default
   puts the fields back as they were before it (`POST /api/audit/[id]/undo`)
   and logs "undid an edit". Rows link like Home's. On top, "Find an
   expense" searches titles across your groups (`?q=`, also
-  `GET /api/expenses/search?q=`) and lists matches as links. From 600px up,
+  `GET /api/expenses/search?q=`). A search shows only its matches, as
+  links, with "Clear search"; with Recently deleted on, only the deletes
+  that mention it. Searching keeps the group and Recently deleted filters,
+  and picking a filter keeps the search. From 600px up,
   "/" or Ctrl+K on any page opens a quick find dialog that matches as you
   type.
 - **Payment detail** (`/payments/[id]`): who paid whom, amount, date, note,
@@ -230,6 +236,9 @@ flake.nix        devShells.default
   read only for everyone else. Payments have no edit: delete and record
   again. Payment rows in a group's Expenses list open it, like expense rows.
 - **Settle up / record payment**: from, to, amount (prefilled), date, note.
+  Before any group, "Create a group" instead. Recording a payment, here or
+  with Venmo's "Yes, record it", shows "Recorded: ..." with Undo, which
+  deletes it again (restorable from Recently deleted like any delete).
 - **Add expense, any group** (`/expenses/new`): the Add expense FAB,
   the app shortcut and shared photos land here; with one group it goes straight
   to that group's form, otherwise it asks which group.
