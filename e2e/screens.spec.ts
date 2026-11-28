@@ -22,6 +22,9 @@ async function unclickable(page: Page): Promise<string[]> {
   for (const h of handles) {
     await h.scrollIntoViewIfNeeded();
     const problem = await h.evaluate((el) => {
+      // An open popup menu covers what's under it on purpose; check only it.
+      const popup = document.querySelector("[data-menu] ul:not([hidden])");
+      if (popup && !el.closest("[data-menu]")) return null;
       // Center the element away from the sticky header and footer.
       el.scrollIntoView({ block: "center" });
       const r = el.getBoundingClientRect();
