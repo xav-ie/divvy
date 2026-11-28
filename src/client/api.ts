@@ -16,7 +16,7 @@ class ApiError extends Error {
 
 export const SESSION_EXPIRED =
   "Your sign-in expired. Reload the page to sign in again.";
-const OFFLINE = "Couldn't reach the server. Check your connection.";
+export const OFFLINE = "Couldn't reach the server. Check your connection.";
 
 /**
  * After a failed or non-JSON response: an expired Cloudflare Access session

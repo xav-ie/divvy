@@ -58,7 +58,10 @@ export default function ExpenseAttachments({
         Attachments
       </h2>
       {items.length === 0 ? (
-        <p className="card p-4 text-muted">No attachments yet.</p>
+        <p className="card flex items-center gap-3 p-4 text-muted">
+          <Icon name="empty" size={24} />
+          No attachments yet.
+        </p>
       ) : (
         <ul className="card divide-y divide-line" aria-label="Attachments">
           {items.map((a) => (

@@ -145,7 +145,10 @@ export default function AssistantAccess({
         <ErrorText>{load.error}</ErrorText>
         {tokens === null && !load.error && <Skeleton rows={1} />}
         {tokens && live.length === 0 && (
-          <p className="text-sm text-muted">No tokens yet.</p>
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <Icon name="empty" />
+            No tokens yet.
+          </p>
         )}
         {live.length > 0 && (
           <ul className="divide-y divide-line" aria-label="Tokens">

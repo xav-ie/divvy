@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { errorMessage, SESSION_EXPIRED } from "../client/api.ts";
+import { errorMessage, OFFLINE, SESSION_EXPIRED } from "../client/api.ts";
 import { isLeaving, leave } from "../client/leave.ts";
 import { NAME_MAX } from "../domain/limits.ts";
 import type { IconName } from "./iconNames.ts";
@@ -26,7 +26,7 @@ export function useAction() {
   return { busy, error, setError, run };
 }
 
-/** An error line led by the error icon. */
+/** An error line led by the error icon, or the offline one when the server is out of reach. */
 function ErrorLine({
   id,
   role,
@@ -44,7 +44,11 @@ function ErrorLine({
       role={role}
       className={`error flex items-start gap-2 ${className}`}
     >
-      <Icon name="error" size={18} className="mt-px" />
+      <Icon
+        name={children === OFFLINE ? "offline" : "error"}
+        size={18}
+        className="mt-px"
+      />
       <span className="min-w-0">{children}</span>
     </p>
   );

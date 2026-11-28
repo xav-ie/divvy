@@ -31,7 +31,10 @@ const {
 ---
 
 {items.length === 0 ? (
-  <p class="card p-4 text-muted">{empty}</p>
+  <p class="card flex items-center gap-3 p-4 text-muted">
+    <Icon name="empty" size={24} />
+    {empty}
+  </p>
 ) : (
   <ul class="card divide-y divide-line overflow-hidden" aria-label="Activity">
     {items.map((a) => {

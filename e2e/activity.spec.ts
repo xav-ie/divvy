@@ -162,6 +162,10 @@ test("search on the activity page finds expenses across groups", async ({
 
   const page = await ana.page();
   await page.goto("/activity");
+  // The find field leads with a search icon.
+  await expect(page.locator("form[role=search] svg.lucide-search")).toHaveCount(
+    1,
+  );
   await page.getByRole("searchbox", { name: "Find an expense" }).fill("DINNER");
   await page.getByRole("button", { name: "Find" }).click();
   const matches = page.getByRole("list", { name: "Matching expenses" });
@@ -198,6 +202,7 @@ test("quick find opens with / and goes to the expense on Enter", async ({
   await page.locator("body").press("/");
   const dialog = page.getByRole("dialog", { name: "Find an expense" });
   await expect(dialog).toBeVisible();
+  await expect(dialog.locator("svg.lucide-search")).toHaveCount(1);
   await dialog.getByRole("combobox").fill("water");
   await expect(dialog.getByRole("option")).toHaveCount(1);
   await expect(dialog.getByRole("option")).toContainText("Water bill");
