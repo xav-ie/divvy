@@ -94,7 +94,7 @@ export function Field({
  * A ref that scrolls its element fully into view when `open` turns true;
  * html's scroll-padding keeps it clear of the sticky header and bottom bars.
  */
-function useReveal<T extends HTMLElement>(open: boolean) {
+export function useReveal<T extends HTMLElement>(open: boolean) {
   const ref = useRef<T>(null);
   useEffect(() => {
     if (open)

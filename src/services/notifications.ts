@@ -83,19 +83,9 @@ export async function pushesSettled(): Promise<void> {
 /**
  * Push each user their message on every device that wants `kind`, in the
  * background: the change that caused it is already saved and answered.
- * Subscriptions the push service says are gone are forgotten.
+ * Subscriptions the push service says are gone are forgotten. `email` signs
+ * the pushes: the acting user's, or for the daily cron, whoever it is for.
  */
-function deliver(
-  db: Db,
-  /** Who the push service may contact: the acting user. */
-  email: string,
-  kind: repo.NotifyKind,
-  messages: Map<number, PushMessage>,
-): void {
-  pushTo(ctx.db, ctx.user.email, kind, messages);
-}
-
-/** Like deliver, for pushes nobody's action caused (the daily cron); `email` signs them. */
 export function pushTo(
   db: Db,
   email: string,
@@ -161,7 +151,7 @@ export function notifyExpense(ctx: Ctx, e: Expense): void {
       url: `/expenses/${e.id}`,
     });
   }
-  deliver(ctx.db, ctx.user.email, "expenses", messages);
+  pushTo(ctx.db, ctx.user.email, "expenses", messages);
 }
 
 /** Tell the payer and payee (whoever didn't record it) about a new payment. */
@@ -182,7 +172,7 @@ export function notifyPayment(ctx: Ctx, p: Payment): void {
       }. ${group}`.trim(),
       url: `/groups/${p.groupId}`,
     });
-  deliver(ctx.db, ctx.user.email, "payments", messages);
+  pushTo(ctx.db, ctx.user.email, "payments", messages);
 }
 
 /**
@@ -194,5 +184,5 @@ export function notifyDue(
   user: { id: number; email: string },
   message: PushMessage,
 ): void {
-  deliver(db, user.email, "expenses", new Map([[user.id, message]]));
+  pushTo(db, user.email, "expenses", new Map([[user.id, message]]));
 }
