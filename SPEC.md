@@ -24,7 +24,7 @@ designed from scratch around clear balances and phones first.
    error message. No native alert/confirm/prompt anywhere.
 4. **Money is integer cents** end to end (DB, API, domain). Splits allocate
    leftover cents so shares always sum to the total: the first rounding cent
-   goes to whoever added the expense if they share it (recurring bills: the
+   goes to whoever added the expense if they share it (repeating bills: the
    template's creator), else to the top payer if they share it (lowest member
    id on ties), else by largest remainder with a per-bill seed for ties.
    Dates are local `YYYY-MM-DD` strings, never UTC conversions.
@@ -40,7 +40,7 @@ designed from scratch around clear balances and phones first.
   in `migrations/NNN_name.sql`, bundled and applied in order when the object
   starts, tracked in a `migrations` table.
 - Uploaded files (receipts, attachments, Venmo photos) in R2; receipt scanning
-  on Workers AI; recurring bills on a Cron Trigger.
+  on Workers AI; repeating bill reminders on a Cron Trigger.
 - MCP server with `@modelcontextprotocol/sdk` over stateless Streamable HTTP.
 - Tests: Vitest in workerd (`@cloudflare/vitest-plugin`) for domain, services
   and API, Playwright for e2e (phone + desktop) against `wrangler dev`.
@@ -100,7 +100,8 @@ flake.nix        devShells.default
   can be invited by email and claimed on first sign-in.
 - expenses: id, group_id, title, date, total_cents, tax_cents, tip_cents,
   discount_cents, category (nullable), notes, created_by, created,
-  updated, recurring_id (nullable), receipt_path (nullable).
+  updated, recurring_id and recurring_month (nullable: the repeating bill and
+  `YYYY-MM` it handles), receipt_path (nullable).
   expense_items: expense_id, name, quantity, unit_cents, split_type
   (equal|percent|exact|shares), split JSON (member id -> weight/percent/cents).
   expense_payers: expense_id, member_id, cents.
@@ -108,9 +109,11 @@ flake.nix        devShells.default
   save; the source of truth for balances).
 - payments: id, group_id, from_member, to_member, cents, date, note,
   created_by, created.
-- recurring: id, group_id, title, day_of_month (1..28), amount_cents
-  (required, fixed), split JSON (member id -> weight), payer_member,
-  last_month, created_by.
+- recurring (repeating bills): id, group_id, title, day_of_month (1..28),
+  amount_cents (the usual amount), split JSON (member id -> weight),
+  payer_member, starts_month (first month that can be due), reminded_month
+  (latest due month pushed to the payer), paused, created_by.
+  recurring_skips: recurring_id, month, skipped_by, created.
 - audit: who changed what, when (expense/payment create/update/delete), shown
   in a group activity feed.
 
@@ -146,12 +149,13 @@ flake.nix        devShells.default
   sub-pages the breadcrumb) lines up with the content's edges; on phones
   sub-pages swap it for the back button. Groups, Activity and Profile show
   their name as a headline. Page swaps stay instant, with no transitions.
-- **Home**: one sentence summary ("Overall, you're owed $120.40"), then a list of people with a
+- **Home**: a "Due" section first when any repeating bill is due in your
+  groups (see Repeating), then one sentence summary ("Overall, you're owed $120.40"), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
   with a chevron into the drill-down. With groups but nobody to list, a prompt
   to add an expense and the group list as on Groups instead. Recent activity,
   each entry a link: to its expense or payment, to Recently deleted once
-  that is deleted, and to the group's Recurring or Members tab for those. In
+  that is deleted, and to the group's Repeating or Members tab for those. In
   a browser tab that can install divvy, a dismissible "Install divvy" card
   (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
   dismissible offer to turn on notifications. Each dismissal is per device.
@@ -161,14 +165,15 @@ flake.nix        devShells.default
 - **Group**: the members in one line with a "More" menu beside it (Group
   settings for the group's creator, Export CSV, and Activity, which opens
   the Activity page filtered to the group), then tabs Expenses / Balances /
-  Recurring / Members. Expenses: "Settle up" (outlined; the FAB adds
+  Repeating / Members. Expenses: the group's "Due" section (see
+  Repeating), "Settle up" (outlined; the FAB adds
   to this group), then expenses and payments newest first; at 1200px
   and wider the group's balances sit beside the list. Balances tab: each
   member pair as a sentence; "Simplify" toggle explained in one line;
-  "Settle up" per row prefilled with the amount. Recurring tab: the group's
-  recurring bills, listed in full. Members tab: the list, rename, invite and
+  "Settle up" per row prefilled with the amount. Repeating tab: the
+  group's "Due" section, then its repeating bills, listed in full. Members tab: the list, rename, invite and
   remove, and Add someone. Old links keep working: `?tab=activity` goes to
-  `/activity?group=<id>`, `?recurring=1` to the Recurring tab and
+  `/activity?group=<id>`, `?recurring=1` to the Repeating tab and
   `/groups/[id]/members` to the Members tab.
 - **Group settings** (`/groups/[id]/settings`, the creator's only): emoji and
   name with "Save group", and "Delete group".
@@ -209,16 +214,25 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   Settle up; a share target, so a photo shared from another app is kept as a
   receipt (`POST /share`) and opens Add expense, which reads it when scanning
   is on and otherwise just attaches it.
-- **Recurring**: per group, fixed amounts only, billed automatically on their
-  day (next date shown). Edit, pause, delete; a month whose bill was deleted
-  can be added again by hand. Bills that change every month (electric, gas)
-  are regular expenses, not recurring.
+- **Repeating**: per group, templates with a title, usual amount, split,
+  payer and day of month (1 to 28), shown with their next due date. Edit,
+  pause, delete ("Save repeating bill" on the form). A repeating bill never
+  adds an expense by itself. From its day each month it is due until someone
+  handles that month, and due months never expire: the "Due" section (Home,
+  and a group's Expenses and Repeating tabs) lists each as "Rent is due ·
+  $2,400.00" with "Add it" (primary) and "Skip this month" (outlined).
+  "Add it" opens the group's Add expense form prefilled from the template
+  (title, amount, split, payer, dated the due day; `?recurring=<id>&month=`);
+  saving links the expense to the bill and month, and the usual amount
+  becomes what was saved, so bills that vary (electric) fit. Skipping is
+  logged in the activity. A handled month's link shows why it can't be added
+  again.
 - **Profile**: a visible "Profile" headline, then three headed sections.
   Account: who you're signed in as, your name, your Venmo username and your
   sign-in emails. This device: Install (when not installed), "Notifications
   on this device" (asks the browser's permission on tap; iPhone/iPad only
   once installed), and per-user switches for which pushes to get, on every
-  device: New expenses, Payments; the version (package.json, also in GET
+  device: New expenses (also covers repeating bill reminders), Payments; the version (package.json, also in GET
   /api/config) with "Check for updates", and when the server runs a newer
   one, "Update to X" reloads the app. Advanced: assistant access tokens.
   Sign out last (in picker mode, Switch person and Sign out).
@@ -232,8 +246,10 @@ no extra secret. Pushes go out after the change is saved, never blocking it;
 a 404/410 from the push service deletes that subscription.
 
 - New expense: everyone with a share or a payment on it, except whoever
-  added it ("Ana added Groceries", "Your share is $12.40. 🏠 House"). Bills
-  from recurring templates stay quiet.
+  added it ("Ana added Groceries", "Your share is $12.40. 🏠 House").
+  Expenses added from repeating bills stay quiet.
+- Repeating bill due: its payer, once per due month, under New expenses
+  ("Rent is due: add it"); tapping opens the prefilled Add it form.
 - New payment: the payer and payee, except whoever recorded it ("Ben paid
   you $20.00").
 - Tapping one opens the expense (or the group for a payment) in an open
@@ -255,7 +271,8 @@ Tools: list_groups, list_members,
 add_placeholder, add_expense (with dry_run preview, itemized or simple),
 get_expense, list_expenses, delete_expense, record_payment, balances (per
 person and per group, with the drill-down), list_recurring, add_recurring,
-bill_recurring. Tool
+list_due_bills, add_due_bill (optional amount override; the user asking for it
+is the confirmation), skip_due_bill. Tool
 descriptions tell the assistant to preview with dry_run and confirm with the
 user before saving.
 
@@ -267,14 +284,16 @@ date as YYYY-MM-DD, and spreads discounts not tied to an item across items.
 The answer is validated and converted to cents; the image goes to R2 and links
 to the expense.
 
-## Recurring
+## Repeating bills
 
-Recurring bills are fixed amounts only; a bill whose amount changes every
-month is a regular expense. A daily Cron Trigger bills every unpaused
-template whose day has come this month and hasn't been billed. Idempotent per
-month. A month whose bill was deleted is not re-billed automatically; it can be
-added again by hand (UI or MCP bill_recurring), always for the template's
-amount.
+Called "Repeating" in the UI; code and routes say `recurring`. A person
+confirms every bill: nothing posts on its own. A month is due from the
+template's day (starting the month it was created) until handled: an
+expense saved for it that isn't deleted (deleting it makes the month due
+again), or a skip. Paused templates are never due, and resuming starts from
+that month. Any member may add or skip; the template's or group's creator
+edits and deletes. A daily Cron Trigger only reminds: one push to the
+payer per due month (idempotent), never an expense.
 
 ## Deploy
 

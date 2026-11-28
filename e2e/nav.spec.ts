@@ -305,7 +305,7 @@ test("a group drill-down marks only Groups as the parent tab", async ({
   ).toHaveCount(1);
 });
 
-test("a group's tabs are Expenses, Balances, Recurring and Members; wide screens show balances beside the list", async ({
+test("a group's tabs are Expenses, Balances, Repeating and Members; wide screens show balances beside the list", async ({
   as,
 }, info) => {
   const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
@@ -317,10 +317,10 @@ test("a group's tabs are Expenses, Balances, Recurring and Members; wide screens
   await expect(tabs.getByRole("link")).toHaveText([
     "Expenses",
     "Balances",
-    "Recurring",
+    "Repeating",
     "Members",
   ]);
-  for (const name of ["Expenses", "Balances", "Recurring", "Members"]) {
+  for (const name of ["Expenses", "Balances", "Repeating", "Members"]) {
     if (name !== "Expenses")
       await tabs.getByRole("link", { name, exact: true }).click();
     await expect(tabs.locator('[aria-current="page"]')).toHaveText(name);

@@ -208,7 +208,7 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
   await ana.api.post(`/api/groups/${groupId}/members`, {
     data: { name: "Imogen Castella", email: "imogen.castella@example.com" },
   });
-  // Rows with actions on other screens: a recurring bill and an assistant token.
+  // Rows with actions on other screens: a repeating bill and an assistant token.
   await ana.api.post(`/api/groups/${groupId}/recurring`, {
     data: {
       title: "Internet (Comcast Xfinity) for the whole apartment",
