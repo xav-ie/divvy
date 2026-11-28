@@ -154,6 +154,9 @@ flake.nix        devShells.default
   sub-pages the breadcrumb) lines up with the content's edges; on phones
   sub-pages swap it for the back button. Groups, Activity and Profile show
   their name as a headline. Page swaps stay instant, with no transitions.
+  Every page starts with a "Skip to content" link, hidden until focused
+  (then an inverse pill at the top left of the content), that moves focus
+  past the bar and navigation to the page's content (`<main id="main">`).
 - **Home**: a "Due" section first when any repeating bill is due in your
   groups (see Repeating), then one sentence summary ("Overall, you're owed $120.40"), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")

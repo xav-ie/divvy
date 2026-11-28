@@ -350,6 +350,13 @@ export function useLeaveGuard(
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
       if (!a || a.target === "_blank" || a.origin !== location.origin) return;
+      // A fragment on this page (Skip to content) leaves nothing.
+      if (
+        a.hash &&
+        a.pathname === location.pathname &&
+        a.search === location.search
+      )
+        return;
       e.preventDefault();
       setPending(a.href);
     };
