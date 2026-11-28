@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { createGroup } from "../../src/services/groups.ts";
 import { addMember } from "../../src/services/members.ts";
-import { updateProfile } from "../../src/services/users.ts";
+import { undoRemoveVenmo, updateProfile } from "../../src/services/users.ts";
 import {
   lookupVenmo,
   MAX_VENMO_PHOTO_BYTES,
@@ -223,5 +223,33 @@ describe("preview before saving", () => {
       await expect(previewVenmo(ana, { venmo: "" }, found)).rejects.toThrow(
         "Enter a Venmo username",
       );
+    }));
+});
+
+describe("undo removing a Venmo username", () => {
+  it("restores the username, status and photo, once, without a check", () =>
+    setup(async ({ as, db }) => {
+      const ana = as("ana@example.com");
+      verifiedVenmo(ana, "ana-pays");
+      await refreshVenmoPhoto(ana, async () => ({
+        status: "found",
+        photo: { bytes: JPEG, mime: "image/jpeg" },
+      }));
+      expect((await updateProfile(ana, { venmo: null })).venmo).toBe(null);
+
+      expect(undoRemoveVenmo(ana)).toMatchObject({
+        venmo: "ana-pays",
+        venmoStatus: "found",
+        hasVenmoAvatar: true,
+      });
+      expect((await readVenmoAvatar(ana, ana.user.id)).bytes).toEqual(JPEG);
+      const nothing = "There's no removed Venmo username to bring back";
+      expect(() => undoRemoveVenmo(ana)).toThrow(nothing);
+
+      // A username saved after removing one leaves nothing to restore.
+      await updateProfile(ana, { venmo: null });
+      setVenmo(db, ana.user.id, "ana-new");
+      expect(() => undoRemoveVenmo(ana)).toThrow(nothing);
+      expect(getUser(db, ana.user.id)!.venmo).toBe("ana-new");
     }));
 });

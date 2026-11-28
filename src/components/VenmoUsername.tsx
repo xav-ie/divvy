@@ -49,6 +49,17 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
   const input = useRef<HTMLDivElement>(null);
   const typed = venmo.trim().replace(/^@/, "");
 
+  // No confirm: the toast's Undo brings the saved username back as it was.
+  const remove = async () => {
+    const was = me.venmo;
+    setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
+    setEditing(true);
+    toast("Venmo username removed", {
+      url: "/api/me/venmo/restore",
+      done: `Venmo username restored: @${was}`,
+    });
+  };
+
   const inFlight = useRef(false);
   const runCheck = () => {
     // Blur and the Check button can fire together; check once.
@@ -59,9 +70,7 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
         if (!typed) {
           if (!me.venmo) return;
           // Clearing needs no confirm.
-          setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
-          setEditing(true);
-          toast("Venmo username removed");
+          await remove();
           return;
         }
         checked.current = typed;
@@ -291,10 +300,8 @@ export default function VenmoUsername({ me: initial }: { me: Me }) {
                 disabled={check.busy}
                 onClick={() =>
                   check.run(async () => {
-                    setMe(await api("PATCH", "/api/me", { venmo: null }, Me));
+                    await remove();
                     setVenmo("");
-                    setEditing(true);
-                    toast("Venmo username removed");
                   })
                 }
               >

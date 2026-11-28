@@ -139,15 +139,45 @@ export function renameUser(db: Db, id: number, name: string): void {
 }
 
 /** Set the username; a different one forgets what was found for the old one. */
-export function setVenmo(db: Db, id: number, venmo: string | null): void {
+export function setVenmo(db: Db, id: number, venmo: string): void {
   run(
     db,
-    `UPDATE users SET venmo = ?1,
+    `UPDATE users SET venmo = ?1, venmo_removed = NULL,
        venmo_status = CASE WHEN venmo IS ?1 THEN venmo_status END,
        venmo_avatar = CASE WHEN venmo IS ?1 THEN venmo_avatar END
      WHERE id = ?2`,
     venmo,
     id,
+  );
+}
+
+/** Clear the Venmo username, keeping it, its status and photo for restoreVenmo. */
+export function clearVenmo(db: Db, id: number): void {
+  run(
+    db,
+    `UPDATE users SET venmo_removed = json_object(
+         'venmo', venmo, 'status', venmo_status, 'avatar', venmo_avatar),
+       venmo = NULL, venmo_status = NULL, venmo_avatar = NULL
+     WHERE id = ? AND venmo IS NOT NULL`,
+    id,
+  );
+}
+
+/**
+ * Put back the username clearVenmo removed, unless another was saved since.
+ * False when there is nothing to restore.
+ */
+export function restoreVenmo(db: Db, id: number): boolean {
+  return (
+    run(
+      db,
+      `UPDATE users SET venmo = json_extract(venmo_removed, '$.venmo'),
+         venmo_status = json_extract(venmo_removed, '$.status'),
+         venmo_avatar = json_extract(venmo_removed, '$.avatar'),
+         venmo_removed = NULL
+       WHERE id = ? AND venmo IS NULL AND venmo_removed IS NOT NULL`,
+      id,
+    ).changes > 0
   );
 }
 
