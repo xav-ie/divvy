@@ -94,6 +94,8 @@ export default function ExpenseEditor({
         },
   );
   const [initial] = useState(() => toDraft(s));
+  /** Say a kept draft was put back, with a way to start over. */
+  const [showRestored, setShowRestored] = useState(false);
   /** A draft was put back: it already holds what a shared photo's scan filled in. */
   const restored = useRef(false);
   // Adding, editing, adding a due repeating bill's month and adding a shared
@@ -115,6 +117,7 @@ export default function ExpenseEditor({
     (d) => {
       restored.current = true;
       setS(fromDraft(d));
+      setShowRestored(true);
     },
   );
   const guard = useLeaveGuard(draft.dirty, draft.drop);
@@ -262,6 +265,26 @@ export default function ExpenseEditor({
       aria-label={expense ? "Edit expense" : "Add expense"}
     >
       <div className="space-y-5">
+        {showRestored && draft.dirty && (
+          <div
+            role="status"
+            className="card flex flex-wrap items-center gap-x-3 gap-y-1 py-1 pr-1 pl-4 text-sm"
+          >
+            <span className="min-w-0 flex-1">
+              Your unsaved changes are back.
+            </span>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                setS(fromDraft(initial));
+                setShowRestored(false);
+              }}
+            >
+              Start over
+            </button>
+          </div>
+        )}
         {scanOn && (
           <label
             className={`btn btn-secondary w-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${scan.busy ? "cursor-not-allowed opacity-60" : ""}`}
@@ -434,13 +457,30 @@ export default function ExpenseEditor({
             Attachments (optional)
           </h2>
           {attached.length > 0 && (
-            <ul className="space-y-1 text-sm" aria-label="Attached files">
+            <ul className="text-sm" aria-label="Attached files">
               {attached.map((a) => (
                 <li key={a.id} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1 truncate">
                     {a.label ? `${a.label} (${a.filename})` : a.filename}
                   </span>
-                  <span className="text-muted">{formatSize(a.size)}</span>
+                  <span className="shrink-0 text-muted">
+                    {formatSize(a.size)}
+                  </span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={`Remove ${a.label || a.filename}`}
+                    title="Remove"
+                    onClick={() => {
+                      setAttached((xs) => xs.filter((x) => x.id !== a.id));
+                      // Not linked to anything yet; drop the upload too.
+                      void api("DELETE", `/api/attachments/${a.id}`).catch(
+                        () => {},
+                      );
+                    }}
+                  >
+                    <Icon name="remove" />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -476,7 +516,7 @@ export default function ExpenseEditor({
                       </>
                     )}
                   </span>
-                  <span className="font-medium">
+                  <span className="shrink-0 font-medium">
                     {formatCents(c.split.shares[m.id]!)}
                   </span>
                 </li>
@@ -505,7 +545,7 @@ export default function ExpenseEditor({
       </div>
 
       <div className="docked-toolbar">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
+        <div className="flex items-center gap-3">
           <p className="min-w-0 flex-1">
             <span className="block text-sm text-muted">Total</span>
             <span className="block text-lg font-semibold" data-testid="total">
@@ -516,7 +556,7 @@ export default function ExpenseEditor({
             {save.busy ? "Saving…" : "Save expense"}
           </button>
         </div>
-        <div className="mx-auto max-w-3xl">
+        <div>
           <ErrorText>{save.error}</ErrorText>
         </div>
       </div>

@@ -96,11 +96,14 @@ test("attach files while adding an expense", async ({ as }) => {
   await page.getByLabel("Attach PDF or photo").setInputFiles([PDF, PNG]);
   const attached = page.getByRole("list", { name: "Attached files" });
   await expect(attached.getByRole("listitem")).toHaveCount(2);
+  // A file picked by mistake comes off before saving.
+  await attached.getByRole("button", { name: "Remove meter.png" }).click();
+  await expect(attached.getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toHaveText("Added Water");
   await page.getByRole("link", { name: /Water/ }).click();
   await hydrated(page);
-  await expect(
-    page.getByRole("list", { name: "Attachments" }).getByRole("listitem"),
-  ).toHaveCount(2);
+  const list = page.getByRole("list", { name: "Attachments" });
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list).toContainText("eversource.pdf");
 });

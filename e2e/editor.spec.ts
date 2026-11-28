@@ -328,7 +328,7 @@ test("editing keeps a percent tax as a percent and recomputes it", async ({
   await expect(page.getByTestId("total")).toHaveText("$43.20");
   await page.getByRole("button", { name: "Save expense" }).click();
   await expect(page.getByRole("status")).toContainText("Saved Lunch");
-  await expect(page.getByText("$43.20", { exact: true })).toBeVisible();
+  await expect(page.getByText("$43.20", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Tax (8%)")).toBeVisible();
 });
 
@@ -369,4 +369,18 @@ test("long names end in an ellipsis inside chips", async ({ as }) => {
     );
   });
   expect(fits).toBe(true);
+
+  // The long name wraps in the summary; the amount beside it stays whole.
+  await page.getByLabel("Title").fill("Rent");
+  await page.getByLabel("Amount").fill("2222.22");
+  const amount = page
+    .getByRole("region", { name: "Summary" })
+    .getByText("$1,111.11")
+    .first();
+  const lines = await amount.evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+  });
+  expect(lines).toBe(1);
 });
