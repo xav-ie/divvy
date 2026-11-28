@@ -147,7 +147,7 @@ const title = `${group.emoji} ${group.name}`.trim();
   </nav>
 
   {balances && tab === "expenses" && (
-    <div class="mt-4 grid gap-6 min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[1200px]:items-start">
+    <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 min-[1200px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] min-[1200px]:items-start">
       <section aria-label="Expenses">
         <DueBills client:load bills={due} />
         <a
