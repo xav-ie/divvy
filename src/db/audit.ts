@@ -67,3 +67,21 @@ export function listAudit(
     data: r.data ? (JSON.parse(r.data) as AuditData) : null,
   }));
 }
+
+const TABLES = { expense: "expenses", payment: "payments" } as const;
+
+/** Each existing row's `deleted_at` (null while live); hard deleted rows are absent. */
+export function deletedAtOf(
+  db: Db,
+  entity: keyof typeof TABLES,
+  ids: number[],
+): Map<number, string | null> {
+  if (ids.length === 0) return new Map();
+  return new Map(
+    all<{ id: number; deletedAt: string | null }>(
+      db,
+      `SELECT id, deleted_at AS deletedAt FROM ${TABLES[entity]} WHERE id IN (${placeholders(ids.length)})`,
+      ...ids,
+    ).map((r) => [r.id, r.deletedAt]),
+  );
+}

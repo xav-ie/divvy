@@ -133,7 +133,8 @@ flake.nix        devShells.default
   expense" button (with at least one group), then a list of people with a
   nonzero balance across all groups, each a sentence ("Ana owes you $42.10")
   with a chevron into the drill-down. With groups but nobody to list, a prompt
-  to add an expense and the group list as on Groups instead. Recent activity. In
+  to add an expense and the group list as on Groups instead. Recent activity,
+  each entry a link to its expense or payment while that still exists. In
   a browser tab that can install divvy, a dismissible "Install divvy" card
   (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
   dismissible offer to turn on notifications. Each dismissal is per device.
@@ -156,6 +157,10 @@ flake.nix        devShells.default
   Validation inline.
 - **Expense detail**: what it is, who paid, each person's share, items,
   receipt image if any, edit/delete for whoever may edit it.
+- **Payment detail** (`/payments/[id]`): who paid whom, amount, date, note,
+  who recorded it and when. Delete for whoever recorded it or is in it;
+  read only for everyone else. Payments have no edit: delete and record
+  again. Payment rows in a group's Expenses list open it, like expense rows.
 - **Settle up / record payment**: from, to, amount (prefilled), date, note.
 - **Add expense, any group** (`/expenses/new`): Add expense on Home and Groups,
   the app shortcut and shared photos land here; with one group it goes straight

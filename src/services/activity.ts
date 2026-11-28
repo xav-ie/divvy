@@ -1,4 +1,4 @@
-import { listAudit, type AuditEntry } from "../db/audit.ts";
+import { deletedAtOf, listAudit, type AuditEntry } from "../db/audit.ts";
 import { groupsForMember } from "../db/groups.ts";
 import { getMembers } from "../db/members.ts";
 import { formatCents } from "../domain/money.ts";
@@ -11,6 +11,15 @@ export interface ActivityItem extends AuditEntry {
   actorIsYou: boolean;
   /** Worded for the viewer: "You added "Dinner" ($133.12)", "Ana paid you $300.00". */
   sentence: string;
+  /** The expense or payment page it is about, while that still exists; null otherwise. */
+  href: string | null;
+}
+
+/** Which page an entry opens: attachments live on their expense. */
+function targetOf(a: AuditEntry): "expense" | "payment" | null {
+  if (a.entity === "payment") return "payment";
+  if (a.entity === "expense" || a.entity === "attachment") return "expense";
+  return null;
 }
 
 /** Recent changes, newest first: one group, or every group the acting user is in. */
@@ -28,8 +37,15 @@ export function listActivity(
     [a.data?.fromMember, a.data?.toMember].filter((m) => m !== undefined),
   );
   const names = new Map(getMembers(ctx.db, ids).map((m) => [m.id, m.name]));
+  const states = {
+    expense: deletedAtOf(ctx.db, "expense", idsOf(entries, "expense")),
+    payment: deletedAtOf(ctx.db, "payment", idsOf(entries, "payment")),
+  };
   const me = ctx.user.memberId;
   return entries.map((a) => {
+    const target = targetOf(a);
+    const live = target !== null && states[target].get(a.entityId) === null;
+    const href = live ? `/${target}s/${a.entityId}` : null;
     const actorIsYou = a.userId === ctx.user.id;
     const actor = actorIsYou ? "You" : a.userName;
     const d = a.data;
@@ -47,6 +63,12 @@ export function listActivity(
       else
         sentence = `${actor} recorded ${who(d.fromMember, false)} paying ${who(d.toMember, false)} ${amount}`;
     }
-    return { ...a, actorIsYou, sentence };
+    return { ...a, actorIsYou, sentence, href };
   });
 }
+
+const idsOf = (entries: AuditEntry[], target: "expense" | "payment") => [
+  ...new Set(
+    entries.filter((a) => targetOf(a) === target).map((a) => a.entityId),
+  ),
+];

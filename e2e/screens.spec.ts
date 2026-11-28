@@ -260,7 +260,7 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     [ana, ben],
     "2026-10-02",
   );
-  await ben.api.post(`/api/groups/${groupId}/payments`, {
+  const pay = await ben.api.post(`/api/groups/${groupId}/payments`, {
     data: {
       fromMember: ben.memberId,
       toMember: ana.memberId,
@@ -269,6 +269,8 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
       note: "Venmo",
     },
   });
+  expect(pay.ok(), await pay.text()).toBe(true);
+  const paymentId = ((await pay.json()) as { id: number }).id;
 
   const screens: Array<[string, string, ((p: Page) => Promise<void>)?]> = [
     ["home", "/"],
@@ -298,6 +300,7 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ],
     ["expense-detail", `/expenses/${expenseId}`],
     ["expense-edit", `/expenses/${expenseId}/edit`],
+    ["payment-detail", `/payments/${paymentId}`],
     ["drill-down", `/people/${ben.memberId}`],
     ["drill-down-group", `/people/${ben.memberId}?groupId=${groupId}`],
     [

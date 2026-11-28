@@ -171,7 +171,7 @@ test("deleting an expense or payment can be undone from the toast", async ({
   });
   expect(pay.ok()).toBe(true);
   await page.goto(`/groups/${groupId}`);
-  await page.getByText("Ben paid you $20.00").click();
+  await page.getByRole("link", { name: /Ben paid you.*\$20\.00/ }).click();
   await page.getByRole("button", { name: "Delete payment" }).click();
   await page
     .getByRole("group", { name: /Delete the payment/ })
@@ -180,7 +180,9 @@ test("deleting an expense or payment can be undone from the toast", async ({
   await expect(page.getByRole("status")).toContainText("Payment deleted");
   await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("status")).toContainText("Payment restored");
-  await expect(page.getByText("Ben paid you $20.00")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Ben paid you.*\$20\.00/ }),
+  ).toBeVisible();
 });
 
 test("editing keeps the category; one-person items read 'Only you'", async ({

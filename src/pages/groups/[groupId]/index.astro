@@ -3,7 +3,6 @@ import ActivityList from "../../../components/ActivityList.astro";
 import Avatar from "../../../components/Avatar.tsx";
 import Chevron from "../../../components/Chevron.astro";
 import RichText from "../../../components/RichText.astro";
-import DeleteAction from "../../../components/DeleteAction.tsx";
 import MembersPanel from "../../../components/MembersPanel.tsx";
 import RecurringBills from "../../../components/RecurringTab.tsx";
 import SimplifySwitch from "../../../components/SimplifySwitch.tsx";
@@ -217,47 +216,27 @@ const title = `${group.emoji} ${group.name}`.trim();
               </li>
             ) : (
               <li>
-                <details class="group/pay">
-                  <summary class="row-link cursor-pointer list-none">
-                    <span class="min-w-0 flex-1">
-                      <span class="block font-medium">
+                <a href={`/payments/${x.p.id}`} class="row-link">
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-baseline justify-between gap-2">
+                      <span class="truncate font-medium">
                         <RichText
-                          text={`${nameOf(x.p.fromMember)} paid ${x.p.toMember === me ? "you" : nameOf(x.p.toMember)} ${formatCents(x.p.cents)}`}
+                          text={`${nameOf(x.p.fromMember)} paid ${x.p.toMember === me ? "you" : nameOf(x.p.toMember)}`}
                           people={people}
                           viewer={viewer}
                         />
                       </span>
-                      <span class="block text-sm text-muted">
-                        {formatDate(x.p.date)} · payment
-                        {x.p.note && ` · ${x.p.note}`}
+                      <span class="shrink-0 font-medium">
+                        {formatCents(x.p.cents)}
                       </span>
                     </span>
-                    <span class="text-sm text-accent">
-                      {x.p.canEdit ? "More" : ""}
+                    <span class="block text-sm text-muted">
+                      {formatDate(x.p.date)} · payment
+                      {x.p.note && ` · ${x.p.note}`}
                     </span>
-                  </summary>
-                  <div class="px-4 pb-4">
-                    {x.p.canEdit ? (
-                      <DeleteAction
-                        client:only="react"
-                        url={`/api/payments/${x.p.id}`}
-                        redirect={`/groups/${group.id}`}
-                        label="Delete payment"
-                        question={`Delete the payment of ${formatCents(x.p.cents)}?`}
-                        done="Payment deleted"
-                        undo={{
-                          url: `/api/payments/${x.p.id}/restore`,
-                          done: "Payment restored",
-                        }}
-                      />
-                    ) : (
-                      <p class="text-sm text-muted">
-                        Only the person who recorded this payment, or the two
-                        people in it, can delete it.
-                      </p>
-                    )}
-                  </div>
-                </details>
+                  </span>
+                  <Chevron />
+                </a>
               </li>
             ),
           )}

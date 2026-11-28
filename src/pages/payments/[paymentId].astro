@@ -1,0 +1,83 @@
+---
+import DeleteAction from "../../components/DeleteAction.tsx";
+import RichText from "../../components/RichText.astro";
+import Layout from "../../layouts/Layout.astro";
+import { formatDate, formatTime } from "../../client/format.ts";
+import { formatCents } from "../../domain/money.ts";
+import { ServiceError } from "../../services/errors.ts";
+import { getGroup } from "../../services/groups.ts";
+import { getPayment } from "../../services/payments.ts";
+
+const { ctx } = Astro.locals;
+let payment;
+let group;
+try {
+  payment = getPayment(ctx, Number(Astro.params.paymentId));
+  group = getGroup(ctx, payment.groupId);
+} catch (err) {
+  if (err instanceof ServiceError) return Astro.rewrite("/404");
+  throw err;
+}
+const me = ctx.user.memberId;
+const people = group.members.map((m) => ({ id: m.id, name: m.name }));
+const viewer = { id: me };
+const who = (id: number, name: string, start: boolean) =>
+  id === me ? (start ? "You" : "you") : name;
+const amount = formatCents(payment.cents);
+const sentence = `${who(payment.fromMember, payment.fromName, true)} paid ${who(payment.toMember, payment.toName, false)} ${amount}`;
+const recordedBy =
+  payment.createdBy === ctx.user.id ? "You" : payment.recordedBy;
+---
+
+<Layout
+  title="Payment"
+  crumbs={[
+    { href: "/groups", label: "Groups" },
+    {
+      href: `/groups/${group.id}`,
+      label: `${group.emoji} ${group.name}`.trim(),
+    },
+  ]}
+>
+  <p class="font-display text-3xl font-extrabold">{amount}</p>
+  <p class="mt-1 text-muted">
+    {formatDate(payment.date)} · {group.name}
+  </p>
+  <p class="mt-4 text-lg font-medium" data-testid="payment-sentence">
+    <RichText text={sentence} people={people} viewer={viewer} />
+  </p>
+
+  {payment.note && (
+    <p class="card mt-6 p-4 whitespace-pre-wrap">{payment.note}</p>
+  )}
+
+  <p class="mt-6 text-sm text-muted">
+    <RichText
+      text={`Recorded by ${recordedBy} on ${formatTime(payment.created)}`}
+      people={people}
+      viewer={viewer}
+    />
+  </p>
+
+  {payment.canEdit ? (
+    <div class="mt-8 grid gap-3 md:grid-cols-2">
+      <DeleteAction
+        client:only="react"
+        url={`/api/payments/${payment.id}`}
+        redirect={`/groups/${group.id}`}
+        label="Delete payment"
+        question={`Delete the payment of ${amount}? Balances update right away.`}
+        done="Payment deleted"
+        undo={{
+          url: `/api/payments/${payment.id}/restore`,
+          done: "Payment restored",
+        }}
+      />
+    </div>
+  ) : (
+    <p class="mt-8 text-sm text-muted">
+      Only the person who recorded this payment, or the two people in it, can
+      delete it.
+    </p>
+  )}
+</Layout>
