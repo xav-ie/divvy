@@ -107,3 +107,30 @@ test("attach files while adding an expense", async ({ as }) => {
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(list).toContainText("eversource.pdf");
 });
+
+test("files attached to a new expense survive a reload; Start over removes them", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  const groupId = await seedGroup(ana, []);
+  const page = await ana.page();
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await hydrated(page);
+  await page.getByLabel("Title").fill("Water");
+  await page.getByLabel("Attach PDF or photo").setInputFiles([PDF]);
+  const attached = page.getByRole("list", { name: "Attached files" });
+  await expect(attached.getByRole("listitem")).toHaveCount(1);
+
+  page.once("dialog", (d) => void d.accept());
+  await page.reload();
+  await hydrated(page);
+  await expect(attached).toContainText("eversource.pdf");
+
+  const removed = page.waitForRequest(
+    (r) => r.method() === "DELETE" && /\/api\/attachments\/\d+$/.test(r.url()),
+  );
+  await page.getByRole("button", { name: "Start over" }).click();
+  await removed;
+  await expect(attached).toHaveCount(0);
+  await expect(page.getByLabel("Title")).toHaveValue("");
+});

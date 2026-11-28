@@ -69,6 +69,16 @@ const SPLIT_LABELS: Record<SplitType, string> = {
 
 const label = (m: Member) => (m.isYou ? "You" : m.name);
 
+/** What a receipt scan fills in that sets the total: once it changes, the scan's note is out of date. */
+const amountsOf = (s: EditorState) =>
+  JSON.stringify([
+    s.itemize,
+    s.items.map((it) => [it.name, it.qty, it.price]),
+    s.tax,
+    s.tip,
+    s.discount,
+  ]);
+
 /** The summary's error list, which controls with a problem it names point at. */
 const SUMMARY_ERRORS_ID = "expense-errors";
 /** Marks a control whose problem the summary lists. */
@@ -94,6 +104,8 @@ export default function ExpenseEditor({
         },
   );
   const [initial] = useState(() => toDraft(s));
+  /** Files uploaded in this form, linked to the expense when it's saved. */
+  const [attached, setAttached] = useState<UploadedAttachment[]>([]);
   /** Say a kept draft was put back, with a way to start over. */
   const [showRestored, setShowRestored] = useState(false);
   /** A draft was put back: it already holds what a shared photo's scan filled in. */
@@ -112,20 +124,23 @@ export default function ExpenseEditor({
           ? draftKey("expense-receipt", sharedReceiptId)
           : draftKey("expense-new", groupId),
     EditorDraft,
-    toDraft(s),
+    toDraft(s, attached),
     initial,
     (d) => {
       restored.current = true;
       setS(fromDraft(d));
+      setAttached(d.attached);
       setShowRestored(true);
     },
   );
   const guard = useLeaveGuard(draft.dirty, draft.drop);
   const [tried, setTried] = useState(false);
   const [scanOn, setScanOn] = useState(false);
-  /** Files uploaded in this form, linked to the expense when it's saved. */
-  const [attached, setAttached] = useState<UploadedAttachment[]>([]);
-  const [scanNote, setScanNote] = useState("");
+  /** What scanning or a shared photo did; a scan's note goes once its amounts are edited. */
+  const [scanNote, setScanNote] = useState<{
+    text: string;
+    amounts?: string;
+  } | null>(null);
   const save = useAction();
   const scan = useAction();
   const formRef = useRef<HTMLFormElement>(null);
@@ -136,9 +151,9 @@ export default function ExpenseEditor({
         setScanOn(c.scan);
         if (!sharedReceiptId || restored.current) return;
         if (!c.scan)
-          return setScanNote(
-            "The shared photo is attached as the receipt. Enter the amount by hand.",
-          );
+          return setScanNote({
+            text: "The shared photo is attached as the receipt. Enter the amount by hand.",
+          });
         void scan.run(async () =>
           applyScan(
             await api(
@@ -181,7 +196,7 @@ export default function ExpenseEditor({
     : c.errors;
 
   async function onScan(file: File) {
-    setScanNote("");
+    setScanNote(null);
     await scan.run(async () => {
       const form = new FormData();
       form.append("file", file);
@@ -214,13 +229,21 @@ export default function ExpenseEditor({
         receiptId: r.receiptId,
       };
       const total = compute(next).split.totalCents;
-      setScanNote(
-        total === r.totalCents
-          ? `Filled ${r.items.length} items from the receipt (${formatCents(r.totalCents)}). Check who had what.`
-          : `The receipt says ${formatCents(r.totalCents)} but the items add up to ${formatCents(total)}. Check the items.`,
-      );
+      setScanNote({
+        text:
+          total === r.totalCents
+            ? `Filled ${r.items.length} items from the receipt (${formatCents(r.totalCents)}). Check who had what.`
+            : `The receipt says ${formatCents(r.totalCents)} but the items add up to ${formatCents(total)}. Check the items.`,
+        amounts: amountsOf(next),
+      });
       return next;
     });
+  }
+
+  /** Take off a file uploaded in this form; it isn't linked to anything yet, so it goes on the server too. */
+  function removeUpload(a: UploadedAttachment) {
+    setAttached((xs) => xs.filter((x) => x.id !== a.id));
+    void api("DELETE", `/api/attachments/${a.id}`).catch(() => {});
   }
 
   function submit(e: React.SyntheticEvent<HTMLFormElement>) {
@@ -278,6 +301,7 @@ export default function ExpenseEditor({
               className="btn btn-ghost"
               onClick={() => {
                 setS(fromDraft(initial));
+                attached.forEach(removeUpload);
                 setShowRestored(false);
               }}
             >
@@ -319,11 +343,12 @@ export default function ExpenseEditor({
           </div>
         )}
         <ErrorText>{scan.error}</ErrorText>
-        {scanNote && (
-          <p className="card p-3 text-sm" role="status">
-            {scanNote}
-          </p>
-        )}
+        {scanNote &&
+          (!scanNote.amounts || scanNote.amounts === amountsOf(s)) && (
+            <p className="card p-3 text-sm" role="status">
+              {scanNote.text}
+            </p>
+          )}
 
         <Field
           label="Title"
@@ -471,13 +496,7 @@ export default function ExpenseEditor({
                     className="icon-btn"
                     aria-label={`Remove ${a.label || a.filename}`}
                     title="Remove"
-                    onClick={() => {
-                      setAttached((xs) => xs.filter((x) => x.id !== a.id));
-                      // Not linked to anything yet; drop the upload too.
-                      void api("DELETE", `/api/attachments/${a.id}`).catch(
-                        () => {},
-                      );
-                    }}
+                    onClick={() => removeUpload(a)}
                   >
                     <Icon name="remove" />
                   </button>
@@ -714,7 +733,7 @@ function SplitEditor(props: {
         </div>
       </div>
       {item.splitType !== "equal" && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 items-end gap-2">
           {members
             .filter((m) => item.who.includes(m.id))
             .map((m) => (
@@ -861,7 +880,7 @@ function Payers(props: {
         </>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 items-end gap-2">
             {members.map((m) => (
               <Field
                 key={m.id}
