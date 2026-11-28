@@ -30,7 +30,7 @@
     "@astrojs/react": "^7.1.9",
     "@lucide/astro": "^1.73.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "astro": "^7.4.12",
+    "astro": "^7.4.13",
     "jose": "^6.2.17",
     "lucide-react": "^1.73.0",
     "react": "^19.3.1",
