@@ -169,3 +169,125 @@ test("one M3 switch: 52x32 track, the handle grows and shows a check when on", a
     }),
   ).toHaveCount(1);
 });
+
+test("snackbar, dialog, docked toolbar and top app bar", async ({ as }) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben]);
+  await seedExpense(ana, groupId, "Lamp", 4000, ana, [ana, ben]);
+  const page = await ana.page();
+  await page.emulateMedia({ colorScheme: "light" });
+  const surface = "rgb(246, 250, 247)";
+  const container = "rgb(232, 240, 235)";
+
+  // Snackbar: inverse surface, 4px corners.
+  await page.goto(`/groups/${groupId}?tab=balances`);
+  await hydrated(page);
+  await page.getByRole("switch", { name: /Simplify/ }).check();
+  const snackbar = page.locator("#toasts").getByRole("status");
+  await expect(snackbar).toHaveText("Simplify is on for this group");
+  await expect(snackbar).toHaveCSS("background-color", "rgb(10, 15, 13)");
+  await expect(snackbar).toHaveCSS("border-top-left-radius", "4px");
+
+  // The form's Save bar is a docked toolbar; the top app bar takes a
+  // container tone once the page scrolls under it.
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await hydrated(page);
+  const toolbar = page.locator(".docked-toolbar");
+  await expect(toolbar).toHaveCSS("background-color", container);
+  await expect(toolbar).toHaveCSS("border-top-width", "0px");
+  const header = page.getByRole("banner");
+  await expect(header).toHaveCSS("background-color", surface);
+  await expect(header).toHaveCSS("border-bottom-width", "0px");
+  await page.evaluate(() => {
+    document.body.style.minHeight = "4000px";
+    scrollTo(0, 300);
+  });
+  await expect(header).toHaveCSS("background-color", container);
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(header).toHaveCSS("background-color", surface);
+
+  // Leaving unsaved: an M3 dialog over a 32% scrim, text button actions.
+  await page.getByLabel("Title").fill("Half done");
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: /Flat/ })
+    .filter({ visible: true })
+    .click();
+  const dialog = page.getByRole("alertdialog", {
+    name: "Leave without saving?",
+  });
+  await expect(dialog).toHaveCSS("border-top-left-radius", "28px");
+  await expect(dialog.locator("..")).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0.32)",
+  );
+  for (const name of ["Keep editing", "Discard"])
+    await expect(dialog.getByRole("button", { name })).toHaveClass(
+      /\bbtn-ghost\b/,
+    );
+});
+
+test("navigation bar, FAB collapse, rail and drawer, content widths", async ({
+  as,
+}) => {
+  const [ana, ben] = await Promise.all([as("Ana"), as("Ben")]);
+  const groupId = await seedGroup(ana, [ben]);
+  const id = await seedExpense(ana, groupId, "Lamp", 4000, ana, [ana, ben]);
+  const page = await ana.page();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const home = nav.getByRole("link", { name: "Home", exact: true });
+
+  // Phones: the bar is the surface container; Home's indicator pill shows.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(nav).toHaveCSS("background-color", "rgb(232, 240, 235)");
+  await expect
+    .poll(() =>
+      home
+        .locator(".nav-indicator")
+        .evaluate((el) => getComputedStyle(el, "::before").opacity),
+    )
+    .toBe("1");
+  // The FAB shrinks to its icon scrolling down and grows back scrolling up.
+  const fab = nav.getByRole("link", { name: "Add expense" });
+  const label = fab.locator(".fab-label");
+  await page.evaluate(() => {
+    document.body.style.minHeight = "4000px";
+    scrollTo(0, 600);
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-scroll", "down");
+  await expect(label).toHaveCSS("max-width", "0px");
+  await page.evaluate(() => scrollTo(0, 200));
+  await expect(page.locator("html")).not.toHaveAttribute("data-scroll");
+  await expect(label).not.toHaveCSS("max-width", "0px");
+
+  for (const width of [900, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Destinations sit at the same height with and without the FAB.
+    await page.goto("/");
+    const withFab = (await home.boundingBox())!.y;
+    await page.goto(`/expenses/${id}`);
+    expect((await home.boundingBox())!.y).toBe(withFab);
+  }
+
+  // Drawer: an expense marks its group; single column pages stay 44rem
+  // while Home, a group and Activity use the width.
+  await expect(nav.getByRole("link", { name: "Flat" })).toHaveAttribute(
+    "data-state",
+    "inside",
+  );
+  const main = page.getByRole("main");
+  for (const [url, wide] of [
+    ["/", true],
+    [`/groups/${groupId}`, true],
+    ["/activity", true],
+    [`/expenses/${id}`, false],
+    ["/profile", false],
+  ] as const) {
+    await page.goto(url);
+    const w = (await main.boundingBox())!.width;
+    if (wide) expect(w).toBeGreaterThan(44 * 16);
+    else expect(w).toBeLessThanOrEqual(44 * 16);
+  }
+});

@@ -458,7 +458,7 @@ export default function ExpenseEditor({
         </section>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="docked-toolbar">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <p className="min-w-0 flex-1">
             <span className="block text-sm text-muted">Total</span>
@@ -466,7 +466,7 @@ export default function ExpenseEditor({
               {formatCents(Math.max(c.split.totalCents, 0))}
             </span>
           </p>
-          <button className="btn btn-primary flex-1" disabled={save.busy}>
+          <button className="btn btn-primary shrink-0" disabled={save.busy}>
             {save.busy ? "Saving…" : "Save expense"}
           </button>
         </div>

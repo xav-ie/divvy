@@ -475,17 +475,92 @@
     transition:
       border-radius var(--motion-spatial-fast-duration)
         var(--motion-spatial-fast),
+      gap var(--motion-spatial-duration) var(--motion-spatial),
       box-shadow var(--motion-effects-duration) var(--motion-effects);
   }
   .fab:active {
     border-radius: var(--shape-md);
   }
 
-  /* Navigation shell (Layout.astro): the four destinations. Phones: a bar
-     along the bottom with the FAB floating above its right end; forms with
-     a docked Save hide it. */
+  /* Phones: the FAB shrinks to its icon while you scroll down (client/
+     scroll.ts sets data-scroll on html) and grows back on the way up. */
+  .fab-label {
+    @apply inline-block max-w-40 overflow-hidden whitespace-nowrap;
+    transition:
+      max-width var(--motion-spatial-duration) var(--motion-spatial),
+      opacity var(--motion-effects-duration) var(--motion-effects);
+  }
+  @media (width < 37.5rem) {
+    html[data-scroll="down"] .app-nav .fab {
+      @apply gap-0;
+    }
+    html[data-scroll="down"] .app-nav .fab-label {
+      @apply max-w-0 opacity-0;
+    }
+  }
+
+  /* M3 small top app bar: the page's surface, a container tone once the
+     page scrolls under it (data-scrolled, client/scroll.ts). */
+  .app-bar {
+    @apply sticky top-0 z-20 bg-bg pt-[env(safe-area-inset-top)] select-none;
+    transition: background-color var(--motion-effects-duration)
+      var(--motion-effects);
+  }
+  html[data-scrolled] .app-bar {
+    @apply bg-surface-high;
+  }
+
+  /* Expressive docked toolbar: the forms' Save bar along the bottom. */
+  .docked-toolbar {
+    @apply fixed inset-x-0 bottom-0 z-10 bg-surface-high px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))];
+  }
+
+  /* M3 snackbar (client/toast.ts): inverse colors, the action in inverse
+     primary. */
+  .snackbar {
+    @apply pointer-events-auto flex min-h-12 items-center gap-2 py-1 pr-2 pl-4 text-sm;
+    border-radius: var(--shape-xs);
+    background: var(--md-sys-color-inverse-surface);
+    color: var(--md-sys-color-inverse-on-surface);
+    box-shadow: var(--elevation-3);
+  }
+  .snackbar-action {
+    @apply relative flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-3;
+    color: var(--md-sys-color-inverse-primary);
+    font-weight: var(--weight-medium);
+  }
+  .snackbar-action::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0 rounded-full bg-current opacity-0;
+    transition: opacity var(--motion-effects-fast-duration)
+      var(--motion-effects-fast);
+  }
+  .snackbar-action:hover::before {
+    opacity: 0.08;
+  }
+  .snackbar-action:focus-visible::before,
+  .snackbar-action:active::before {
+    opacity: 0.1;
+  }
+
+  /* M3 dialog: a high container with 28px corners over a 32% scrim; the
+     inline confirm steps use the same surface. */
+  .scrim {
+    background: rgb(0 0 0 / 32%);
+  }
+  .dialog {
+    @apply bg-md-surface-container-high text-fg;
+    border-radius: var(--shape-xl);
+  }
+  .dialog-actions {
+    @apply flex flex-wrap justify-end gap-2;
+  }
+
+  /* Navigation shell (Layout.astro): the four destinations. Phones: an M3
+     navigation bar along the bottom with the FAB floating above its right
+     end; forms with a docked Save hide it. */
   .app-nav {
-    @apply fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] select-none;
+    @apply fixed inset-x-0 bottom-0 z-20 bg-surface-high pb-[env(safe-area-inset-bottom)] select-none;
   }
   @media (width < 37.5rem) {
     .app-nav-form {
@@ -502,33 +577,65 @@
     @apply grid grid-cols-4;
   }
   .nav-item {
-    @apply flex min-h-16 flex-col items-center justify-center gap-0.5 text-sm text-muted;
+    @apply flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-muted;
+    font-weight: var(--weight-medium);
   }
   .nav-item[data-state="inside"] {
     @apply text-accent;
   }
   .nav-item[data-state="current"] {
-    @apply font-semibold text-accent;
+    @apply text-md-secondary;
+    font-weight: 600;
   }
-  /* The active indicator: a pill behind the current destination's icon. */
+  /* The active indicator: a 56x32 pill behind the icon (::before) that
+     springs open from the middle, and a state layer (::after). */
   .nav-indicator {
-    @apply flex h-8 w-14 shrink-0 items-center justify-center rounded-full transition-colors duration-150;
+    @apply relative isolate flex h-8 w-14 shrink-0 items-center justify-center rounded-full;
+  }
+  .nav-indicator::before,
+  .nav-indicator::after {
+    content: "";
+    @apply absolute inset-0 -z-10 rounded-full;
+  }
+  .nav-indicator::before {
+    @apply bg-accent-soft opacity-0;
+    transform: scaleX(0.4);
+    transition:
+      transform var(--motion-spatial-fast-duration) var(--motion-spatial-fast),
+      opacity var(--motion-effects-fast-duration) var(--motion-effects-fast);
+  }
+  .nav-indicator::after {
+    @apply bg-current opacity-0;
+    transition: opacity var(--motion-effects-fast-duration)
+      var(--motion-effects-fast);
+  }
+  .nav-item:hover .nav-indicator::after {
+    opacity: 0.08;
+  }
+  .nav-item:focus-visible .nav-indicator::after,
+  .nav-item:active .nav-indicator::after {
+    opacity: 0.1;
   }
   .nav-item[data-state="current"] .nav-indicator {
-    @apply bg-accent-soft;
+    @apply text-on-accent-soft;
+  }
+  .nav-item[data-state="current"] .nav-indicator::before {
+    @apply opacity-100;
+    transform: none;
   }
   .nav-groups {
     @apply hidden;
   }
 
-  /* 600 to 1199px: a navigation rail down the left, the FAB (icon only) at
-     its top. */
+  /* 600 to 1199px: an M3 navigation rail down the left on the page's
+     surface, the FAB (icon only) at its top. The FAB's slot keeps its
+     height on every page, so the destinations never move. */
   @media (width >= 37.5rem) {
     .app-nav {
-      @apply top-0 right-auto flex w-(--nav-width) flex-col items-center gap-6 overflow-y-auto border-t-0 border-r pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pl-[env(safe-area-inset-left)];
+      @apply top-0 right-auto flex w-(--nav-width) flex-col items-center gap-6 overflow-y-auto bg-bg pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pl-[env(safe-area-inset-left)];
     }
     .fab-slot {
-      @apply flex min-h-14 shrink-0;
+      @apply flex h-14 min-h-14 shrink-0;
     }
     .app-nav .fab {
       @apply static px-0;
@@ -540,18 +647,16 @@
       @apply flex w-full flex-col gap-3;
     }
     .nav-item {
-      @apply min-h-14 gap-1;
-    }
-    .nav-item:hover:not([data-state="current"]) .nav-indicator {
-      @apply bg-accent-soft/60;
+      @apply min-h-14;
     }
   }
 
-  /* 1200px and up: a persistent navigation drawer, the extended FAB at its
-     top, each destination a full width row, and every group under Groups. */
+  /* 1200px and up: an M3 navigation drawer, the extended FAB at its top,
+     each destination a full width 56px row that is its own indicator, and
+     every group under Groups. */
   @media (width >= 75rem) {
     .app-nav {
-      @apply items-stretch gap-4 pr-3 pl-[calc(env(safe-area-inset-left)+0.75rem)];
+      @apply items-stretch gap-4 bg-surface pr-3 pl-[calc(env(safe-area-inset-left)+0.75rem)];
     }
     .app-nav .fab {
       @apply pr-5 pl-4;
@@ -563,33 +668,46 @@
       @apply gap-0;
     }
     .nav-item {
-      @apply flex-row justify-start gap-3 rounded-full px-4 text-base transition-colors duration-150;
+      @apply relative flex-row justify-start gap-3 rounded-full px-4 text-sm text-muted;
     }
+    .nav-item[data-state="current"] {
+      @apply bg-accent-soft text-on-accent-soft;
+    }
+    .nav-item[data-state="inside"] {
+      @apply text-accent;
+    }
+    /* The state layer covers the whole row here. */
     .nav-indicator {
-      @apply h-auto w-auto;
+      @apply static h-auto w-auto;
     }
-    /* The whole row is the indicator here. */
-    .nav-item[data-state="current"],
-    .nav-item[data-state="current"] .nav-indicator {
-      @apply bg-accent-soft;
-    }
-    .nav-item:hover:not([data-state="current"]) {
-      @apply bg-accent-soft/60;
-    }
-    .nav-item:hover:not([data-state="current"]) .nav-indicator {
-      @apply bg-transparent;
+    .nav-indicator::before {
+      @apply hidden;
     }
     .nav-groups {
       @apply mb-2 block;
     }
     .nav-group {
-      @apply flex min-h-11 items-center gap-3 rounded-full pr-4 pl-6 text-fg transition-colors duration-150 hover:bg-accent-soft/60;
+      @apply relative flex min-h-11 items-center gap-3 rounded-full pr-4 pl-6 text-sm text-fg;
+    }
+    .nav-group::before {
+      content: "";
+      @apply pointer-events-none absolute inset-0 rounded-full bg-current opacity-0;
+      transition: opacity var(--motion-effects-fast-duration)
+        var(--motion-effects-fast);
+    }
+    .nav-group:hover::before {
+      opacity: 0.08;
+    }
+    .nav-group:focus-visible::before,
+    .nav-group:active::before {
+      opacity: 0.1;
     }
     .nav-group[data-state="inside"] {
       @apply text-accent;
     }
     .nav-group[data-state="current"] {
-      @apply bg-accent-soft font-semibold text-accent;
+      @apply bg-accent-soft text-on-accent-soft;
+      font-weight: 600;
     }
   }
 }
@@ -633,6 +751,10 @@
   .skeleton {
     animation: none;
   }
+  /* The nav pill appears without springing open. */
+  .nav-indicator::before {
+    transform: none;
+  }
 }
 
 @keyframes skeleton-shimmer {
@@ -644,11 +766,10 @@
   }
 }
 
-/* Beside the rail or drawer, bars docked to the bottom (the forms' sticky
-   Save) and the toasts start at its edge. Unlayered, so it beats their
-   inset-x-0. */
+/* Beside the rail or drawer, the docked toolbars (the forms' Save) and the
+   toasts start at its edge. Unlayered, so it beats their inset-x-0. */
 @media (width >= 37.5rem) {
-  main .fixed.inset-x-0.bottom-0,
+  .docked-toolbar,
   #toasts {
     left: var(--nav-width);
   }
