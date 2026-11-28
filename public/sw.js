@@ -7,7 +7,7 @@
 // served stale.
 
 // Bump when public/offline.html or the icon it shows changes.
-const CACHE = "divvy-offline-1";
+const CACHE = "divvy-offline-2";
 const OFFLINE = "/offline";
 const PRECACHE = [OFFLINE, "/icons/icon-192.png"];
 

@@ -99,7 +99,7 @@ describe("service worker offline fallback", () => {
     expect(asked).toEqual(["/offline reload", "/icons/icon-192.png reload"]);
     await extendable("activate");
     // Older divvy caches go once the new worker takes over.
-    expect([...stored.keys()]).toEqual(["divvy-offline-1"]);
+    expect([...stored.keys()]).toEqual(["divvy-offline-2"]);
   });
 
   it("fails the install when the offline page can't be fetched", async () => {
