@@ -40,7 +40,7 @@ test("nav links show an icon and a label; tab pages don't repeat their name", as
   }
 });
 
-test("Add expense floats over Home, Groups, Activity and a group, never over content", async ({
+test("Add expense floats over every destination and a group, never over content", async ({
   as,
 }, info) => {
   const desktop = info.project.name === "desktop";
@@ -57,6 +57,7 @@ test("Add expense floats over Home, Groups, Activity and a group, never over con
     ["/", "/expenses/new"],
     ["/groups", "/expenses/new"],
     ["/activity", "/expenses/new"],
+    ["/profile", "/expenses/new"],
     [`/groups/${groupId}`, `/groups/${groupId}/expenses/new`],
   ] as const) {
     await page.goto(href);
@@ -80,8 +81,6 @@ test("Add expense floats over Home, Groups, Activity and a group, never over con
     expect(end).toBeLessThanOrEqual(f.y);
   }
 
-  await page.goto("/profile");
-  await expect(fab).toHaveCount(0);
   const expenseId = await seedExpense(ana, groupId, "Rent", 9000, ana, [ana]);
   await page.goto(`/expenses/${expenseId}`);
   await expect(fab).toHaveCount(0);
