@@ -209,12 +209,20 @@ describe("chores", () => {
         until: "2026-12-15",
       });
       expect(myTurns(ana, listGroups(ana), TODAY)).toMatchObject([
-        { chore: "Dishes", turn: { start: "2026-11-23", memberId: a } },
+        {
+          chore: "Dishes",
+          turn: { start: "2026-11-23", memberId: a },
+          // Cy holds the turn under way until Ana's comes.
+          meanwhile: { name: "Cy", end: "2026-11-22" },
+        },
       ]);
       const cy = signIn(db, "cy@example.com");
       const ctx = { db, user: cy };
       expect(myTurns(ctx, listGroups(ctx), TODAY)).toMatchObject([
-        { turn: { start: "2026-11-16", memberId: cy.memberId } },
+        {
+          turn: { start: "2026-11-16", memberId: cy.memberId },
+          meanwhile: null,
+        },
       ]);
       expect(listChores(ctx, group.id, TODAY).away[0]!.memberId).toBe(
         cy.memberId,

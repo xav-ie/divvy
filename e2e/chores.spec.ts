@@ -3,6 +3,7 @@ import { expect, hydrated, seedGroup, test } from "./fixtures.ts";
 const local = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const now = new Date();
+const today = local(now);
 const inTwoWeeks = local(
   new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14),
 );
@@ -49,9 +50,32 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   const dishes = page
     .getByRole("list", { name: "Chores" })
     .getByRole("listitem", { name: "Dishes" });
-  await expect(dishes).toContainText("You're up until");
+  await expect(dishes).toContainText("Your turn");
   await expect(dishes).toContainText("Next: Ben");
   await expect(dishes.getByText("Run it when it's full")).toBeVisible();
+  // One chore: its card says who's up, so there's no roster yet.
+  await expect(page.getByRole("list", { name: "Up now" })).toHaveCount(0);
+
+  // A second chore brings the roster: who holds each turn right now.
+  const trash = await ana.api.post(`/api/groups/${groupId}/chores`, {
+    data: {
+      name: "Trash",
+      everyDays: 7,
+      starts: today,
+      rotation: [ana.memberId, ben.memberId],
+    },
+  });
+  expect(trash.ok(), await trash.text()).toBe(true);
+  await page.reload();
+  await hydrated(page);
+  const upNow = page.getByRole("list", { name: "Up now" });
+  const up = (chore: string, who: string) =>
+    upNow.getByRole("link", { name: new RegExp(`^${chore}: ${who}, until`) });
+  await expect(up("Dishes", "you")).toBeVisible();
+  await expect(up("Trash", "you")).toBeVisible();
+  await expect(
+    dishes.getByRole("list", { name: "Dishes order" }).getByRole("listitem"),
+  ).toHaveText([/You, now/, /Ben, next/]);
 
   // Swap today's turn with Ben: he takes it, Ana takes his next one.
   await dishes.getByText("Schedule (").click();
@@ -65,8 +89,14 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
     .click();
   await expect(page.getByRole("status")).toContainText("Swapped: Ben takes");
   await hydrated(page);
-  await expect(dishes).toContainText("Now: Ben, until");
+  await expect(dishes).toContainText("Ben's turn");
   await expect(dishes).toContainText("(swapped with you)");
+  await expect(up("Dishes", "Ben")).toBeVisible();
+  await expect(up("Trash", "you")).toBeVisible();
+  // A roster row takes you to its chore.
+  await up("Dishes", "Ben").click();
+  await expect(page).toHaveURL(/#chore-\d+$/);
+  await expect(dishes).toBeInViewport();
 
   // Ben sees it's his turn on Home.
   const benPage = await ben.page();
@@ -74,6 +104,13 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   await expect(
     benPage.getByRole("link", { name: /Dishes: you're up until/ }),
   ).toBeVisible();
+  // Ana's Home says who's on it until her turn comes back.
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", { name: /Dishes: your next turn starts/ }),
+  ).toContainText("Ben until");
+  await page.goto(`/groups/${groupId}?tab=chores`);
+  await hydrated(page);
 
   // Time away: the day back has to come after leaving; then it shows and goes.
   await page.getByRole("button", { name: "Add time away" }).click();
@@ -96,6 +133,13 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   await hydrated(page);
   const away = page.getByRole("list", { name: "Time away" });
   await expect(away).toContainText("Away now, back");
+  // Today's Trash turn skips Ana while she's away, so it's Ben's.
+  await expect(up("Trash", "Ben")).toBeVisible();
+  await expect(
+    page
+      .getByRole("list", { name: "Trash order" })
+      .getByRole("listitem", { name: /^You/ }),
+  ).toHaveText(/away/);
   await away.getByRole("button", { name: /Remove/ }).click();
   await page
     .getByRole("button", { name: "Remove", exact: true })
@@ -104,6 +148,7 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   await expect(page.getByRole("status")).toContainText("Time away removed");
   await hydrated(page);
   await expect(page.getByRole("list", { name: "Time away" })).toHaveCount(0);
+  await expect(up("Trash", "you")).toBeVisible();
 
   // Edit, then turn chores off: the tab goes away.
   await dishes.getByRole("link", { name: "Edit" }).click();

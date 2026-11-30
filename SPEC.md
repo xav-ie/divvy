@@ -270,12 +270,17 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   logged in the activity. A handled month's link shows why it can't be added
   again.
 - **Chores** (a group tab once any member turns Chores on in Members): each
-  chore says who's up now and until when, who's next, and your next turn;
-  its steps show open; the schedule lists turns a year ahead (Everyone or
-  Just my turns). Swap trades a turn with someone's next later turn. Time
-  away (shown once there is a chore) skips someone's turns until they're
-  back. Home lists your turn under
-  way or next per chore.
+  chore leads with whose turn it is (avatar, "Ben's turn" or "Your turn",
+  until when, or when the first turn starts), then the rotation as small
+  avatars in order (the one up now ringed, the next one marked, anyone away
+  dimmed), who's next and your next turn; its steps show open; the schedule
+  lists turns a year ahead (Everyone or Just my turns). With two or more
+  chores an "Up now" card above them lists every chore with whoever holds
+  its turn after swaps and time away (always everyone's), each row going to
+  its chore. Swap trades a turn with someone's next later turn. Time away
+  (shown once there is a chore) skips someone's turns until they're back.
+  Home lists your turn under way or next per chore, and while yours is still
+  to come, who's on it until when.
 - **Profile**: a visible "Profile" headline, then three headed sections.
   Account: who you're signed in as, your name (Save name turns on once it
   changes), your Venmo username (removing it shows a toast whose Undo brings
