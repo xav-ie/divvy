@@ -357,47 +357,53 @@ export function deleteAway(ctx: Ctx, awayId: number): void {
   });
 }
 
-export interface MyTurn {
+export interface HomeChore {
   groupId: number;
   choreId: number;
   chore: string;
-  turn: Turn;
-  /** Who holds the turn under way while yours is still to come. */
-  meanwhile: { name: string; end: LocalDate } | null;
+  /** The turn under way, or the next to start; null once the last is over. */
+  up: (Turn & { name: string; isYou: boolean }) | null;
+  /** Your next turn when it isn't the one up. */
+  yours: Turn | null;
 }
 
 /**
- * The acting user's turn under way or next, per chore, across groups with
- * chores on, and who's up meanwhile.
+ * Every chore across groups with chores on, with whoever is up after swaps
+ * and time away and the acting user's own next turn; yours under way first.
  */
-export function myTurns(
+export function homeChores(
   ctx: Ctx,
   groups: Group[],
   today = todayLocal(),
-): MyTurn[] {
+): HomeChore[] {
   const me = ctx.user.memberId;
+  const rank = (c: HomeChore) =>
+    c.up?.isYou && c.up.start <= today ? 0 : c.up ? 1 : 2;
   return groups
     .filter((g) => g.chores)
     .flatMap((g) => {
       const name = namer(ctx, g.id);
-      return repo.listChores(ctx.db, g.id).flatMap((c) => {
+      return repo.listChores(ctx.db, g.id).map((c) => {
         const ahead = schedule(ctx, c, today);
-        const turn = ahead.find((t) => t.memberId === me);
-        const now = ahead[0] && ahead[0].start <= today ? ahead[0] : null;
-        if (!turn) return [];
-        const meanwhile =
-          now && now !== turn
-            ? {
-                name: now.memberId === null ? "Nobody" : name(now.memberId),
-                end: now.end,
-              }
-            : null;
-        return [
-          { groupId: g.id, choreId: c.id, chore: c.name, turn, meanwhile },
-        ];
+        const first = ahead[0];
+        const up = first
+          ? {
+              ...first,
+              name: first.memberId === null ? "Nobody" : name(first.memberId),
+              isYou: first.memberId === me,
+            }
+          : null;
+        const yours = ahead.find((t) => t.memberId === me) ?? null;
+        return {
+          groupId: g.id,
+          choreId: c.id,
+          chore: c.name,
+          up,
+          yours: yours === first ? null : yours,
+        };
       });
     })
-    .sort((a, b) => a.turn.start.localeCompare(b.turn.start));
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 const groupLabel = (g: Group) => `${g.emoji} ${g.name}`.trim();

@@ -281,8 +281,9 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   its turn after swaps and time away (always everyone's), each row going to
   its chore. Swap trades a turn with someone's next later turn. Time away
   (shown once there is a chore) skips someone's turns until they're back.
-  Home lists your turn under way or next per chore, and while yours is still
-  to come, who's on it until when.
+  Home's "Chores" lists every chore leading with whose turn it is and until
+  when (yours under way first), then your own next turn when someone else is
+  up, each row going to its chore.
 - **Profile**: a visible "Profile" headline, then three headed sections.
   Account: who you're signed in as, your name (Save name turns on once it
   changes), your Venmo username (removing it shows a toast whose Undo brings

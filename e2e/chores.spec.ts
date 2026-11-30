@@ -102,13 +102,13 @@ test("chores: turn on, add, swap a turn, time away, turn off", async ({
   const benPage = await ben.page();
   await benPage.goto("/");
   await expect(
-    benPage.getByRole("link", { name: /Dishes: you're up until/ }),
+    benPage.getByRole("link", { name: /Dishes: your turn until/ }),
   ).toBeVisible();
-  // Ana's Home says who's on it until her turn comes back.
+  // Ana's Home leads with who's on it, then when hers comes back.
   await page.goto("/");
   await expect(
-    page.getByRole("link", { name: /Dishes: your next turn starts/ }),
-  ).toContainText("Ben until");
+    page.getByRole("link", { name: /Dishes: Ben's turn until/ }),
+  ).toContainText("Your turn:");
   await page.goto(`/groups/${groupId}?tab=chores`);
   await hydrated(page);
 

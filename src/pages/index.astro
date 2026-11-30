@@ -11,7 +11,7 @@ import VenmoPay from "../components/VenmoPay.tsx";
 import Layout from "../layouts/Layout.astro";
 import { getMembers } from "../db/members.ts";
 import { listActivity } from "../services/activity.ts";
-import { myTurns } from "../services/chores.ts";
+import { homeChores } from "../services/chores.ts";
 import { day } from "../client/format.ts";
 import { todayLocal } from "../domain/recurring.ts";
 import { groupSummaries, homeSummary } from "../services/balances.ts";
@@ -44,7 +44,7 @@ const plans = new Map(
 const settledGroups =
   groups.length > 0 && summary.people.length === 0 ? groupSummaries(ctx) : [];
 const today = todayLocal();
-const turns = myTurns(ctx, groups, today);
+const chores = homeChores(ctx, groups, today);
 const groupNames = new Map(
   groups.map((g) => [g.id, `${g.emoji} ${g.name}`.trim()]),
 );
@@ -146,50 +146,63 @@ const due = listDue(ctx).map((d) => ({
         </>
       )}
 
-      {turns.length > 0 && (
+      {chores.length > 0 && (
         <section class="mt-6" aria-labelledby="chores-h">
           <h2
             id="chores-h"
             class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
           >
-            Your chores
+            Chores
           </h2>
           <ul class="card divide-y divide-line overflow-hidden">
-            {turns.map((t) => (
-              <li>
-                <a href={`/groups/${t.groupId}?tab=chores`} class="row-link">
-                  <span class="min-w-0 flex-1">
-                    <span
-                      class:list={[
-                        "block font-medium",
-                        t.turn.start <= today && "text-accent",
-                      ]}
-                    >
-                      <RichText
-                        text={
-                          t.turn.start <= today
-                            ? `${t.chore}: you're up until ${day(t.turn.end)}`
-                            : `${t.chore}: your next turn starts ${day(t.turn.start)}`
-                        }
-                        viewer={{ id: me }}
-                      />
-                    </span>
-                    {(t.meanwhile || groups.length > 1) && (
-                      <span class="block text-sm text-muted">
-                        {[
-                          t.meanwhile &&
-                            `${t.meanwhile.name} until ${day(t.meanwhile.end)}`,
-                          groups.length > 1 && groupNames.get(t.groupId),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+            {chores.map((c) => {
+              const up = c.up;
+              const now = up && up.start <= today;
+              const when = up
+                ? now
+                  ? `until ${day(up.end)}`
+                  : `starts ${day(up.start)}`
+                : "";
+              const who = !up
+                ? "no more turns"
+                : up.memberId === null
+                  ? `nobody's turn ${when} (everyone's away)`
+                  : up.isYou
+                    ? `your turn ${when}`
+                    : `${up.name}'s turn ${when}`;
+              const aside = [
+                c.yours && `Your turn: ${day(c.yours.start)}`,
+                groups.length > 1 && groupNames.get(c.groupId),
+              ].filter(Boolean);
+              return (
+                <li>
+                  <a
+                    href={`/groups/${c.groupId}?tab=chores#chore-${c.choreId}`}
+                    class="row-link"
+                  >
+                    <span class="min-w-0 flex-1">
+                      <span
+                        class:list={[
+                          "block font-medium",
+                          up?.isYou && now && "text-accent",
+                        ]}
+                      >
+                        <RichText
+                          text={`${c.chore}: ${who}`}
+                          viewer={{ id: me }}
+                        />
                       </span>
-                    )}
-                  </span>
-                  <Icon name="forward" class="text-muted" />
-                </a>
-              </li>
-            ))}
+                      {aside.length > 0 && (
+                        <span class="block text-sm text-muted">
+                          {aside.join(" · ")}
+                        </span>
+                      )}
+                    </span>
+                    <Icon name="forward" class="text-muted" />
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
