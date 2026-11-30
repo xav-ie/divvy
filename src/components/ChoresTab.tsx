@@ -4,7 +4,7 @@ import { day, todayLocal } from "../client/format.ts";
 import { goWithToast } from "../client/toast.ts";
 import Avatar from "./Avatar.tsx";
 import { Icon } from "./icons.tsx";
-import RichText from "./RichText.tsx";
+import RichText, { PersonSpan } from "./RichText.tsx";
 import {
   ConfirmButton,
   ErrorText,
@@ -69,6 +69,17 @@ const SUMMARY =
 const CHEVRON =
   "shrink-0 text-muted transition-transform group-open:rotate-180";
 
+/**
+ * Where a chore stands today: the turn under way (if one is), the next one
+ * to start, and every turn not over yet. The roster and the cards share it.
+ */
+function standing(c: ChoreView, today: string) {
+  const ahead = c.turns.filter((t) => t.end >= today);
+  const now = ahead[0] && ahead[0].start <= today ? ahead[0] : null;
+  const next = ahead.find((t) => !now || t.start > now.start);
+  return { ahead, now, next };
+}
+
 /** Instructions as steps: one per line, bullets and dashes dropped. */
 const steps = (text: string) =>
   text
@@ -101,6 +112,13 @@ export default function ChoresTab({
     return m ? (m.isYou ? "You" : m.name) : "Nobody (everyone's away)";
   };
   const people = members.map((m) => ({ id: m.id, name: m.name }));
+  // Today on this device, not the server's (UTC) day.
+  const today = todayLocal();
+  const awayNow = new Set(
+    initial.away
+      .filter((a) => a.from <= today && today < a.until)
+      .map((a) => a.memberId),
+  );
   /** A sentence with everyone's name (and "you") in their color. */
   const say = (text: string) => (
     <RichText text={text} people={people} viewer={{ id: me }} />
@@ -152,12 +170,19 @@ export default function ChoresTab({
               Just my turns
             </button>
           </div>
+          {/* Everyone's, even under Just my turns: it answers who's on what.
+              One chore's card already leads with it. */}
+          {initial.chores.length > 1 && (
+            <UpNow chores={initial.chores} members={members} today={today} />
+          )}
           <ul className="space-y-3" aria-label="Chores">
             {initial.chores.map((c) => (
               <Chore
                 key={c.id}
                 c={c}
                 me={me}
+                today={today}
+                awayNow={awayNow}
                 mine={mine}
                 isCreator={isCreator}
                 members={members}
@@ -188,9 +213,183 @@ export default function ChoresTab({
   );
 }
 
+/** "until Fri Dec 4" for a turn under way, "starts Mon Dec 7" before it. */
+const when = (t: Turn, today: string) =>
+  t.start <= today ? `until ${day(t.end)}` : `starts ${day(t.start)}`;
+
+/** A member's avatar, or an empty circle when nobody holds the turn. */
+function Face({
+  member,
+  size = "md",
+}: {
+  member: Member | undefined;
+  size?: "sm" | "md";
+}) {
+  return member ? (
+    <Avatar
+      name={member.name}
+      id={member.id}
+      placeholder={member.placeholder}
+      size={size}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      className={`avatar avatar-placeholder ${size === "sm" ? "h-8 w-8" : "h-9 w-9"}`}
+    />
+  );
+}
+
+/** "You" in the accent, anyone else in their hue, or nobody when all are away. */
+function Holder({
+  member,
+  className = "",
+}: {
+  member: Member | undefined;
+  className?: string;
+}) {
+  if (!member)
+    return <span className={className}>Nobody (everyone's away)</span>;
+  return member.isYou ? (
+    <span className={`text-accent ${className}`}>You</span>
+  ) : (
+    <PersonSpan name={member.name} id={member.id} className={className} />
+  );
+}
+
+/** Every chore with whoever holds its turn right now, one row each. */
+function UpNow({
+  chores,
+  members,
+  today,
+}: {
+  chores: ChoreView[];
+  members: Member[];
+  today: string;
+}) {
+  return (
+    <section className="card overflow-hidden" aria-labelledby="up-now-h">
+      <h2 id="up-now-h" className="px-4 pt-3 font-semibold">
+        Up now
+      </h2>
+      <ul className="divide-y divide-line" aria-label="Up now">
+        {chores.map((c) => {
+          const { now, next } = standing(c, today);
+          const turn = now ?? next;
+          const member = members.find((m) => m.id === turn?.memberId);
+          const time = turn ? when(turn, today) : "no more turns";
+          return (
+            <li key={c.id}>
+              <a
+                href={`#chore-${c.id}`}
+                className="row-link min-h-12 py-2"
+                aria-label={`${c.name}: ${member ? (member.isYou ? "you" : member.name) : "nobody"}, ${time}`}
+              >
+                <Face member={member} />
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words">
+                    {turn ? (
+                      <Holder member={member} className="font-semibold" />
+                    ) : (
+                      <span className="text-muted">Nobody</span>
+                    )}
+                  </span>
+                  <span className="block break-words text-sm text-muted">
+                    {c.name}
+                    <span className="sm:hidden"> · {time}</span>
+                  </span>
+                </span>
+                <span className="hidden shrink-0 text-sm text-muted sm:block">
+                  {time}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The rotation in order as small avatars: whoever holds the turn ringed and
+ * labeled "now", the next one "next", anyone away dimmed.
+ */
+function Rotation({
+  c,
+  members,
+  now,
+  next,
+  awayNow,
+}: {
+  c: ChoreView;
+  members: Member[];
+  now: Turn | null;
+  next: Turn | undefined;
+  awayNow: Set<number>;
+}) {
+  const order = c.rotation
+    .map((id) => members.find((m) => m.id === id))
+    .filter((m): m is Member => m !== undefined);
+  // A swap can hand the turn to someone outside the order shown.
+  if (now?.memberId != null && !order.some((m) => m.id === now.memberId)) {
+    const m = members.find((x) => x.id === now.memberId);
+    if (m) order.unshift(m);
+  }
+  if (order.length < 2) return null;
+  return (
+    <ol
+      className="flex flex-wrap gap-x-2 gap-y-1"
+      aria-label={`${c.name} order`}
+    >
+      {order.map((m) => {
+        const isNow = now?.memberId === m.id;
+        const isNext = !isNow && next?.memberId === m.id;
+        const away = awayNow.has(m.id);
+        const tag = isNow ? "now" : isNext ? "next" : away ? "away" : "";
+        const says = [
+          m.isYou ? "You" : m.name,
+          isNow && "now",
+          isNext && "next",
+          away && "away",
+        ]
+          .filter(Boolean)
+          .join(", ");
+        return (
+          <li
+            key={m.id}
+            className="flex w-11 flex-col items-center gap-0.5"
+            title={says}
+          >
+            <span
+              className={`rounded-full ${isNow ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""} ${away ? "opacity-40" : ""}`}
+            >
+              <Avatar
+                name={m.name}
+                id={m.id}
+                placeholder={m.placeholder}
+                size="sm"
+              />
+            </span>
+            <span
+              aria-hidden="true"
+              className={`min-h-4 text-xs leading-4 ${isNow ? "font-semibold text-accent" : "text-muted"}`}
+            >
+              {tag}
+            </span>
+            <span className="sr-only">{says}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Chore({
   c,
   me,
+  today,
+  awayNow,
   mine,
   isCreator,
   members,
@@ -201,6 +400,8 @@ function Chore({
 }: {
   c: ChoreView;
   me: number;
+  today: string;
+  awayNow: Set<number>;
   mine: boolean;
   isCreator: boolean;
   members: Member[];
@@ -210,18 +411,21 @@ function Chore({
   onChanged: (msg: string) => void;
 }) {
   const [swapping, setSwapping] = useState<string | null>(null);
-  // Today on this device, not the server's (UTC) day.
-  const today = todayLocal();
-  const ahead = c.turns.filter((t) => t.end >= today);
+  const { ahead, now, next } = standing(c, today);
   const shown = ahead.filter((t) => !mine || t.memberId === me);
   const howTo = steps(c.instructions);
-  const now = ahead[0] && ahead[0].start <= today ? ahead[0] : null;
-  const next = ahead.find((t) => !now || t.start > now.start);
   const yours = ahead.find((t) => t.memberId === me);
+  // Whoever holds the turn now, or goes first when none has started yet.
+  const lead = now ?? next;
+  const holder = members.find((m) => m.id === lead?.memberId);
 
   return (
-    <li className="card space-y-3 p-4" aria-label={c.name}>
-      <div>
+    <li
+      id={`chore-${c.id}`}
+      className="card scroll-mt-4 space-y-3 p-4"
+      aria-label={c.name}
+    >
+      <div className="space-y-3">
         <p className="flex items-baseline justify-between gap-2">
           <span className="min-w-0 break-words text-lg font-semibold">
             {c.name}
@@ -230,30 +434,46 @@ function Chore({
             {cadence(c.everyDays)}
           </span>
         </p>
-        {now ? (
-          <p
-            className={`mt-1 font-medium ${now.memberId === me ? "text-accent" : ""}`}
-          >
-            {say(
-              now.memberId === me
-                ? `You're up until ${day(now.end)}`
-                : `Now: ${nameOf(now.memberId)}, until ${day(now.end)}`,
-            )}
+        {lead ? (
+          <p className="flex items-center gap-3">
+            <Face member={holder} />
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+              <span className="break-words text-lg font-semibold">
+                {holder?.isYou ? (
+                  <span className="text-accent">Your turn</span>
+                ) : holder ? (
+                  <>
+                    <PersonSpan
+                      name={holder.name}
+                      id={holder.id}
+                      className="font-semibold"
+                    />
+                    's turn
+                  </>
+                ) : (
+                  "Nobody's turn (everyone's away)"
+                )}
+              </span>
+              <span className="text-sm text-muted">{when(lead, today)}</span>
+            </span>
           </p>
-        ) : next ? (
-          <p className="mt-1 font-medium">Starts {day(next.start)}</p>
         ) : (
-          <p className="mt-1 text-muted">
-            No more turns: the last one is over.
-          </p>
+          <p className="text-muted">No more turns: the last one is over.</p>
         )}
+        <Rotation
+          c={c}
+          members={members}
+          now={now}
+          next={next}
+          awayNow={awayNow}
+        />
         <p className="text-sm text-muted">
           {say(
             [
               next && now
                 ? `Next: ${nameOf(next.memberId)}, ${day(next.start)}`
                 : "",
-              yours && yours !== now
+              yours && yours !== lead
                 ? `Your next turn: ${day(yours.start)}`
                 : "",
             ]

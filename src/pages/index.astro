@@ -174,9 +174,15 @@ const due = listDue(ctx).map((d) => ({
                         viewer={{ id: me }}
                       />
                     </span>
-                    {groups.length > 1 && (
+                    {(t.meanwhile || groups.length > 1) && (
                       <span class="block text-sm text-muted">
-                        {groupNames.get(t.groupId)}
+                        {[
+                          t.meanwhile &&
+                            `${t.meanwhile.name} until ${day(t.meanwhile.end)}`,
+                          groups.length > 1 && groupNames.get(t.groupId),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     )}
                   </span>

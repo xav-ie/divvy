@@ -362,9 +362,14 @@ export interface MyTurn {
   choreId: number;
   chore: string;
   turn: Turn;
+  /** Who holds the turn under way while yours is still to come. */
+  meanwhile: { name: string; end: LocalDate } | null;
 }
 
-/** The acting user's turn under way or next, per chore, across groups with chores on. */
+/**
+ * The acting user's turn under way or next, per chore, across groups with
+ * chores on, and who's up meanwhile.
+ */
 export function myTurns(
   ctx: Ctx,
   groups: Group[],
@@ -373,14 +378,25 @@ export function myTurns(
   const me = ctx.user.memberId;
   return groups
     .filter((g) => g.chores)
-    .flatMap((g) =>
-      repo.listChores(ctx.db, g.id).flatMap((c) => {
-        const turn = schedule(ctx, c, today).find((t) => t.memberId === me);
-        return turn
-          ? [{ groupId: g.id, choreId: c.id, chore: c.name, turn }]
-          : [];
-      }),
-    )
+    .flatMap((g) => {
+      const name = namer(ctx, g.id);
+      return repo.listChores(ctx.db, g.id).flatMap((c) => {
+        const ahead = schedule(ctx, c, today);
+        const turn = ahead.find((t) => t.memberId === me);
+        const now = ahead[0] && ahead[0].start <= today ? ahead[0] : null;
+        if (!turn) return [];
+        const meanwhile =
+          now && now !== turn
+            ? {
+                name: now.memberId === null ? "Nobody" : name(now.memberId),
+                end: now.end,
+              }
+            : null;
+        return [
+          { groupId: g.id, choreId: c.id, chore: c.name, turn, meanwhile },
+        ];
+      });
+    })
     .sort((a, b) => a.turn.start.localeCompare(b.turn.start));
 }
 
