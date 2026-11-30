@@ -142,8 +142,8 @@ flake.nix        devShells.default
   an icon with its label; the current one is marked with an indicator pill
   (`aria-current="page"`), and a page inside one marks it without that.
   Phones (under 600px): a bar along the bottom. One primary action, an
-  extended "Add expense" button floating above the bar's right end on Home,
-  Groups, Activity and a group's page, opens `/expenses/new` (a group's page
+  extended "Add expense" button floating above the bar's right end on every
+  destination and a group's page, opens `/expenses/new` (a group's page
   opens that group's form). Pages it floats over leave room below their
   content so it never covers any, and it shrinks to its icon while you
   scroll down. 600 to 1199px: a navigation rail down the
@@ -154,6 +154,8 @@ flake.nix        devShells.default
   switching; an expense or payment marks its group there. Home, a group's
   page and Activity widen to 80rem (Home splits into two columns, balances
   left and recent activity right); every other page stays a 44rem column.
+  From 600px every column starts at the rail's or drawer's edge rather than
+  centring, so the brand and content never shift between pages.
   The FAB's place is kept on pages without it, so the destinations never
   move. The header (brand, and on
   sub-pages the breadcrumb) lines up with the content's edges; on phones
