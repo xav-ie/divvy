@@ -9,6 +9,8 @@ export interface Attachment {
   groupId: number | null;
   uploadedBy: number;
   uploaderName: string;
+  /** The uploader's member, so their name shows in their hue. */
+  uploaderMemberId: number | null;
   filename: string;
   label: string | null;
   mime: string;
@@ -21,14 +23,18 @@ export interface Attachment {
 
 /** Live attachments only: not removed, and not on a deleted expense. */
 const SELECT = `SELECT a.id, a.expense_id AS expenseId, e.group_id AS groupId, a.uploaded_by AS uploadedBy,
-  u.name AS uploaderName, a.filename, a.label, a.mime, a.size, a.sha256, a.path, a.created
+  u.name AS uploaderName, m.id AS uploaderMemberId, a.filename, a.label, a.mime, a.size, a.sha256, a.path, a.created
   FROM expense_attachments a JOIN users u ON u.id = a.uploaded_by
+  LEFT JOIN members m ON m.user_id = a.uploaded_by
   LEFT JOIN expenses e ON e.id = a.expense_id
   WHERE a.deleted_at IS NULL AND (a.expense_id IS NULL OR e.deleted_at IS NULL)`;
 
 export function insertAttachment(
   db: Db,
-  a: Omit<Attachment, "id" | "groupId" | "uploaderName" | "created">,
+  a: Omit<
+    Attachment,
+    "id" | "groupId" | "uploaderName" | "uploaderMemberId" | "created"
+  >,
 ): number {
   return insertedId(
     run(

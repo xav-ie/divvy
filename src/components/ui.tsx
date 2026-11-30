@@ -124,7 +124,8 @@ export function Field({
   className,
   ...input
 }: {
-  label: string;
+  /** Names inside go through PersonSpan, never as plain text. */
+  label: React.ReactNode;
   error?: string;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
