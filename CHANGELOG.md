@@ -1,5 +1,15 @@
 # divvy
 
+## 0.7.0
+
+### Minor Changes
+
+- ba1d510: Chores push a reminder on the last day of your turn, naming who's up next.
+
+### Patch Changes
+
+- 2127e84: Names on Home's chores, repeating bills, the itemized expense form, attachments and a person's page now show in their color like everywhere else.
+
 ## 0.6.1
 
 ### Patch Changes
