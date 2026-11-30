@@ -6,7 +6,7 @@ import {
   deleteAway,
   deleteChore,
   listChores,
-  myTurns,
+  homeChores,
   swapTurn,
   updateChore,
 } from "../../src/services/chores.ts";
@@ -198,7 +198,7 @@ describe("chores", () => {
       expect(moved.turns.every((t) => t.swappedFrom === null)).toBe(true);
     }));
 
-  it("shows your turn on home, and follows a placeholder who signs up", () =>
+  it("shows who's up on home, and follows a placeholder who signs up", () =>
     setup((fx) => {
       const { db, ana, group, a, c } = house(fx);
       updateGroup(ana, group.id, { chores: true });
@@ -208,20 +208,20 @@ describe("chores", () => {
         from: "2026-12-01",
         until: "2026-12-15",
       });
-      expect(myTurns(ana, listGroups(ana), TODAY)).toMatchObject([
+      expect(homeChores(ana, listGroups(ana), TODAY)).toMatchObject([
         {
           chore: "Dishes",
-          turn: { start: "2026-11-23", memberId: a },
           // Cy holds the turn under way until Ana's comes.
-          meanwhile: { name: "Cy", end: "2026-11-22" },
+          up: { name: "Cy", isYou: false, end: "2026-11-22" },
+          yours: { start: "2026-11-23", memberId: a },
         },
       ]);
       const cy = signIn(db, "cy@example.com");
       const ctx = { db, user: cy };
-      expect(myTurns(ctx, listGroups(ctx), TODAY)).toMatchObject([
+      expect(homeChores(ctx, listGroups(ctx), TODAY)).toMatchObject([
         {
-          turn: { start: "2026-11-16", memberId: cy.memberId },
-          meanwhile: null,
+          up: { start: "2026-11-16", memberId: cy.memberId, isYou: true },
+          yours: null,
         },
       ]);
       expect(listChores(ctx, group.id, TODAY).away[0]!.memberId).toBe(
