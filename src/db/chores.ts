@@ -181,6 +181,22 @@ export function claimReminder(
   );
 }
 
+/** Claim the "last day" push for a turn; false when it already went out. */
+export function claimEndReminder(
+  db: Db,
+  choreId: number,
+  turnEnd: LocalDate,
+): boolean {
+  return (
+    run(
+      db,
+      "INSERT OR IGNORE INTO chore_end_reminders (chore_id, turn_end) VALUES (?, ?)",
+      choreId,
+      turnEnd,
+    ).changes === 1
+  );
+}
+
 /** Every chore in groups that have chores on. */
 export function activeChores(db: Db): Chore[] {
   return all<Row>(

@@ -436,41 +436,58 @@ function notifySwap(
 }
 
 /**
- * Push "your turn" to whoever's turn starts today, once per turn, signed as
- * the group's creator. Run daily by the cron; returns how many it sent.
+ * Push "your turn" to whoever's turn starts today, and "last day" to whoever's
+ * turn of more than a day ends today, each once per turn, signed as the
+ * group's creator. Run daily by the cron; returns how many it sent.
  */
 export function remindTurns(db: Db, today = todayLocal()): number {
   let sent = 0;
   for (const c of repo.activeChores(db)) {
     const group = getGroup(db, c.groupId)!;
-    const turn = turns(
+    const signer = getUser(db, group.createdBy);
+    if (!signer) continue;
+    const ahead = turns(
       c,
       repo.listAway(db, c.groupId),
       repo.choreSwaps(db, c.id),
-      { from: today, until: addDays(today, 1) },
-    ).find((t) => t.start === today);
-    if (!turn || turn.memberId === null) continue;
-    const userId = getMembers(db, [turn.memberId])[0]?.userId;
-    const signer = getUser(db, group.createdBy);
-    if (!userId || !signer || !repo.claimReminder(db, c.id, turn.start))
-      continue;
-    const steps = c.instructions.split("\n").filter((l) => l.trim()).length;
-    pushTo(
-      db,
-      signer.email,
-      "chores",
-      new Map([
-        [
-          userId,
-          {
-            title: `Your turn: ${c.name}`,
-            body: `Until ${day(turn.end)}${steps ? `; tap for what to do` : ""}. ${groupLabel(group)}`,
-            url: `/groups/${c.groupId}?tab=chores`,
-          },
-        ],
-      ]),
+      { from: today, until: addDays(today, 2) },
     );
-    sent++;
+    const userOf = (t: Turn) =>
+      t.memberId === null ? undefined : getMembers(db, [t.memberId])[0]?.userId;
+    const push = (userId: number, message: PushMessage) => {
+      pushTo(db, signer.email, "chores", new Map([[userId, message]]));
+      sent++;
+    };
+    const url = `/groups/${c.groupId}?tab=chores`;
+
+    const starting = ahead.find((t) => t.start === today);
+    const startUser = starting && userOf(starting);
+    if (startUser && repo.claimReminder(db, c.id, starting.start)) {
+      const steps = c.instructions.split("\n").filter((l) => l.trim()).length;
+      push(startUser, {
+        title: `Your turn: ${c.name}`,
+        body: `Until ${day(starting.end)}${steps ? `; tap for what to do` : ""}. ${groupLabel(group)}`,
+        url,
+      });
+    }
+
+    // A one day turn already got "your turn" this morning.
+    const ending = ahead.find((t) => t.end === today && t.start < today);
+    const endUser = ending && userOf(ending);
+    if (endUser && repo.claimEndReminder(db, c.id, ending.end)) {
+      const next = ahead.find((t) => t.start === addDays(today, 1));
+      const after =
+        !next || next.memberId === ending.memberId
+          ? ""
+          : next.memberId === null
+            ? " Nobody's up tomorrow (everyone's away)."
+            : ` ${namer({ db, user: signer }, c.groupId)(next.memberId)} is up tomorrow.`;
+      push(endUser, {
+        title: `Last day: ${c.name}`,
+        body: `Your turn ends today.${after} ${groupLabel(group)}`,
+        url,
+      });
+    }
   }
   return sent;
 }

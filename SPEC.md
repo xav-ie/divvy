@@ -313,8 +313,10 @@ a 404/410 from the push service deletes that subscription.
   ("Rent is due: add it"); tapping opens the prefilled Add it form.
 - New payment: the payer and payee, except whoever recorded it ("Ben paid
   you $20.00").
-- Chores: whoever's turn starts that day, once per turn (daily cron), and
-  the people in a swap, except whoever made it ("Ana swapped Dishes").
+- Chores: whoever's turn starts that day, once per turn (daily cron); on
+  the last day of a turn longer than a day, its holder ("Last day: Trash",
+  naming who's up tomorrow); and the people in a swap, except whoever made
+  it ("Ana swapped Dishes").
 - Tapping one opens the expense (or the group for a payment) in an open
   divvy window when there is one.
 
