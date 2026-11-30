@@ -1,5 +1,15 @@
 # divvy
 
+## 0.6.0
+
+### Minor Changes
+
+- f198cf4: Chores show who's responsible at a glance: an "Up now" roster lists every chore with whoever holds its turn, each chore card leads with that person's avatar and "Ben's turn" above a rotation strip (now ringed, next marked, away dimmed), and Home says who's on a chore until your turn comes.
+
+### Patch Changes
+
+- 7e30537: From 600px every page starts beside the navigation instead of centring, so the divvy brand and content stay put between pages, and Add expense stays on Profile too.
+
 ## 0.5.1
 
 ### Patch Changes
