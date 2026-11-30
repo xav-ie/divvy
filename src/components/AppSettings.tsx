@@ -177,7 +177,7 @@ export default function AppSettings({
         <SettingRow
           name="notify-chores"
           label="Chores"
-          hint="Your turn starts, or someone swaps a turn with you."
+          hint="Your turn starts or ends, or someone swaps a turn with you."
           checked={prefs.chores}
           disabled={save.busy}
           onChange={(on) => void setPref("chores", on)}

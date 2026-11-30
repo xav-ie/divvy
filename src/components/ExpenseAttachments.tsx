@@ -4,6 +4,7 @@ import { formatDate, todayLocal } from "../client/format.ts";
 import { toast } from "../client/toast.ts";
 import AttachmentUploader, { formatSize } from "./AttachmentUploader.tsx";
 import { Icon } from "./icons.tsx";
+import { PersonSpan } from "./RichText.tsx";
 import { ConfirmButton } from "./ui.tsx";
 
 interface Attachment {
@@ -13,6 +14,7 @@ interface Attachment {
   mime: string;
   size: number;
   uploaderName: string;
+  uploaderMemberId: number | null;
   created: string;
   canRemove: boolean;
 }
@@ -43,9 +45,12 @@ export default function ExpenseAttachments({
   expenseId,
   canEdit,
   attachments: initial,
+  me,
 }: {
   expenseId: number;
   canEdit: boolean;
+  /** The viewer's member, for the hue of "You" on a new upload. */
+  me: number;
   attachments: Attachment[];
 }) {
   const [items, setItems] = useState(initial);
@@ -80,8 +85,12 @@ export default function ExpenseAttachments({
                   </span>
                   <span className="block truncate text-sm text-muted">
                     {a.label ? `${a.filename} · ` : ""}
-                    {formatSize(a.size)} · {a.uploaderName} ·{" "}
-                    {formatDate(todayLocal(new Date(a.created)))}
+                    {formatSize(a.size)} ·{" "}
+                    <PersonSpan
+                      name={a.uploaderName}
+                      id={a.uploaderMemberId ?? undefined}
+                    />{" "}
+                    · {formatDate(todayLocal(new Date(a.created)))}
                   </span>
                 </span>
               </a>
@@ -138,6 +147,7 @@ export default function ExpenseAttachments({
                 {
                   ...a,
                   uploaderName: "You",
+                  uploaderMemberId: me,
                   created: new Date().toISOString(),
                   canRemove: true,
                 },

@@ -147,6 +147,37 @@ describe("push notifications", () => {
       expect(endpoints(db)).toEqual(["https://push.example.com/cy"]);
     }));
 
+  it("pushes the last day of a turn once, naming who's up next", () =>
+    setup(async (t) => {
+      const { db, ana, ben, group } = await house(t);
+      updateGroup(ana, group.id, { chores: true });
+      const [a, b] = [ana, ben].map((x) => x.user.memberId);
+      createChore(ana, group.id, {
+        name: "Trash",
+        everyDays: 7,
+        starts: "2026-11-16",
+        rotation: [a!, b!],
+      });
+      createChore(ana, group.id, {
+        name: "Plants",
+        everyDays: 1,
+        starts: "2026-11-16",
+        rotation: [a!, b!],
+      });
+      const sent = pushService();
+      // Ana's week of trash ends on the 22nd; Plants only says "your turn".
+      remindTurns(db, "2026-11-21");
+      await pushesSettled();
+      sent.length = 0;
+      expect(remindTurns(db, "2026-11-22")).toBe(2);
+      expect(remindTurns(db, "2026-11-22")).toBe(0);
+      await pushesSettled();
+      expect(sent.sort()).toEqual([
+        "https://push.example.com/ana",
+        "https://push.example.com/ana",
+      ]);
+    }));
+
   it("rejects subscriptions that aren't https push endpoints", () =>
     setup(async ({ as }) => {
       const ana = as("ana@example.com");
@@ -172,7 +203,11 @@ describe("push notifications", () => {
         until: "2026-11-25",
       });
       const sent = pushService();
-      expect(remindTurns(db, "2026-11-22")).toBe(0);
+      // The 22nd is only Ana's last day (Ben is away, so Cy is up next).
+      expect(remindTurns(db, "2026-11-22")).toBe(1);
+      await pushesSettled();
+      expect(sent).toEqual(["https://push.example.com/ana"]);
+      sent.length = 0;
       expect(remindTurns(db, "2026-11-23")).toBe(1);
       expect(remindTurns(db, "2026-11-23")).toBe(0);
       await pushesSettled();

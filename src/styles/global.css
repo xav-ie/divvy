@@ -499,8 +499,10 @@
     color: hsl(var(--hue) 60% 26%);
     font-weight: 500;
   }
-  .display .person {
-    /* Display sentences are already extrabold; the color is the signal. */
+  .display .person,
+  .headline .person,
+  [aria-current="page"] .person {
+    /* Headings and the current crumb are already bold; the color is the signal. */
     font-weight: inherit;
   }
   /* Soft wash behind a person's own page header, in their hue. */

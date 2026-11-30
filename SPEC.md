@@ -313,14 +313,21 @@ a 404/410 from the push service deletes that subscription.
   ("Rent is due: add it"); tapping opens the prefilled Add it form.
 - New payment: the payer and payee, except whoever recorded it ("Ben paid
   you $20.00").
-- Chores: whoever's turn starts that day, once per turn (daily cron), and
-  the people in a swap, except whoever made it ("Ana swapped Dishes").
+- Chores: whoever's turn starts that day, once per turn (daily cron); on
+  the last day of a turn longer than a day, its holder ("Last day: Trash",
+  naming who's up tomorrow); and the people in a swap, except whoever made
+  it ("Ana swapped Dishes").
 - Tapping one opens the expense (or the group for a payment) in an open
   divvy window when there is one.
 
 Design: clean, calm, legible, Material 3 Expressive. System font stack for
 body text, Nunito for the big balance sentences and titles (the M3 type
 scale), generous spacing, one accent color, amounts always with words.
+Every person's name on screen, and the viewer's "you", shows in their
+avatar hue (`RichText` or `PersonSpan`), never as plain text: headings,
+crumbs and field labels included; only form controls (options, inputs)
+and avatar initials are exempt. The every-screen e2e sweep fails on any
+plain name.
 Light and dark (follow system). Use skeletons while loading, inline errors,
 toasts for success. Every error line leads with the error icon, and every
 field, select or chip group it is about is marked invalid and points at it

@@ -4,6 +4,7 @@ import { goWithToast } from "../client/toast.ts";
 import { formatCents } from "../domain/money.ts";
 import { monthName } from "../domain/recurring.ts";
 import { Icon } from "./icons.tsx";
+import RichText from "./RichText.tsx";
 import { ConfirmButton, ErrorText, useAction } from "./ui.tsx";
 
 export interface RecurringView {
@@ -74,6 +75,7 @@ export default function RecurringBills({
               groupId={groupId}
               r={r}
               nameOf={nameOf}
+              people={members}
               onChanged={changed}
             />
           ))}
@@ -87,11 +89,14 @@ function Row({
   groupId,
   r,
   nameOf,
+  people,
   onChanged,
 }: {
   groupId: number;
   r: RecurringView;
   nameOf: (id: number) => string;
+  /** The group, the viewer named "You", so names render in their hues. */
+  people: Member[];
   onChanged: (message: string) => void;
 }) {
   const pause = useAction();
@@ -113,9 +118,13 @@ function Row({
           <span className="shrink-0">{formatCents(r.amountCents)}</span>
         </p>
         <p className="text-sm text-muted">
-          Monthly on the {ordinal(r.dayOfMonth)} · {nameOf(r.payerMemberId)}{" "}
-          {nameOf(r.payerMemberId) === "You" ? "pay" : "pays"} · split with{" "}
-          {who.map((n) => (n === "You" ? "you" : n)).join(", ")}
+          <RichText
+            text={`Monthly on the ${ordinal(r.dayOfMonth)} · ${nameOf(r.payerMemberId)} ${
+              nameOf(r.payerMemberId) === "You" ? "pay" : "pays"
+            } · split with ${who.map((n) => (n === "You" ? "you" : n)).join(", ")}`}
+            people={people}
+            viewer={{ id: people.find((m) => m.name === "You")?.id }}
+          />
         </p>
         <p
           className={`mt-1 text-sm font-medium ${r.due.length && !r.paused ? "text-accent" : ""}`}

@@ -739,7 +739,11 @@ function SplitEditor(props: {
             .map((m) => (
               <Field
                 key={m.id}
-                label={`${label(m)} (${unit})`}
+                label={
+                  <>
+                    <PersonSpan name={label(m)} id={m.id} /> ({unit})
+                  </>
+                }
                 inputMode="decimal"
                 value={item.values[m.id] ?? ""}
                 {...flagged(invalid && !nobody)}
@@ -884,7 +888,11 @@ function Payers(props: {
             {members.map((m) => (
               <Field
                 key={m.id}
-                label={`${label(m)} paid`}
+                label={
+                  <>
+                    <PersonSpan name={label(m)} id={m.id} /> paid
+                  </>
+                }
                 inputMode="decimal"
                 placeholder="0.00"
                 value={s.paid[m.id] ?? ""}

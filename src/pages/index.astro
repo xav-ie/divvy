@@ -189,6 +189,11 @@ const due = listDue(ctx).map((d) => ({
                       >
                         <RichText
                           text={`${c.chore}: ${who}`}
+                          people={
+                            up && up.memberId !== null
+                              ? [{ id: up.memberId, name: up.name }]
+                              : []
+                          }
                           viewer={{ id: me }}
                         />
                       </span>

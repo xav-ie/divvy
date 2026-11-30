@@ -65,6 +65,36 @@ async function unclickable(page: Page): Promise<string[]> {
   return bad;
 }
 
+/**
+ * People's names typed as plain text: every name on screen goes through
+ * RichText or PersonSpan (`.person`, in their avatar hue). Form fields and
+ * avatars' initials are exempt; visually hidden text is too.
+ */
+function plainNames(page: Page, names: string[]): Promise<string[]> {
+  return page.evaluate((names) => {
+    const re = new RegExp(`\\b(${names.join("|")})\\b`);
+    const bad = new Set<string>();
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement!;
+      const m = re.exec(n.textContent ?? "");
+      if (
+        !m ||
+        el.closest(
+          ".person, input, textarea, select, option, script, style, [aria-hidden=true], .sr-only",
+        ) ||
+        !el.checkVisibility()
+      )
+        continue;
+      const where = el.closest("li, p, h1, h2, h3, label, a, button, td") ?? el;
+      bad.add(
+        `${m[1]} in "${(where.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 60)}"`,
+      );
+    }
+    return [...bad];
+  }, names);
+}
+
 /** Text whose contrast against its effective background is under WCAG AA. */
 /**
  * Text squeezed into a sliver: wrapped lines averaging under 6 characters, or
@@ -223,6 +253,25 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
       payerMemberId: ana.memberId,
     },
   });
+  // Chores, with turns under way and to come, so Home and the Chores tab say who's up.
+  const on = await ana.api.patch(`/api/groups/${groupId}`, {
+    data: { chores: true },
+  });
+  expect(on.ok(), await on.text()).toBe(true);
+  for (const [name, rotation] of [
+    ["Dishes", [ben.memberId, ana.memberId]],
+    ["Trash", [ana.memberId, ben.memberId]],
+  ] as const) {
+    const chore = await ana.api.post(`/api/groups/${groupId}/chores`, {
+      data: {
+        name,
+        everyDays: 7,
+        starts: new Date().toLocaleDateString("en-CA"),
+        rotation,
+      },
+    });
+    expect(chore.ok(), await chore.text()).toBe(true);
+  }
   await ana.api.post("/api/tokens", {
     data: { name: "Claude on the kitchen laptop" },
   });
@@ -288,6 +337,8 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ["group-expenses", `/groups/${groupId}`],
     ["group-balances", `/groups/${groupId}?tab=balances`],
     ["group-recurring", `/groups/${groupId}?tab=recurring`],
+    ["group-chores", `/groups/${groupId}?tab=chores`],
+    ["chore-new", `/groups/${groupId}/chores/new`],
     ["members", `/groups/${groupId}?tab=members`],
     [
       "group-menu",
@@ -296,6 +347,7 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ],
     ["group-settings", `/groups/${groupId}/settings`],
     ["expense-new", `/groups/${groupId}/expenses/new`],
+    ["expense-new-anywhere", "/expenses/new"],
     [
       "expense-new-itemized",
       `/groups/${groupId}/expenses/new`,
@@ -364,6 +416,24 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
     ),
   );
   expect(await lowContrast(page)).toEqual([expect.stringContaining("faint")]);
+  // So must the plain-name probe, and it leaves colored names alone.
+  const names = [
+    "Ana",
+    "Ben",
+    "Cy",
+    "Bartholomew Maximilian Featherstonehaugh",
+    "Rosalind Fairfax",
+    "Imogen Castella",
+  ];
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<p>Ben owes <span class="person">Cy</span></p>',
+    ),
+  );
+  expect(await plainNames(page, names)).toEqual([
+    expect.stringContaining("Ben in"),
+  ]);
 
   // Every avatar hue, filled and placeholder, stays AA in light and dark.
   for (const scheme of ["light", "dark"] as const) {
@@ -446,6 +516,13 @@ test("every screen: no horizontal scroll at 360px, whole buttons clickable, legi
         await lowContrast(page),
         `${name} (${scheme}) has low-contrast text`,
       ).toEqual([]);
+      if (scheme === "light")
+        expect
+          .soft(
+            await plainNames(page, names),
+            `${name} shows names as plain text`,
+          )
+          .toEqual([]);
       if (scheme === "light")
         expect(
           await unclickable(page),
