@@ -1,5 +1,11 @@
 # divvy
 
+## 0.6.1
+
+### Patch Changes
+
+- a5a3ac8: Home's chores lead with whose turn it is, for every chore, not only yours.
+
 ## 0.6.0
 
 ### Minor Changes
