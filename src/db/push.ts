@@ -72,6 +72,15 @@ export function subscriptionsFor(
   );
 }
 
+/** Which of these users have a device that gets `kind`. */
+export function notifiedUsers(
+  db: Db,
+  userIds: number[],
+  kind: NotifyKind,
+): Set<number> {
+  return new Set(subscriptionsFor(db, userIds, kind).map((s) => s.userId));
+}
+
 export function getPrefs(db: Db, userId: number): NotifyPrefs {
   const r = one<{ expenses: number; payments: number; chores: number }>(
     db,

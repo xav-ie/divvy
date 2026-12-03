@@ -107,6 +107,8 @@ flake.nix        devShells.default
   expense_payers: expense_id, member_id, cents.
   expense_shares: expense_id, member_id, cents (computed by the domain on
   save; the source of truth for balances).
+  expense_seen: expense_id, member_id, delivered_at, opened_at, viewed_at
+  (each the first time, null until then).
 - payments: id, group_id, from_member, to_member, cents, date, note,
   created_by, created.
 - recurring (repeating bills): id, group_id, title, day_of_month (1..28),
@@ -215,8 +217,13 @@ flake.nix        devShells.default
   removed before saving.
 - **Expense detail**: what it is, who paid, each person's share (you first,
   amounts in a column), items or how it was split (left out for a plain
-  equal split, which Shares already says), receipt image if any,
-  edit/delete for whoever may edit it.
+  equal split, which Shares already says), receipt image if any, "Seen"
+  (a quiet line for everyone else with an account and a share or payment,
+  except whoever added it: notifications off, or when the push reached
+  them, when they tapped it and when they first viewed it, e.g. "Ben:
+  delivered 6:31 PM, viewed 9:02 PM"; times from today, older ones by
+  day), edit/delete for whoever may edit it. Every member of the group sees
+  it.
 - **Activity** (`/activity`, a destination, also "See all activity" under
   Home's recent activity): every group's changes, newest first, 50 at a time with an
   "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
@@ -292,7 +299,8 @@ e2e/store-screenshots.spec.ts`); long-press shortcuts Add expense and
   on this device" (asks the browser's permission on tap; iPhone/iPad only
   once installed), and per-user switches for which pushes to get, on every
   device: New expenses (also covers repeating bill reminders), Payments,
-  Chores; the version (package.json, also in GET
+  Chores, and that people in your groups can see whether your
+  notifications are on and when you've seen a bill; the version (package.json, also in GET
   /api/config) with "Check for updates", and when the server runs a newer
   one, "Update to X" reloads the app. Assistant access: the MCP address
   (with Copy) and assistant access tokens.
@@ -319,6 +327,14 @@ a 404/410 from the push service deletes that subscription.
   it ("Ana swapped Dishes").
 - Tapping one opens the expense (or the group for a payment) in an open
   divvy window when there is one.
+- Seen: a push about an expense carries its id, and the service worker
+  reports it delivered on arrival and opened on tap
+  (`POST /api/expenses/[id]/seen`). Opening the expense's page, its
+  `GET /api/expenses/[id]` or MCP get_expense records the first view. Each
+  is kept per expense and member (`expense_seen`), first time only. A
+  member's notifications count as on when a device of theirs gets New
+  expenses (`notifications` on group members and in MCP list_members).
+  Profile says people in your groups can see this.
 
 Design: clean, calm, legible, Material 3 Expressive. System font stack for
 body text, Nunito for the big balance sentences and titles (the M3 type
@@ -356,7 +372,7 @@ server answered in a way this page doesn't understand. Reload the page."
 `POST /mcp` serves MCP to a personal access token, acting as its owner.
 Tools: list_groups, list_members,
 add_placeholder, add_expense (with dry_run preview, itemized or simple),
-get_expense, list_expenses, delete_expense, restore_expense,
+get_expense (with Seen), list_expenses, delete_expense, restore_expense,
 undo_expense_edit (its latest edit), record_payment, balances (per
 person and per group, with the drill-down), list_recurring, add_recurring,
 list_due_bills, add_due_bill (optional amount override; the user asking for it

@@ -50,16 +50,29 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(navigate(event.request));
 });
 
-// `{ title, body, url }` from src/services/notifications.ts.
+// Tell divvy a push about an expense reached this device, or was tapped.
+const report = (expenseId, event) =>
+  expenseId
+    ? fetch(`/api/expenses/${expenseId}/seen`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ event }),
+      }).catch(() => {})
+    : undefined;
+
+// `{ title, body, url, expenseId? }` from src/services/notifications.ts.
 self.addEventListener("push", (event) => {
-  const { title, body, url } = event.data?.json() ?? {};
+  const { title, body, url, expenseId } = event.data?.json() ?? {};
   event.waitUntil(
-    self.registration.showNotification(title ?? "divvy", {
-      body,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-monochrome-512.png",
-      data: { url: url ?? "/" },
-    }),
+    Promise.all([
+      self.registration.showNotification(title ?? "divvy", {
+        body,
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-monochrome-512.png",
+        data: { url: url ?? "/", expenseId },
+      }),
+      report(expenseId, "delivered"),
+    ]),
   );
 });
 
@@ -68,16 +81,19 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = new URL(event.notification.data?.url ?? "/", self.location.href);
   event.waitUntil(
-    (async () => {
-      const windows = await self.clients.matchAll({
-        type: "window",
-        includeUncontrolled: true,
-      });
-      const open = windows.find((w) => new URL(w.url).origin === url.origin);
-      if (!open) return self.clients.openWindow(url.href);
-      await open.focus();
-      return open.navigate(url.href);
-    })(),
+    Promise.all([
+      report(event.notification.data?.expenseId, "opened"),
+      (async () => {
+        const windows = await self.clients.matchAll({
+          type: "window",
+          includeUncontrolled: true,
+        });
+        const open = windows.find((w) => new URL(w.url).origin === url.origin);
+        if (!open) return self.clients.openWindow(url.href);
+        await open.focus();
+        return open.navigate(url.href);
+      })(),
+    ]),
   );
 });
 

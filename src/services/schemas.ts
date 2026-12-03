@@ -156,9 +156,15 @@ export const SubscriptionInput = z.object({
   keys: z.object({ p256dh: pushKey.max(200), auth: pushKey.max(100) }),
 });
 
+/** An expense's page was opened, or a push about it arrived or was tapped. */
+export const SeenInput = z.object({
+  event: z.enum(["viewed", "delivered", "opened"]),
+});
+
 export type ProfileInput = z.input<typeof ProfileInput>;
 export type NotifyInput = z.input<typeof NotifyInput>;
 export type SubscriptionInput = z.input<typeof SubscriptionInput>;
+export type SeenInput = z.input<typeof SeenInput>;
 export type TokenInput = z.input<typeof TokenInput>;
 export type NewPersonInput = z.input<typeof NewPersonInput>;
 export type GroupInput = z.input<typeof GroupInput>;

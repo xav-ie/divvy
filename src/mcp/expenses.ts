@@ -19,6 +19,7 @@ import {
   type ExpenseSummaryView,
 } from "../services/expenses.ts";
 import { receiptPathFor } from "../services/receipts.ts";
+import { viewExpense } from "../services/seen.ts";
 import type { ExpenseInput } from "../services/schemas.ts";
 import {
   centsArg,
@@ -292,12 +293,16 @@ ALWAYS call with dry_run: true first, show the user each person's share and who 
   server.registerTool(
     "get_expense",
     {
-      description: "One expense with its items, payers and shares.",
+      description:
+        "One expense with its items, payers and shares, and for everyone else on it whether their notifications are on and when the push reached them, they tapped it and they first viewed it. Calling this counts as your view.",
       inputSchema: { expense_id: z.number().int() },
       annotations: { readOnlyHint: true },
     },
     ({ expense_id }) =>
-      handle(() => ({ expense: expenseOut(ctx, getExpense(ctx, expense_id)) })),
+      handle(() => {
+        const e = viewExpense(ctx, expense_id);
+        return { expense: { ...expenseOut(ctx, e), seen: e.seen } };
+      }),
   );
 
   server.registerTool(

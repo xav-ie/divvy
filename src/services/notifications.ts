@@ -20,6 +20,8 @@ export interface PushMessage {
   body: string;
   /** Opened when the notification is tapped. */
   url: string;
+  /** The service worker reports delivery and taps for it. */
+  expenseId?: number;
 }
 
 export interface PushSettings extends repo.NotifyPrefs {
@@ -149,6 +151,7 @@ export function notifyExpense(ctx: Ctx, e: Expense): void {
       title: `${ctx.user.name} added ${e.title}`,
       body: `${said.join("; ")}. ${group}`.trim(),
       url: `/expenses/${e.id}`,
+      expenseId: e.id,
     });
   }
   pushTo(ctx.db, ctx.user.email, "expenses", messages);

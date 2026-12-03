@@ -4,7 +4,7 @@ import Icon from "../../../components/Icon.astro";
 import ExpenseAttachments from "../../../components/ExpenseAttachments.tsx";
 import { listAttachments } from "../../../services/attachments.ts";
 import Layout from "../../../layouts/Layout.astro";
-import { formatDate } from "../../../client/format.ts";
+import { formatDate, formatTime, formatWhen } from "../../../client/format.ts";
 import { expenseDebts } from "../../../domain/balances.ts";
 import { formatCents } from "../../../domain/money.ts";
 import { lineCents } from "../../../domain/split.ts";
@@ -14,6 +14,7 @@ import RichText from "../../../components/RichText.astro";
 import { ServiceError } from "../../../services/errors.ts";
 import { getExpense } from "../../../services/expenses.ts";
 import { getGroup } from "../../../services/groups.ts";
+import { expenseSeen, type MemberSeen } from "../../../services/seen.ts";
 
 const { ctx } = Astro.locals;
 let expense;
@@ -84,6 +85,21 @@ const undo = {
   url: `/api/expenses/${expense.id}/restore`,
   done: `Restored ${expense.title}`,
 };
+const seen = expenseSeen(ctx, expense)
+  .filter((s) => s.memberId !== me)
+  .sort((a, b) => rank(a.memberId) - rank(b.memberId));
+const seenParts = (s: MemberSeen): { label: string; at?: string }[] => [
+  ...(!s.notifications
+    ? [{ label: "notifications off" }]
+    : s.deliveredAt
+      ? []
+      : [{ label: "notifications on" }]),
+  ...(s.deliveredAt ? [{ label: "delivered", at: s.deliveredAt }] : []),
+  ...(s.openedAt ? [{ label: "opened", at: s.openedAt }] : []),
+  s.viewedAt
+    ? { label: "viewed", at: s.viewedAt }
+    : { label: "not viewed yet" },
+];
 const pct = (mode: string, value: number) =>
   mode === "percent" ? ` (${value}%)` : "";
 const extras = [
@@ -106,7 +122,10 @@ const extras = [
     },
   ]}
 >
-  <p class="font-display text-3xl font-extrabold">
+  <p
+    class="font-display text-3xl font-extrabold"
+    data-expense-view={expense.id}
+  >
     {formatCents(expense.totalCents)}
   </p>
   <p class="mt-1 text-muted">
@@ -271,6 +290,43 @@ const extras = [
     me={me}
   />
 
+  {seen.length > 0 && (
+    <section class="mt-6" aria-labelledby="seen-h">
+      <h2
+        id="seen-h"
+        class="mb-2 text-sm font-semibold uppercase tracking-wide text-muted"
+      >
+        Seen
+      </h2>
+      <ul class="space-y-1 text-sm text-muted" aria-label="Seen">
+        {seen.map((s) => (
+          <li class="break-words">
+            <RichText
+              text={nameOf(s.memberId)}
+              people={people}
+              viewer={viewer}
+            />
+            :{" "}
+            {seenParts(s).map((p, i) => (
+              <Fragment>
+                {i > 0 && ", "}
+                {p.label}
+                {p.at && (
+                  <Fragment>
+                    {" "}
+                    <time datetime={p.at} title={formatTime(p.at)} data-when>
+                      {formatWhen(p.at)}
+                    </time>
+                  </Fragment>
+                )}
+              </Fragment>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
   {expense.canEdit ? (
     <div class="mt-8 grid items-start gap-3 md:grid-cols-2">
       <a href={`/expenses/${expense.id}/edit`} class="btn btn-primary">
@@ -293,3 +349,22 @@ const extras = [
     </p>
   )}
 </Layout>
+
+<script>
+  import { api } from "../../../client/api.ts";
+  import { formatTime, formatWhen } from "../../../client/format.ts";
+  // Times in the viewer's own zone, and note that they opened the expense.
+  document.addEventListener("astro:page-load", () => {
+    const page = document.querySelector<HTMLElement>("[data-expense-view]");
+    if (!page) return;
+    for (const t of document.querySelectorAll<HTMLTimeElement>(
+      "time[data-when]",
+    )) {
+      t.textContent = formatWhen(t.dateTime);
+      t.title = formatTime(t.dateTime);
+    }
+    void api("POST", `/api/expenses/${page.dataset.expenseView}/seen`, {
+      event: "viewed",
+    }).catch(() => {});
+  });
+</script>
