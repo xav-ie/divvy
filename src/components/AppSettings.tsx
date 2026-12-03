@@ -183,6 +183,10 @@ export default function AppSettings({
           onChange={(on) => void setPref("chores", on)}
         />
         <ErrorText>{save.error}</ErrorText>
+        <p className="text-sm text-muted">
+          People in your groups can see whether your notifications are on, and
+          when you've seen a bill.
+        </p>
       </div>
       <div className="border-t border-line pt-4">
         <p className="font-medium" data-testid="app-version">

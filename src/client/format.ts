@@ -28,6 +28,21 @@ export const formatTime = (iso: string): string =>
     minute: "2-digit",
   });
 
+/** "6:31 PM" for an ISO timestamp from today, else "Dec 4" (with the year when it isn't this year), in local time. */
+export function formatWhen(iso: string, now = new Date()): string {
+  const t = new Date(iso);
+  if (t.toDateString() === now.toDateString())
+    return t.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  return t.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    ...(t.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
+}
+
 /** "Mon Nov 16" (with the year when it isn't this year). */
 export const day = (date: string) => {
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];

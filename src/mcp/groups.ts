@@ -19,12 +19,14 @@ const memberView = (m: {
   placeholder: boolean;
   inviteEmail: string | null;
   isYou?: boolean;
+  notifications?: boolean;
 }) => ({
   id: m.id,
   name: m.name,
   placeholder: m.placeholder,
   inviteEmail: m.inviteEmail,
   isYou: m.isYou ?? false,
+  notifications: m.notifications,
 });
 
 export const registerGroups: Register = (server, ctx) => {
@@ -53,7 +55,7 @@ export const registerGroups: Register = (server, ctx) => {
     "list_members",
     {
       description:
-        "List a group's members. Placeholders are people without an account yet.",
+        "List a group's members. Placeholders are people without an account yet; `notifications` says whether they get pushes about new expenses.",
       inputSchema: { group: groupArg },
       annotations: { readOnlyHint: true },
     },

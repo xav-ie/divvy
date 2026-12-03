@@ -9,6 +9,8 @@ type Listener = (event: unknown) => void;
 const listeners = new Map<string, Listener>();
 const stored = new Map<string, Map<string, Response>>();
 let network: (request: Request) => Promise<Response>;
+const shown: { title: string; options: NotificationOptions }[] = [];
+const opened: string[] = [];
 
 const fakeCaches = {
   async open(name: string) {
@@ -39,10 +41,21 @@ beforeAll(async () => {
   vi.stubGlobal("self", {
     addEventListener: (type: string, fn: Listener) => listeners.set(type, fn),
     skipWaiting: async () => {},
-    clients: { claim: async () => {} },
+    location: { href: "https://divvy.test/sw.js" },
+    registration: {
+      showNotification: async (title: string, options: NotificationOptions) =>
+        void shown.push({ title, options }),
+    },
+    clients: {
+      claim: async () => {},
+      matchAll: async () => [],
+      openWindow: async (url: string) => void opened.push(url),
+    },
   });
   vi.stubGlobal("caches", fakeCaches);
-  vi.stubGlobal("fetch", (r: Request) => network(r));
+  vi.stubGlobal("fetch", (r: Request | string, init?: RequestInit) =>
+    network(typeof r === "string" ? new Request(r, init) : r),
+  );
   // Relative URLs resolve against the worker's origin, and the cache mode
   // (which workerd doesn't support) is only recorded.
   const RealRequest = Request;
@@ -65,9 +78,12 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllGlobals());
 
 /** Fire an extendable event and wait for what it handed to `waitUntil`. */
-async function extendable(type: string) {
+async function extendable(type: string, event: object = {}) {
   let done: Promise<unknown> = Promise.resolve();
-  listeners.get(type)!({ waitUntil: (p: Promise<unknown>) => (done = p) });
+  listeners.get(type)!({
+    ...event,
+    waitUntil: (p: Promise<unknown>) => (done = p),
+  });
   await done;
 }
 
@@ -133,5 +149,52 @@ describe("service worker offline fallback", () => {
       expect(
         await fetchEvent("https://divvy.test/api/balances", mode),
       ).toBeUndefined();
+  });
+});
+
+describe("service worker pushes", () => {
+  const reports: string[] = [];
+  const push = (payload: object) =>
+    extendable("push", { data: { json: () => payload } });
+  const tap = () =>
+    extendable("notificationclick", {
+      notification: { close() {}, data: shown.at(-1)!.options.data },
+    });
+
+  it("reports a push about an expense as delivered, and its tap as opened", async () => {
+    network = async (r) => {
+      reports.push(`${r.method} ${new URL(r.url).pathname} ${await r.text()}`);
+      return new Response(null, { status: 204 });
+    };
+    await push({
+      title: "Ana added Groceries",
+      url: "/expenses/7",
+      expenseId: 7,
+    });
+    expect(shown.at(-1)).toMatchObject({
+      title: "Ana added Groceries",
+      options: { data: { url: "/expenses/7", expenseId: 7 } },
+    });
+    await tap();
+    expect(opened).toEqual(["https://divvy.test/expenses/7"]);
+    expect(reports).toEqual([
+      'POST /api/expenses/7/seen {"event":"delivered"}',
+      'POST /api/expenses/7/seen {"event":"opened"}',
+    ]);
+  });
+
+  it("reports nothing for pushes that aren't about an expense", async () => {
+    reports.length = 0;
+    await push({ title: "Ben recorded a payment", url: "/groups/1" });
+    await tap();
+    expect(reports).toEqual([]);
+  });
+
+  it("still shows the notification and opens it when a report fails", async () => {
+    network = offline;
+    await push({ title: "Ana added Rent", url: "/expenses/8", expenseId: 8 });
+    expect(shown.at(-1)!.title).toBe("Ana added Rent");
+    await tap();
+    expect(opened.at(-1)).toBe("https://divvy.test/expenses/8");
   });
 });

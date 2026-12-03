@@ -73,6 +73,10 @@ describe("divvy mcp", () => {
   it("sees only the acting user's groups", async () => {
     const { groups } = await call("list_groups");
     expect(groups.map((g: { name: string }) => g.name)).toEqual(["House"]);
+    const { members } = await call("list_members", { group: "House" });
+    expect(members).toContainEqual(
+      expect.objectContaining({ name: "Ben", notifications: false }),
+    );
     expect(await call("list_members", { group: "Ben's" })).toEqual({
       error: 'No group called "Ben\'s". Choices: House (id 1)',
     });
@@ -116,6 +120,26 @@ describe("divvy mcp", () => {
       splitType: "equal",
       split: { Ana: 1, Ben: 1 },
     });
+    expect(got.expense.seen).toEqual([
+      {
+        memberId: expect.any(Number),
+        name: "Ben",
+        notifications: false,
+        deliveredAt: null,
+        openedAt: null,
+        viewedAt: null,
+      },
+    ]);
+    const url = `/api/expenses/${saved.expense.id}`;
+    expect(
+      (await api("POST", `${url}/seen`, { as: BEN, body: { event: "opened" } }))
+        .status,
+    ).toBe(204);
+    expect((await api("GET", url, { as: BEN })).body.seen).toHaveLength(1);
+    const [ben] = (await call("get_expense", { expense_id: saved.expense.id }))
+      .expense.seen;
+    expect(ben.openedAt).toBe(ben.deliveredAt);
+    expect(ben.viewedAt).toEqual(expect.stringMatching(/^\d{4}-/));
     expect((await call("balances", { person: "Ben" })).drillDown.sentence).toBe(
       "Ben owes you $15.00",
     );
