@@ -1,5 +1,11 @@
 # divvy
 
+## 0.8.0
+
+### Minor Changes
+
+- f8c0b24: An expense shows, for everyone else on it, whether their notifications are on and when the push reached them, when they tapped it and when they first viewed it.
+
 ## 0.7.0
 
 ### Minor Changes
