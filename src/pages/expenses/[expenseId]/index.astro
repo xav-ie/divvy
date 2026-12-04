@@ -2,6 +2,7 @@
 import DeleteAction from "../../../components/DeleteAction.tsx";
 import Icon from "../../../components/Icon.astro";
 import ExpenseAttachments from "../../../components/ExpenseAttachments.tsx";
+import InstallBanner from "../../../components/InstallBanner.tsx";
 import { listAttachments } from "../../../services/attachments.ts";
 import Layout from "../../../layouts/Layout.astro";
 import { formatDate, formatTime, formatWhen } from "../../../client/format.ts";
@@ -88,12 +89,24 @@ const undo = {
 const seen = expenseSeen(ctx, expense)
   .filter((s) => s.memberId !== me)
   .sort((a, b) => rank(a.memberId) - rank(b.memberId));
-const seenParts = (s: MemberSeen): { label: string; at?: string }[] => [
-  ...(!s.notifications
-    ? [{ label: "notifications off" }]
-    : s.deliveredAt
-      ? []
-      : [{ label: "notifications on" }]),
+type SeenPart = { label: string; at?: string; after?: string };
+const notifyParts = (s: MemberSeen): SeenPart[] => {
+  const n = s.notificationStatus;
+  if (n.status === "on")
+    return s.deliveredAt ? [] : [{ label: "notifications on" }];
+  if (n.status === "blocked") return [{ label: "notifications blocked" }];
+  if (n.status === "snoozed")
+    return [
+      {
+        label: "notifications off (dismissed",
+        at: n.dismissedAt,
+        after: ")",
+      },
+    ];
+  return [{ label: "notifications off" }];
+};
+const seenParts = (s: MemberSeen): SeenPart[] => [
+  ...notifyParts(s),
   ...(s.deliveredAt ? [{ label: "delivered", at: s.deliveredAt }] : []),
   ...(s.openedAt ? [{ label: "opened", at: s.openedAt }] : []),
   s.viewedAt
@@ -159,6 +172,8 @@ const extras = [
       </p>
     )}
   </section>
+
+  <InstallBanner client:only="react" compact />
 
   <div class="mt-6 grid gap-4 md:grid-cols-2">
     <section aria-labelledby="paid-h">
@@ -319,6 +334,7 @@ const extras = [
                     </time>
                   </Fragment>
                 )}
+                {p.after}
               </Fragment>
             ))}
           </li>

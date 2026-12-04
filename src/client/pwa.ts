@@ -84,6 +84,8 @@ export async function enableNotifications(): Promise<void> {
         : "This browser can't show notifications",
     );
   const permission = await Notification.requestPermission();
+  if (permission === "denied")
+    await api("POST", "/api/push/nudges", { event: "blocked" }).catch(() => {});
   if (permission !== "granted")
     throw new Error(
       "Notifications are blocked for divvy; allow them in your browser's site settings",

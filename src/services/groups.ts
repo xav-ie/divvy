@@ -1,9 +1,12 @@
 import * as repo from "../db/groups.ts";
 import type { Member } from "../db/members.ts";
-import { notifiedUsers } from "../db/push.ts";
 import { transaction } from "../db/transaction.ts";
 import { requireGroup, type Ctx } from "./context.ts";
 import { forbidden } from "./errors.ts";
+import {
+  notificationStatuses,
+  type NotificationStatus,
+} from "./notifications.ts";
 import { parse } from "./parse.ts";
 import { GroupInput, GroupPatch, id } from "./schemas.ts";
 
@@ -12,6 +15,8 @@ export interface GroupMember extends Member {
   isYou: boolean;
   /** They have a device that gets pushes about new expenses. */
   notifications: boolean;
+  /** For members with an account. */
+  notificationStatus?: NotificationStatus;
 }
 
 export interface GroupDetail extends repo.Group {
@@ -39,16 +44,19 @@ export function listGroups(ctx: Ctx): repo.Group[] {
 export function getGroup(ctx: Ctx, groupId: number): GroupDetail {
   const group = requireGroup(ctx, parse(id, groupId));
   const people = repo.groupMembers(ctx.db, group.id);
-  const notified = notifiedUsers(
+  const statuses = notificationStatuses(
     ctx.db,
     people.flatMap((m) => (m.userId === null ? [] : [m.userId])),
-    "expenses",
   );
-  const members = people.map((m) => ({
-    ...m,
-    isYou: m.id === ctx.user.memberId,
-    notifications: m.userId !== null && notified.has(m.userId),
-  }));
+  const members = people.map((m) => {
+    const status = m.userId === null ? undefined : statuses.get(m.userId);
+    return {
+      ...m,
+      isYou: m.id === ctx.user.memberId,
+      notifications: status?.status === "on",
+      notificationStatus: status,
+    };
+  });
   return { ...group, members, isCreator: group.createdBy === ctx.user.id };
 }
 

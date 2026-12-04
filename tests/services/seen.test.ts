@@ -4,7 +4,9 @@ import { createGroup, getGroup } from "../../src/services/groups.ts";
 import { addMember } from "../../src/services/members.ts";
 import {
   pushesSettled,
+  reportNudge,
   subscribe,
+  unsubscribe,
   updateNotifyPrefs,
 } from "../../src/services/notifications.ts";
 import { reportSeen, viewExpense } from "../../src/services/seen.ts";
@@ -53,6 +55,7 @@ describe("seen", () => {
           memberId: ben.user.memberId,
           name: "Ben",
           notifications: true,
+          notificationStatus: { status: "on" },
           deliveredAt: null,
           openedAt: null,
           viewedAt: null,
@@ -61,6 +64,7 @@ describe("seen", () => {
           memberId: cy.user.memberId,
           name: "Cy",
           notifications: false,
+          notificationStatus: { status: "off" },
           deliveredAt: null,
           openedAt: null,
           viewedAt: null,
@@ -108,5 +112,54 @@ describe("seen", () => {
           getGroup(ana, group.id).members.map((m) => [m.name, m.notifications]),
         ),
       ).toEqual({ Ana: false, Ben: true, Cy: false, Dee: false, Pat: false });
+    }));
+
+  it("tells never asked from not now and blocked, until notifications go on", () =>
+    setup(async (t) => {
+      const { ana, ben, cy, dee, group, expense } = house(t);
+      await pushesSettled();
+      const status = () =>
+        Object.fromEntries(
+          getGroup(ana, group.id).members.map((m) => [
+            m.name,
+            m.notificationStatus,
+          ]),
+        );
+      expect(status()).toMatchObject({
+        Ben: { status: "on" },
+        Cy: { status: "off" },
+        Dee: { status: "off" },
+        Pat: undefined,
+      });
+
+      reportNudge(dee, { event: "dismissed", offer: "install" });
+      reportNudge(dee, { event: "dismissed", offer: "notify" });
+      reportNudge(cy, { event: "blocked" });
+      reportNudge(cy, { event: "dismissed", offer: "notify" });
+      reportNudge(ben, { event: "dismissed", offer: "notify" });
+      const after = status();
+      expect(after).toMatchObject({
+        Ben: { status: "on" },
+        Cy: { status: "blocked", blockedAt: expect.stringMatching(/^\d{4}-/) },
+        Dee: {
+          status: "snoozed",
+          offer: "notify",
+          dismissedAt: expect.stringMatching(/^\d{4}-/),
+        },
+      });
+      expect(
+        viewExpense(ana, expense.id).seen.map((s) => s.notificationStatus),
+      ).toEqual([after.Ben, after.Cy]);
+
+      updateNotifyPrefs(cy, { expenses: true });
+      expect(status().Cy).toEqual({ status: "on" });
+      subscribe(dee, { endpoint: "https://push.example.com/dee", keys: key });
+      expect(status().Dee).toEqual({ status: "on" });
+      unsubscribe(dee, "https://push.example.com/dee");
+      expect(status().Dee).toEqual({ status: "off" });
+
+      expect(() =>
+        reportNudge(dee, { event: "dismissed", offer: "nope" as "notify" }),
+      ).toThrow(ServiceError);
     }));
 });

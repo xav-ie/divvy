@@ -153,3 +153,43 @@ export async function saveVenmo(p: Person, venmo: string): Promise<void> {
   const r = await p.api.patch("/api/me", { data: { venmo, previewId } });
   expect(r.ok(), await r.text()).toBe(true);
 }
+
+/**
+ * Headless Chromium denies notifications and has no push service; pretend
+ * both work, with the browser answering `answer` when asked.
+ */
+export const fakePush = (
+  page: Page,
+  answer: NotificationPermission = "granted",
+) =>
+  page.addInitScript((answer) => {
+    let permission: NotificationPermission = "default";
+    Object.defineProperty(Notification, "permission", {
+      get: () => permission,
+    });
+    Notification.requestPermission = async () => (permission = answer);
+    // Kept across reloads, like a real subscription.
+    const KEY = "fake-push";
+    const json = {
+      endpoint: `https://push.example.com/${(sessionStorage.fakeEndpoint ??= crypto.randomUUID())}`,
+      keys: {
+        p256dh:
+          "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
+        auth: "tBHItJI5svbpez7KI4CCXg",
+      },
+    };
+    const sub = {
+      endpoint: json.endpoint,
+      toJSON: () => json,
+      unsubscribe: async () => {
+        sessionStorage.removeItem(KEY);
+        return true;
+      },
+    } as unknown as PushSubscription;
+    PushManager.prototype.getSubscription = async () =>
+      sessionStorage.getItem(KEY) ? sub : null;
+    PushManager.prototype.subscribe = async () => {
+      sessionStorage.setItem(KEY, "1");
+      return sub;
+    };
+  }, answer);

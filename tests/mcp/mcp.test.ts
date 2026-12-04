@@ -75,8 +75,15 @@ describe("divvy mcp", () => {
     expect(groups.map((g: { name: string }) => g.name)).toEqual(["House"]);
     const { members } = await call("list_members", { group: "House" });
     expect(members).toContainEqual(
-      expect.objectContaining({ name: "Ben", notifications: false }),
+      expect.objectContaining({
+        name: "Ben",
+        notifications: false,
+        notificationStatus: { status: "off" },
+      }),
     );
+    expect(
+      members.find((m: { name: string }) => m.name === "Cy"),
+    ).not.toHaveProperty("notificationStatus");
     expect(await call("list_members", { group: "Ben's" })).toEqual({
       error: 'No group called "Ben\'s". Choices: House (id 1)',
     });
@@ -125,6 +132,7 @@ describe("divvy mcp", () => {
         memberId: expect.any(Number),
         name: "Ben",
         notifications: false,
+        notificationStatus: { status: "off" },
         deliveredAt: null,
         openedAt: null,
         viewedAt: null,
@@ -140,6 +148,38 @@ describe("divvy mcp", () => {
       .expense.seen;
     expect(ben.openedAt).toBe(ben.deliveredAt);
     expect(ben.viewedAt).toEqual(expect.stringMatching(/^\d{4}-/));
+    const nudge = (body: object) =>
+      api("POST", "/api/push/nudges", { as: BEN, body });
+    expect((await nudge({ event: "dismissed", offer: "notify" })).status).toBe(
+      204,
+    );
+    expect((await nudge({ event: "dismissed" })).status).toBe(400);
+    const snoozed = {
+      status: "snoozed",
+      offer: "notify",
+      dismissedAt: expect.stringMatching(/^\d{4}-/),
+    };
+    expect(
+      (await call("get_expense", { expense_id: saved.expense.id })).expense
+        .seen[0].notificationStatus,
+    ).toEqual(snoozed);
+    expect(
+      (await call("list_members", { group: "House" })).members,
+    ).toContainEqual(
+      expect.objectContaining({ name: "Ben", notificationStatus: snoozed }),
+    );
+    expect((await nudge({ event: "blocked" })).status).toBe(204);
+    expect(
+      (await call("list_members", { group: "House" })).members,
+    ).toContainEqual(
+      expect.objectContaining({
+        name: "Ben",
+        notificationStatus: {
+          status: "blocked",
+          blockedAt: expect.stringMatching(/^\d{4}-/),
+        },
+      }),
+    );
     expect((await call("balances", { person: "Ben" })).drillDown.sentence).toBe(
       "Ben owes you $15.00",
     );

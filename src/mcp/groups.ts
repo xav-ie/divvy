@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { getGroup, listGroups } from "../services/groups.ts";
+import type { NotificationStatus } from "../services/notifications.ts";
 import { addMember, updatePlaceholder } from "../services/members.ts";
 import { updateProfile } from "../services/users.ts";
 import { previewVenmo, savedPreview } from "../services/venmoProfile.ts";
@@ -20,6 +21,7 @@ const memberView = (m: {
   inviteEmail: string | null;
   isYou?: boolean;
   notifications?: boolean;
+  notificationStatus?: NotificationStatus;
 }) => ({
   id: m.id,
   name: m.name,
@@ -27,6 +29,7 @@ const memberView = (m: {
   inviteEmail: m.inviteEmail,
   isYou: m.isYou ?? false,
   notifications: m.notifications,
+  notificationStatus: m.notificationStatus,
 });
 
 export const registerGroups: Register = (server, ctx) => {
@@ -55,7 +58,7 @@ export const registerGroups: Register = (server, ctx) => {
     "list_members",
     {
       description:
-        "List a group's members. Placeholders are people without an account yet; `notifications` says whether they get pushes about new expenses.",
+        "List a group's members. Placeholders are people without an account yet; `notifications` says whether they get pushes about new expenses, and `notificationStatus` whether that's on, off, snoozed (they said \"Not now\" on `dismissedAt`) or blocked by their browser.",
       inputSchema: { group: groupArg },
       annotations: { readOnlyHint: true },
     },
