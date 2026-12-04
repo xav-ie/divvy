@@ -1,4 +1,4 @@
-import { expect, seedExpense, seedGroup, test } from "./fixtures.ts";
+import { expect, fakePush, seedExpense, seedGroup, test } from "./fixtures.ts";
 
 const TIME = /\d{1,2}:\d{2} [AP]M/;
 
@@ -54,4 +54,53 @@ test("an expense shows who has notifications on and has seen it", async ({
       "People in your groups can see whether your notifications are on, and when you've seen a bill.",
     ),
   ).toBeVisible();
+});
+
+test("an expense page offers notifications in a compact card, and others see who said not now or blocked them", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  const ben = await as("Ben");
+  const cy = await as("Cy");
+  const groupId = await seedGroup(ana, [ben, cy]);
+  const id = await seedExpense(ana, groupId, "Water", 3000, ana, [
+    ana,
+    ben,
+    cy,
+  ]);
+
+  const benPage = await ben.page();
+  await fakePush(benPage);
+  await benPage.goto(`/expenses/${id}`);
+  const card = benPage.getByTestId("install-banner");
+  await expect(card).toContainText("Turn on notifications");
+  await expect(card).toContainText("Get told when a bill you're on is added.");
+  await card.getByRole("button", { name: "Not now" }).click();
+  await expect(card).toHaveCount(0);
+  await benPage.goto("/");
+  await expect(benPage.getByTestId("overall")).toBeVisible();
+  await expect(benPage.getByTestId("install-banner")).toHaveCount(0);
+
+  const cyPage = await cy.page();
+  await fakePush(cyPage, "denied");
+  await cyPage.goto(`/expenses/${id}`);
+  await cyPage
+    .getByTestId("install-banner")
+    .getByRole("button", { name: "Turn on" })
+    .click();
+  await expect(cyPage.getByTestId("install-banner")).toContainText(
+    "Notifications are blocked for divvy",
+  );
+
+  const page = await ana.page();
+  await page.goto(`/expenses/${id}`);
+  const rows = page.getByRole("list", { name: "Seen" }).getByRole("listitem");
+  await expect(rows.nth(0)).toHaveText(
+    new RegExp(
+      `^Ben: notifications off \\(dismissed ${TIME.source}\\), viewed ${TIME.source}$`,
+    ),
+  );
+  await expect(rows.nth(1)).toHaveText(
+    new RegExp(`^Cy: notifications blocked, viewed ${TIME.source}$`),
+  );
 });

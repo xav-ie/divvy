@@ -1,5 +1,13 @@
 import { readFileSync } from "node:fs";
-import { expect, hydrated, seedGroup, test } from "./fixtures.ts";
+import type { Page } from "@playwright/test";
+import {
+  expect,
+  fakePush,
+  hydrated,
+  seedGroup,
+  test,
+  type Person,
+} from "./fixtures.ts";
 
 /** Width and height from a PNG's IHDR chunk. */
 const pngSize = (b: Buffer) => ({
@@ -171,10 +179,29 @@ const fakeInstallPrompt = () => {
   dispatchEvent(e);
 };
 
-test("Home offers to install when the browser can, and remembers Not now", async ({
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Pretend "Not now" for `offer` was tapped `days` ago on this device. */
+const dismissedAgo = (page: Page, offer: "install" | "notify", days: number) =>
+  page.evaluate(([key, at]) => localStorage.setItem(key, at), [
+    `divvy-${offer}-dismissed`,
+    String(Date.now() - days * DAY),
+  ] as const);
+
+/** What Ben's member row says about Ana's notifications. */
+const statusOf = async (ben: Person, groupId: number, name: string) =>
+  (
+    (await (await ben.api.get(`/api/groups/${groupId}`)).json()) as {
+      members: { name: string; notificationStatus?: unknown }[];
+    }
+  ).members.find((m) => m.name === name)?.notificationStatus;
+
+test("Home offers to install when the browser can, and Not now snoozes it for 14 days", async ({
   as,
 }) => {
   const ana = await as("Ana");
+  const ben = await as("Ben");
+  const groupId = await seedGroup(ana, [ben]);
   const page = await ana.page();
   await page.goto("/");
   const banner = page.getByTestId("install-banner");
@@ -191,11 +218,33 @@ test("Home offers to install when the browser can, and remembers Not now", async
   await expect(banner).toHaveCount(0);
 
   await page.evaluate(fakeInstallPrompt);
+  expect(await statusOf(ben, groupId, "Ana")).toEqual({ status: "off" });
   await banner.getByRole("button", { name: "Not now" }).click();
   await expect(banner).toHaveCount(0);
+  await expect
+    .poll(() => statusOf(ben, groupId, "Ana"))
+    .toMatchObject({ status: "snoozed", offer: "install" });
   await page.reload();
   await page.evaluate(fakeInstallPrompt);
   await expect(banner).toHaveCount(0);
+
+  // 13 days on it's still quiet; after 14 it's back.
+  await dismissedAgo(page, "install", 13);
+  await page.reload();
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toHaveCount(0);
+  await dismissedAgo(page, "install", 15);
+  await page.reload();
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toContainText("Install divvy");
+
+  // The old forever flag counts as long ago.
+  await page.evaluate(() =>
+    localStorage.setItem("divvy-install-dismissed", "1"),
+  );
+  await page.reload();
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toContainText("Install divvy");
 
   // Profile still has the button.
   await page.goto("/profile");
@@ -208,43 +257,89 @@ test("Home offers to install when the browser can, and remembers Not now", async
     .toBe(true);
 });
 
+test("in a browser tab that can push, the card offers notifications before install, and any Not now quiets both", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  const page = await ana.page();
+  await fakePush(page);
+  await page.goto("/");
+  const banner = page.getByTestId("install-banner");
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toContainText("Turn on notifications");
+  await expect(banner).toContainText(
+    "Get told when a bill you're on is added.",
+  );
+
+  await banner.getByRole("button", { name: "Not now" }).click();
+  await expect(banner).toHaveCount(0);
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toHaveCount(0);
+  await page.reload();
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toHaveCount(0);
+
+  await dismissedAgo(page, "notify", 15);
+  await page.reload();
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toContainText("Turn on notifications");
+  const saved = page.waitForRequest(
+    (r) => r.url().endsWith("/api/push/subscriptions") && r.method() === "POST",
+  );
+  await banner.getByRole("button", { name: "Turn on" }).click();
+  await saved;
+  await expect(page.getByRole("status")).toContainText(
+    "Notifications are on for this device",
+  );
+  // Then installing, until that's dismissed too.
+  await expect(banner).toContainText("Install divvy");
+  await banner.getByRole("button", { name: "Not now" }).click();
+  await page.reload();
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toHaveCount(0);
+  // Dismissing install keeps notifications quiet too, even with them off again.
+  await page.evaluate(() => sessionStorage.removeItem("fake-push"));
+  await page.reload();
+  await page.evaluate(fakeInstallPrompt);
+  await expect(banner).toHaveCount(0);
+  await dismissedAgo(page, "install", 15);
+  await page.reload();
+  await expect(banner).toContainText("Turn on notifications");
+});
+
+test("on iPhone in a tab, the card gives the Home Screen steps, and Got it snoozes them", async ({
+  as,
+}) => {
+  const ana = await as("Ana");
+  const page = await ana.page();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "userAgent", {
+      get: () =>
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    });
+    // Safari only pushes from the installed app.
+    delete (window as { PushManager?: unknown }).PushManager;
+  });
+  await page.goto("/");
+  const banner = page.getByTestId("install-banner");
+  await expect(banner).toContainText("Add divvy to your Home Screen");
+  await expect(banner).toContainText("Tap Share, then Add to Home Screen");
+  await expect(banner.getByRole("button", { name: "Turn on" })).toHaveCount(0);
+  await banner.getByRole("button", { name: "Got it" }).click();
+  await page.reload();
+  await expect(page.getByTestId("overall")).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await dismissedAgo(page, "install", 15);
+  await page.reload();
+  await expect(banner).toContainText("Add divvy to your Home Screen");
+});
+
 test("Profile turns notifications on for this device and picks which ones", async ({
   as,
 }) => {
   const ana = await as("Ana");
   const page = await ana.page();
-  // Headless Chromium denies notifications and has no push service; pretend both work.
-  await page.addInitScript(() => {
-    let permission: NotificationPermission = "default";
-    Object.defineProperty(Notification, "permission", {
-      get: () => permission,
-    });
-    Notification.requestPermission = async () => (permission = "granted");
-    // Kept across reloads, like a real subscription.
-    const KEY = "fake-push";
-    const json = {
-      endpoint: "https://push.example.com/ana",
-      keys: {
-        p256dh:
-          "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM",
-        auth: "tBHItJI5svbpez7KI4CCXg",
-      },
-    };
-    const sub = {
-      endpoint: json.endpoint,
-      toJSON: () => json,
-      unsubscribe: async () => {
-        sessionStorage.removeItem(KEY);
-        return true;
-      },
-    } as unknown as PushSubscription;
-    PushManager.prototype.getSubscription = async () =>
-      sessionStorage.getItem(KEY) ? sub : null;
-    PushManager.prototype.subscribe = async () => {
-      sessionStorage.setItem(KEY, "1");
-      return sub;
-    };
-  });
+  await fakePush(page);
   await page.goto("/profile");
 
   const device = page.getByRole("switch", {
@@ -259,7 +354,7 @@ test("Profile turns notifications on for this device and picks which ones", asyn
   await device.click();
   await expect(device).toBeChecked();
   expect((await saved).postDataJSON()).toMatchObject({
-    endpoint: "https://push.example.com/ana",
+    endpoint: expect.stringMatching(/^https:\/\/push\.example\.com\//),
   });
   await expect(page.getByRole("status")).toContainText(
     "Notifications are on for this device",

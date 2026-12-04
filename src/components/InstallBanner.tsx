@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { api } from "../client/api.ts";
 import {
   canPromptInstall,
   currentSubscription,
@@ -13,25 +14,49 @@ import { toast } from "../client/toast.ts";
 import { Icon } from "./icons.tsx";
 import { ErrorText, useAction } from "./ui.tsx";
 
-const INSTALL_KEY = "divvy-install-dismissed";
-const NOTIFY_KEY = "divvy-notify-dismissed";
+/** When "Not now" was last tapped on this device, in epoch ms. */
+const DISMISSED = {
+  install: "divvy-install-dismissed",
+  notify: "divvy-notify-dismissed",
+} as const;
+const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
 
 type Offer = "install" | "ios" | "notify" | null;
 
-/** What to offer on this device: install in a browser tab, notifications once installed. */
+/** Any "Not now" quiets the card for 14 days; the old "1" flag reads as long ago. */
+const snoozed = () =>
+  Object.values(DISMISSED).some(
+    (key) => Date.now() - Number(localStorage.getItem(key)) < SNOOZE_MS,
+  );
+
+/** Notifications wherever this browser can push, else installing divvy. */
 async function pick(): Promise<Offer> {
-  if (isInstalled()) {
-    if (localStorage.getItem(NOTIFY_KEY) || !pushSupported()) return null;
-    if (Notification.permission !== "default") return null;
-    return (await currentSubscription()) ? null : "notify";
-  }
-  if (localStorage.getItem(INSTALL_KEY)) return null;
+  if (snoozed()) return null;
+  if (
+    pushSupported() &&
+    Notification.permission !== "denied" &&
+    !(await currentSubscription())
+  )
+    return "notify";
+  if (isInstalled()) return null;
   if (canPromptInstall()) return "install";
   return isIos() ? "ios" : null;
 }
 
-/** Home's dismissible offer to install divvy, then to turn on notifications. */
-export default function InstallBanner() {
+const COPY = {
+  install: [
+    "Install divvy",
+    "Open it from your home screen like any other app.",
+  ],
+  ios: [
+    "Add divvy to your Home Screen",
+    "Tap Share, then Add to Home Screen, to get told when a bill you're on is added.",
+  ],
+  notify: ["Turn on notifications", "Get told when a bill you're on is added."],
+} as const;
+
+/** The dismissible offer to turn on notifications or install divvy; `compact` on an expense's page. */
+export default function InstallBanner({ compact }: { compact?: boolean }) {
   const [offer, setOffer] = useState<Offer>(null);
   const { busy, error, run } = useAction();
   useEffect(() => {
@@ -42,35 +67,39 @@ export default function InstallBanner() {
   if (!offer) return null;
 
   const dismiss = () => {
-    localStorage.setItem(offer === "notify" ? NOTIFY_KEY : INSTALL_KEY, "1");
+    const which = offer === "notify" ? "notify" : "install";
+    localStorage.setItem(DISMISSED[which], String(Date.now()));
+    void api("POST", "/api/push/nudges", {
+      event: "dismissed",
+      offer: which,
+    }).catch(() => {});
     setOffer(null);
   };
-  const [title, text] = {
-    install: [
-      "Install divvy",
-      "Open it from your home screen like any other app.",
-    ],
-    ios: [
-      "Add divvy to your Home Screen",
-      "Tap Share, then Add to Home Screen. Installed, divvy can also notify you.",
-    ],
-    notify: [
-      "Turn on notifications",
-      "Hear when someone adds an expense you're on or a payment to or from you.",
-    ],
-  }[offer];
+  const [title, text] = COPY[offer];
 
   return (
     <section
-      className="card mt-6 p-4"
+      className={
+        compact
+          ? "card mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 p-3"
+          : "card mt-6 p-4"
+      }
       aria-labelledby="install-banner"
       data-testid="install-banner"
     >
-      <h2 id="install-banner" className="font-semibold">
-        {title}
-      </h2>
-      <p className="mt-1 text-sm text-muted">{text}</p>
-      <div className="mt-3 flex gap-2">
+      <div className={compact ? "min-w-0 flex-1 basis-56 text-sm" : undefined}>
+        <h2 id="install-banner" className="font-semibold">
+          {title}
+        </h2>
+        <p className={compact ? "text-muted" : "mt-1 text-sm text-muted"}>
+          {text}
+        </p>
+      </div>
+      <div
+        className={
+          compact ? "flex grow gap-2 medium:grow-0" : "mt-3 flex gap-2"
+        }
+      >
         {offer !== "ios" && (
           <button
             type="button"

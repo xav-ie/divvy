@@ -1,10 +1,13 @@
 import type { Expense } from "../db/expenses.ts";
 import { getMembers } from "../db/members.ts";
-import { notifiedUsers } from "../db/push.ts";
 import * as repo from "../db/seen.ts";
 import { transaction } from "../db/transaction.ts";
 import type { Ctx } from "./context.ts";
 import { getExpense, requireExpense, type ExpenseView } from "./expenses.ts";
+import {
+  notificationStatuses,
+  type NotificationStatus,
+} from "./notifications.ts";
 import { parse } from "./parse.ts";
 import { SeenInput } from "./schemas.ts";
 
@@ -14,6 +17,7 @@ export interface MemberSeen {
   name: string;
   /** They have a device that gets pushes about new expenses. */
   notifications: boolean;
+  notificationStatus: NotificationStatus;
   deliveredAt: string | null;
   openedAt: string | null;
   viewedAt: string | null;
@@ -53,16 +57,16 @@ export function expenseSeen(ctx: Ctx, e: Expense): MemberSeen[] {
   const people = getMembers(ctx.db, [...ids]).filter(
     (m) => m.userId !== null && m.userId !== e.createdBy,
   );
-  const notified = notifiedUsers(
+  const statuses = notificationStatuses(
     ctx.db,
     people.map((m) => m.userId!),
-    "expenses",
   );
   const seen = new Map(repo.seenFor(ctx.db, e.id).map((r) => [r.memberId, r]));
   return people.map((m) => ({
     memberId: m.id,
     name: m.name,
-    notifications: notified.has(m.userId!),
+    notifications: statuses.get(m.userId!)!.status === "on",
+    notificationStatus: statuses.get(m.userId!)!,
     deliveredAt: seen.get(m.id)?.deliveredAt ?? null,
     openedAt: seen.get(m.id)?.openedAt ?? null,
     viewedAt: seen.get(m.id)?.viewedAt ?? null,

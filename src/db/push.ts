@@ -81,6 +81,55 @@ export function notifiedUsers(
   return new Set(subscriptionsFor(db, userIds, kind).map((s) => s.userId));
 }
 
+export type NudgeOffer = "install" | "notify";
+
+export interface NudgeRow {
+  userId: number;
+  dismissedAt: string | null;
+  dismissedOffer: NudgeOffer | null;
+  blockedAt: string | null;
+}
+
+export function nudgesFor(db: Db, userIds: number[]): NudgeRow[] {
+  if (userIds.length === 0) return [];
+  return all<NudgeRow>(
+    db,
+    `SELECT user_id AS userId, dismissed_at AS dismissedAt, dismissed_offer AS dismissedOffer, blocked_at AS blockedAt
+       FROM notify_nudges WHERE user_id IN (${placeholders(userIds.length)})`,
+    ...userIds,
+  );
+}
+
+export function setDismissed(
+  db: Db,
+  userId: number,
+  offer: NudgeOffer,
+  at: string,
+): void {
+  run(
+    db,
+    `INSERT INTO notify_nudges (user_id, dismissed_at, dismissed_offer) VALUES (?, ?, ?)
+     ON CONFLICT (user_id) DO UPDATE SET dismissed_at = excluded.dismissed_at, dismissed_offer = excluded.dismissed_offer`,
+    userId,
+    at,
+    offer,
+  );
+}
+
+export function setBlocked(db: Db, userId: number, at: string): void {
+  run(
+    db,
+    `INSERT INTO notify_nudges (user_id, blocked_at) VALUES (?, ?)
+     ON CONFLICT (user_id) DO UPDATE SET blocked_at = excluded.blocked_at`,
+    userId,
+    at,
+  );
+}
+
+export function clearNudges(db: Db, userId: number): void {
+  run(db, "DELETE FROM notify_nudges WHERE user_id = ?", userId);
+}
+
 export function getPrefs(db: Db, userId: number): NotifyPrefs {
   const r = one<{ expenses: number; payments: number; chores: number }>(
     db,

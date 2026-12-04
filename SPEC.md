@@ -108,7 +108,8 @@ flake.nix        devShells.default
   expense_shares: expense_id, member_id, cents (computed by the domain on
   save; the source of truth for balances).
   expense_seen: expense_id, member_id, delivered_at, opened_at, viewed_at
-  (each the first time, null until then).
+  (each the first time, null until then). notify_nudges: user_id,
+  dismissed_at, dismissed_offer (install|notify), blocked_at.
 - payments: id, group_id, from_member, to_member, cents, date, note,
   created_by, created.
 - recurring (repeating bills): id, group_id, title, day_of_month (1..28),
@@ -174,10 +175,15 @@ flake.nix        devShells.default
   group, "Welcome to divvy" and "Create a group" in place of both, and no
   activity. Recent activity,
   each entry a link: to its expense or payment, to Recently deleted once
-  that is deleted, and to the group's Repeating or Members tab for those. In
-  a browser tab that can install divvy, a dismissible "Install divvy" card
-  (iPhone/iPad: Share > Add to Home Screen steps); in the installed app, a
-  dismissible offer to turn on notifications. Each dismissal is per device.
+  that is deleted, and to the group's Repeating or Members tab for those.
+  Under the summary, one dismissible card: "Turn on notifications" ("Get
+  told when a bill you're on is added.") wherever the browser can push and
+  this device has no subscription and hasn't blocked them, a tab included;
+  otherwise, in a tab, "Install divvy" where the browser offers its install
+  prompt, or on iPhone/iPad (no push before installing) the Share > Add to
+  Home Screen steps. "Not now" (or "Got it") quiets the whole card on that
+  device for 14 days (`localStorage`, the time it was tapped), then it comes
+  back, and tells the server which offer was dismissed and when.
 - **Groups**: the list,
   each group with its member count under its name, then where you stand in
   it ("You owe $12.00 in total").
@@ -219,11 +225,13 @@ flake.nix        devShells.default
   amounts in a column), items or how it was split (left out for a plain
   equal split, which Shares already says), receipt image if any, "Seen"
   (a quiet line for everyone else with an account and a share or payment,
-  except whoever added it: notifications off, or when the push reached
-  them, when they tapped it and when they first viewed it, e.g. "Ben:
-  delivered 6:31 PM, viewed 9:02 PM"; times from today, older ones by
-  day), edit/delete for whoever may edit it. Every member of the group sees
-  it.
+  except whoever added it: notifications off ("notifications off
+  (dismissed Dec 3)" once they said "Not now", "notifications blocked" once
+  their browser refused), or when the push reached them, when they tapped
+  it and when they first viewed it, e.g. "Ben: delivered 6:31 PM, viewed
+  9:02 PM"; times from today, older ones by day), edit/delete for whoever
+  may edit it. Every member of the group sees it. Under what it means for
+  you, Home's card in a compact form, for people arriving from a link.
 - **Activity** (`/activity`, a destination, also "See all activity" under
   Home's recent activity): every group's changes, newest first, 50 at a time with an
   "Older" link (`?before=<entry id>`). Filters: one group (`?group=`) and
@@ -334,7 +342,11 @@ a 404/410 from the push service deletes that subscription.
   is kept per expense and member (`expense_seen`), first time only. A
   member's notifications count as on when a device of theirs gets New
   expenses (`notifications` on group members and in MCP list_members).
-  Profile says people in your groups can see this.
+  `notificationStatus` beside it says on, off, snoozed (with when and which
+  offer was dismissed) or blocked (a browser answered "denied" when divvy
+  asked), kept per user in `notify_nudges` (`POST /api/push/nudges`) and
+  cleared when a device subscribes. Profile says people in your groups can
+  see this.
 
 Design: clean, calm, legible, Material 3 Expressive. System font stack for
 body text, Nunito for the big balance sentences and titles (the M3 type

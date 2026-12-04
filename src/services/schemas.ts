@@ -161,10 +161,20 @@ export const SeenInput = z.object({
   event: z.enum(["viewed", "delivered", "opened"]),
 });
 
+/** "Not now" on the install or notifications card, or the browser blocked notifications when asked. */
+export const NudgeInput = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("dismissed"),
+    offer: z.enum(["install", "notify"]),
+  }),
+  z.object({ event: z.literal("blocked") }),
+]);
+
 export type ProfileInput = z.input<typeof ProfileInput>;
 export type NotifyInput = z.input<typeof NotifyInput>;
 export type SubscriptionInput = z.input<typeof SubscriptionInput>;
 export type SeenInput = z.input<typeof SeenInput>;
+export type NudgeInput = z.input<typeof NudgeInput>;
 export type TokenInput = z.input<typeof TokenInput>;
 export type NewPersonInput = z.input<typeof NewPersonInput>;
 export type GroupInput = z.input<typeof GroupInput>;

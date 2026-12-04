@@ -294,7 +294,7 @@ ALWAYS call with dry_run: true first, show the user each person's share and who 
     "get_expense",
     {
       description:
-        "One expense with its items, payers and shares, and for everyone else on it whether their notifications are on and when the push reached them, they tapped it and they first viewed it. Calling this counts as your view.",
+        "One expense with its items, payers and shares, and for everyone else on it whether their notifications are on (or off, snoozed or blocked) and when the push reached them, they tapped it and they first viewed it. Calling this counts as your view.",
       inputSchema: { expense_id: z.number().int() },
       annotations: { readOnlyHint: true },
     },

@@ -4,6 +4,7 @@ import { getGroup } from "../db/groups.ts";
 import { getMembers } from "../db/members.ts";
 import type { Payment } from "../db/payments.ts";
 import * as repo from "../db/push.ts";
+import { transaction } from "../db/transaction.ts";
 import { formatCents } from "../domain/money.ts";
 import {
   generateVapidKeys,
@@ -12,7 +13,7 @@ import {
 } from "../push/webpush.ts";
 import type { Ctx } from "./context.ts";
 import { parse } from "./parse.ts";
-import { NotifyInput, SubscriptionInput } from "./schemas.ts";
+import { NotifyInput, NudgeInput, SubscriptionInput } from "./schemas.ts";
 
 /** What the service worker shows (public/sw.js). */
 export interface PushMessage {
@@ -63,11 +64,59 @@ export function updateNotifyPrefs(
 /** Send this device the acting user's notifications. */
 export function subscribe(ctx: Ctx, input: SubscriptionInput): void {
   const s = parse(SubscriptionInput, input);
-  repo.upsertSubscription(ctx.db, {
-    userId: ctx.user.id,
-    endpoint: s.endpoint,
-    ...s.keys,
+  transaction(ctx.db, () => {
+    repo.upsertSubscription(ctx.db, {
+      userId: ctx.user.id,
+      endpoint: s.endpoint,
+      ...s.keys,
+    });
+    repo.clearNudges(ctx.db, ctx.user.id);
   });
+}
+
+/** The acting user said "Not now" to the card, or their browser blocked notifications. */
+export function reportNudge(ctx: Ctx, input: NudgeInput): void {
+  const n = parse(NudgeInput, input);
+  const at = new Date().toISOString();
+  if (n.event === "dismissed")
+    repo.setDismissed(ctx.db, ctx.user.id, n.offer, at);
+  else repo.setBlocked(ctx.db, ctx.user.id, at);
+}
+
+/**
+ * Whether a person hears about new expenses: "on" when a device of theirs
+ * gets them; otherwise "blocked" once a browser of theirs refused, or
+ * "snoozed" once they said "Not now" to the card, else "off".
+ */
+export type NotificationStatus =
+  | { status: "on" | "off" }
+  | { status: "snoozed"; dismissedAt: string; offer: repo.NudgeOffer }
+  | { status: "blocked"; blockedAt: string };
+
+export function notificationStatuses(
+  db: Db,
+  userIds: number[],
+): Map<number, NotificationStatus> {
+  const on = repo.notifiedUsers(db, userIds, "expenses");
+  const nudges = new Map(repo.nudgesFor(db, userIds).map((n) => [n.userId, n]));
+  return new Map(
+    userIds.map((id): [number, NotificationStatus] => {
+      const n = nudges.get(id);
+      if (on.has(id)) return [id, { status: "on" }];
+      if (n?.blockedAt)
+        return [id, { status: "blocked", blockedAt: n.blockedAt }];
+      if (n?.dismissedAt && n.dismissedOffer)
+        return [
+          id,
+          {
+            status: "snoozed",
+            dismissedAt: n.dismissedAt,
+            offer: n.dismissedOffer,
+          },
+        ];
+      return [id, { status: "off" }];
+    }),
+  );
 }
 
 /** Stop sending to this device (only the acting user's own). */
