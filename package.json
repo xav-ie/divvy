@@ -26,13 +26,13 @@
     "theme": "node scripts/theme.ts"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.8",
+    "@astrojs/cloudflare": "^14.4.9",
     "@astrojs/react": "^7.1.9",
-    "@lucide/astro": "^1.73.0",
+    "@lucide/astro": "^1.77.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "astro": "^7.4.13",
-    "jose": "^6.2.17",
-    "lucide-react": "^1.73.0",
+    "jose": "^6.2.18",
+    "lucide-react": "^1.77.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
@@ -40,21 +40,21 @@
   "devDependencies": {
     "@astrojs/ts-content-mapper": "0.2.0",
     "@changesets/cli": "^3.0.3",
-    "@cloudflare/vitest-plugin": "^1.8.2",
+    "@cloudflare/vitest-plugin": "^1.9.0",
     "@material/material-color-utilities": "^0.4.0",
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "fast-check": "^4.10.2",
-    "knip": "^6.45.1",
+    "fast-check": "^4.11.0",
+    "knip": "^6.47.0",
     "patch-package": "^8.0.1",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "tailwindcss": "^4.3.3",
     "typescript": "7.1.0-dev.20261114.1",
-    "vitest": "^5.1.0",
-    "wrangler": "^4.151.1"
+    "vitest": "^5.1.1",
+    "wrangler": "^4.166.0"
   }
 }
