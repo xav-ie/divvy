@@ -12,13 +12,14 @@ const pickerOpen = (path: string) =>
   path === "/who" || path === "/api/who" || path.startsWith("/_astro/");
 
 /**
- * Every route but /healthz and /mcp needs a signed-in user; it lands in `locals.ctx`.
+ * Every route but /healthz, /mcp and /display/* needs a signed-in user; it lands in `locals.ctx`.
  * Without one, API calls get 401; pages in picker mode redirect to /who.
  */
 export const onRequest: MiddlewareHandler = async (context, next) => {
   const path = context.url.pathname;
-  // /mcp authenticates by bearer token itself (src/mcp/http.ts).
-  if (path === "/healthz" || path === "/mcp") return next();
+  // /mcp and /display/* authenticate by bearer token themselves (src/auth/bearer.ts).
+  if (path === "/healthz" || path === "/mcp" || path.startsWith("/display/"))
+    return next();
   cfg ??= authConfig();
   authenticate ??= authenticator(cfg);
   context.locals.auth = cfg;

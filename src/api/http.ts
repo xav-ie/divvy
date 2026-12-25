@@ -2,6 +2,21 @@ import type { APIContext, APIRoute } from "astro";
 import type { Ctx } from "../services/context.ts";
 import { ServiceError } from "../services/errors.ts";
 
+/** The caller's address, for rate limits: the first X-Forwarded-For hop, else the socket's. */
+export function clientAddress(context: APIContext): string {
+  const forwarded = context.request.headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+  if (forwarded) return forwarded;
+  try {
+    return context.clientAddress;
+  } catch {
+    // Not available outside the node server (tests).
+    return "unknown";
+  }
+}
+
 /** API responses are per-user and live; never cache them. */
 export function json(
   data: unknown,

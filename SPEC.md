@@ -392,6 +392,13 @@ is the confirmation), skip_due_bill. Tool
 descriptions tell the assistant to preview with dry_run and confirm with the
 user before saving.
 
+## Wall display
+
+`GET /display/:groupId` serves a group's chores to a personal access token
+(same check and rate limit as `/mcp`), cut down for a small screen: the group
+name, today, and per chore who's up now and who's next, each with member id,
+name, start and end. Read only; a group the token's owner isn't in is a 404.
+
 ## Receipt scanning
 
 A Workers AI vision model (`SCAN_MODEL`) with the photo as a data URL and a
