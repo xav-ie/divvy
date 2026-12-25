@@ -1,5 +1,11 @@
 # divvy
 
+## 0.10.0
+
+### Minor Changes
+
+- 5711f2b: Add a read-only chores endpoint for wall displays, signed in with a personal access token
+
 ## 0.9.0
 
 ### Minor Changes
