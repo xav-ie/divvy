@@ -157,7 +157,12 @@ describe("chores", () => {
       const cyTurn = chore.turns[2]!;
       expect(
         message(() =>
-          swapTurn(ben, chore.id, { turnStart: cyTurn.start, memberId: a }),
+          swapTurn(
+            ben,
+            chore.id,
+            { turnStart: cyTurn.start, memberId: a },
+            TODAY,
+          ),
         ),
       ).toBe(
         "403 Only the two people swapping or the group's creator can swap turns",
@@ -189,7 +194,12 @@ describe("chores", () => {
       ]);
       expect(
         message(() =>
-          swapTurn(ana, chore.id, { turnStart: "2026-11-09", memberId: b }),
+          swapTurn(
+            ana,
+            chore.id,
+            { turnStart: "2026-11-09", memberId: b },
+            TODAY,
+          ),
         ),
       ).toBe("400 That turn is over or isn't on the schedule");
       // Moving the start drops swaps, whose dates no longer line up.
