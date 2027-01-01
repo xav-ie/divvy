@@ -159,7 +159,7 @@ test("drill-down running total ends at the headline, settle up clears it", async
   );
   // Entered today but dated earlier: both dates show.
   await expect(lines.nth(1).getByTestId("when")).toContainText(
-    "dated Oct 1, added",
+    /dated Oct 1(, 2026)?, added/,
   );
 
   await page.goto(`/groups/${groupId}?tab=balances`);
