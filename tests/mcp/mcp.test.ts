@@ -8,6 +8,7 @@ const ANA = "ana@example.com";
 const BEN = "ben@example.com";
 let api: Awaited<ReturnType<typeof apiClient>>;
 let client: Client;
+let houseId: number;
 
 beforeAll(async () => {
   api = await apiClient([ANA, BEN]);
@@ -15,6 +16,7 @@ beforeAll(async () => {
   await api("GET", "/api/me", { as: BEN });
   const house = (await api("POST", "/api/groups", { body: { name: "House" } }))
     .body;
+  houseId = house.id;
   for (const body of [{ email: BEN }, { name: "Cy" }, { name: "Cyrus" }])
     await api("POST", `/api/groups/${house.id}/members`, { body });
   await api("POST", "/api/groups", { as: BEN, body: { name: "Ben's" } });
@@ -280,7 +282,14 @@ describe("divvy mcp", () => {
     const overall = (await call("balances")).overall;
     expect(overall.sentence).toBe("Overall, you're owed $8.62");
     const group = (await call("balances", { group: "House" })).group;
-    expect(group.pairs[0].sentence).toBe("Ben owes you $8.62");
+    expect(group.simplify).toBe(false);
+    expect(group.debts[0].sentence).toBe("Ben owes you $8.62");
+    expect(group).not.toHaveProperty("simplified");
+    await api("PATCH", `/api/groups/${houseId}`, { body: { simplify: true } });
+    const simplified = (await call("balances", { group: "House" })).group;
+    expect(simplified.simplify).toBe(true);
+    expect(simplified).not.toHaveProperty("pairs");
+    await api("PATCH", `/api/groups/${houseId}`, { body: { simplify: false } });
   });
 
   it("refuses a Venmo username it can't confirm", async () => {

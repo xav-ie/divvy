@@ -21,7 +21,7 @@ export const registerBalances: Register = (server, ctx) => {
     {
       description: `Who owes whom, always as sentences ("Ana owes you $42.10"); cents are positive when the person owes you.
 - no arguments: your overall position and everyone you have a balance with, across all groups
-- group: every pair in that group, the simplified settle-up plan, and each member's total
+- group: \`debts\`, who owes whom under the group's Simplify setting (pairwise when off, the simplified plan when on), and \`memberTotals\`, each member's net across the whole group (not what they owe you)
 - person (optionally with group): the drill-down, every bill and payment between you and them, newest first, with a running total ending at the headline`,
       inputSchema: {
         group: groupArg.optional(),
@@ -56,8 +56,19 @@ export const registerBalances: Register = (server, ctx) => {
             drillDown: personDrillDown(ctx, [...found.keys()][0]!, groupId),
           };
         }
-        if (groupId !== undefined)
-          return { group: groupBalances(ctx, groupId) };
+        if (groupId !== undefined) {
+          const { pairs, simplified, members, simplify } = groupBalances(
+            ctx,
+            groupId,
+          );
+          return {
+            group: {
+              simplify,
+              debts: simplify ? simplified : pairs,
+              memberTotals: members,
+            },
+          };
+        }
         return { overall: homeSummary(ctx) };
       }),
   );
